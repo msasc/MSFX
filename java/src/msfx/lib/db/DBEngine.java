@@ -650,6 +650,21 @@ public abstract class DBEngine {
 	public abstract int getMaxSelectColumns();
 
 	/**
+	 * Returns the MERGE statement that saves one row of a table by its primary
+	 * key: updates the row when the key exists, inserts it otherwise. The values
+	 * are placeholders, one per column and in their order, so that the
+	 * statement is prepared once and executed for each row.
+	 *
+	 * @param tableName  The name of the table, qualified with its schema and
+	 *                   quoted, as the query classes write it.
+	 * @param columns    The columns saved, in the order of the placeholders,
+	 *                   including those of the key.
+	 * @param keyColumns The columns of the primary key.
+	 * @return The SQL statement.
+	 */
+	public abstract String getMergeSQL(String tableName, List<Column> columns, List<Column> keyColumns);
+
+	/**
 	 * Returns a function call in the form of this database, with the behavior
 	 * described in {@link Function}.
 	 * <p>
@@ -700,5 +715,61 @@ public abstract class DBEngine {
 		operand.append(expr);
 		operand.append(")");
 		return operand.toString();
+	}
+
+	/**
+	 * Appends the part of a MERGE statement that is the same in every database,
+	 * after the source S of the values: ON (T.key = S.key AND ...) WHEN MATCHED
+	 * THEN UPDATE SET T.col = S.col, ... WHEN NOT MATCHED THEN INSERT (col, ...)
+	 * VALUES (S.col, ...). The columns of the key are not updated.
+	 *
+	 * @param sql        The statement being written.
+	 * @param columns    The columns saved, including those of the key.
+	 * @param keyColumns The columns of the primary key.
+	 */
+	protected final void appendMergeBody(StringBuilder sql, List<Column> columns, List<Column> keyColumns) {
+		sql.append("ON (");
+		for (int i = 0; i < keyColumns.size(); i++) {
+			if (i > 0) {
+				sql.append(" AND ");
+			}
+			String name = quote(keyColumns.get(i).getName());
+			sql.append("T.");
+			sql.append(name);
+			sql.append(" = S.");
+			sql.append(name);
+		}
+		sql.append(")\nWHEN MATCHED THEN UPDATE SET ");
+		boolean first = true;
+		for (Column column : columns) {
+			if (keyColumns.contains(column)) {
+				continue;
+			}
+			if (!first) {
+				sql.append(", ");
+			}
+			String name = quote(column.getName());
+			sql.append("T.");
+			sql.append(name);
+			sql.append(" = S.");
+			sql.append(name);
+			first = false;
+		}
+		sql.append("\nWHEN NOT MATCHED THEN INSERT (");
+		for (int i = 0; i < columns.size(); i++) {
+			if (i > 0) {
+				sql.append(", ");
+			}
+			sql.append(quote(columns.get(i).getName()));
+		}
+		sql.append(") VALUES (");
+		for (int i = 0; i < columns.size(); i++) {
+			if (i > 0) {
+				sql.append(", ");
+			}
+			sql.append("S.");
+			sql.append(quote(columns.get(i).getName()));
+		}
+		sql.append(")");
 	}
 }

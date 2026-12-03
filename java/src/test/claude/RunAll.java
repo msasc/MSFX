@@ -18,6 +18,7 @@ package test.claude;
 
 import test.claude.db.TestDB;
 import test.claude.md.TestMetadata;
+import test.claude.query.TestQBatch;
 import test.claude.query.TestQDML;
 import test.claude.query.TestQSelect;
 import test.claude.query.TestQSelectRecords;
@@ -60,6 +61,7 @@ public class RunAll {
 		TestQSelectUnion.run(db);
 		TestQSelectRecords.run(db);
 		TestQDML.run(db);
+		TestQBatch.run(db);
 		TestDB.run(db);
 
 		long elapsed = System.currentTimeMillis() - start;

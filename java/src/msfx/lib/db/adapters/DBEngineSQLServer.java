@@ -460,6 +460,31 @@ public class DBEngineSQLServer extends DBEngine {
 	}
 
 	/**
+	 * MERGE INTO table AS T USING (SELECT ? AS col, ...) AS S ON (T.key =
+	 * S.key AND ...) WHEN MATCHED THEN UPDATE SET ... WHEN NOT MATCHED THEN
+	 * INSERT ... VALUES ...; ended with the semicolon that SQL Server requires
+	 * after a MERGE.
+	 */
+	@Override
+	public String getMergeSQL(String tableName, List<Column> columns, List<Column> keyColumns) {
+		StringBuilder sql = new StringBuilder();
+		sql.append("MERGE INTO ");
+		sql.append(tableName);
+		sql.append(" AS T\nUSING (SELECT ");
+		for (int i = 0; i < columns.size(); i++) {
+			if (i > 0) {
+				sql.append(", ");
+			}
+			sql.append("? AS ");
+			sql.append(quote(columns.get(i).getName()));
+		}
+		sql.append(") AS S\n");
+		appendMergeBody(sql, columns, keyColumns);
+		sql.append(";");
+		return sql.toString();
+	}
+
+	/**
 	 * 4096, the columns per SELECT statement of the maximum capacity
 	 * specifications of SQL Server, the same in every version since 2005.
 	 */

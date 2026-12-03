@@ -428,6 +428,30 @@ public class DBEngineOracle extends DBEngine {
 		return 1000;
 	}
 
+	/**
+	 * MERGE INTO table T USING (SELECT ? AS col, ... FROM DUAL) S ON (T.key =
+	 * S.key AND ...) WHEN MATCHED THEN UPDATE SET ... WHEN NOT MATCHED THEN
+	 * INSERT ... VALUES ..., without AS before the table aliases, which Oracle
+	 * does not accept, and without a closing semicolon.
+	 */
+	@Override
+	public String getMergeSQL(String tableName, List<Column> columns, List<Column> keyColumns) {
+		StringBuilder sql = new StringBuilder();
+		sql.append("MERGE INTO ");
+		sql.append(tableName);
+		sql.append(" T\nUSING (SELECT ");
+		for (int i = 0; i < columns.size(); i++) {
+			if (i > 0) {
+				sql.append(", ");
+			}
+			sql.append("? AS ");
+			sql.append(quote(columns.get(i).getName()));
+		}
+		sql.append(" FROM DUAL) S\n");
+		appendMergeBody(sql, columns, keyColumns);
+		return sql.toString();
+	}
+
 	@Override
 	public String getColumnType(Column col) {
 		Types type = col.getType();
