@@ -22,17 +22,18 @@ away from the computer, which earlier developments needed too.
 | 2026-10-26 to 2026-11-17 | 40 h (estimate) | md metadata, db engines, pool and adapters, SQL analyzer, QSelect, QInsert, QDelete, QUpdate, tests |
 | 2026-11-17, from 08:20 | 0.25 h | time tracking, README updated, review of the old batch classes |
 | 2026-12-03 | 0.75 h | batches: QBatch, QInsertBatch, QUpdateBatch, QSaveBatch, QDeleteBatch, MERGE by engine, tests |
+| 2026-12-03, from 16:14, and 2026-12-04 | 4 h | task package: Task, TaskGroup, TaskPool, Execution, tests; Java 25, tabs everywhere |
 
-**Total: 41 h.**
+**Total: 45 h.**
 
 ## Size of the code
 
-At the last update, 2026-12-03:
+At the last update, 2026-12-04:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library, `java/src/msfx` | 85 | 21,700 |
-| Tests, `java/src/test/claude` | 14 | 5,600 |
+| Library, `java/src/msfx` | 90 | 22,600 |
+| Tests, `java/src/test/claude` | 15 | 5,900 |
 
 Lines include the Javadoc of every member. The CMA catalog used by the tests,
 8,580 lines, is generated and not counted.

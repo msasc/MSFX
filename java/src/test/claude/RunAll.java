@@ -26,6 +26,7 @@ import test.claude.query.TestQSelectUnion;
 import test.claude.sa.TestParser;
 import test.claude.sa.TestValidator;
 import test.claude.sa.TestWriter;
+import test.claude.task.TestTaskPool;
 import test.claude.util.TestFunctions;
 
 /**
@@ -54,6 +55,7 @@ public class RunAll {
 
 		TestFunctions.run();
 		TestMetadata.run();
+		TestTaskPool.run();
 		TestParser.run();
 		TestValidator.run();
 		TestWriter.run(db);

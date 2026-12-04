@@ -1,0 +1,432 @@
+/*
+ * Copyright (c) 2026 Miquel Sas
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package msfx.lib.task;
+
+import java.time.LocalDateTime;
+import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * A unit of work executed in a thread, with a lifecycle that other threads can
+ * follow and a cooperative cancellation.
+ * <p>
+ * <b>Writing a task.</b> A subclass implements {@link #execute()} with the
+ * work. A long task checks {@link #shouldCancel()} at regular points, for
+ * instance once per record or per batch, and when it returns true it ends
+ * gracefully: it leaves its data consistent, calls {@link #setCancelled()} and
+ * returns. The task decides: a cancel request that arrives when the work is
+ * already done can be ignored, and the task then ends as
+ * {@link State#SUCCEEDED}. The optional hooks {@link #beforeExecute()} and
+ * {@link #afterExecute()} run before and after the work, the second one always.
+ * <p>
+ * <b>Executing a task.</b> A task is a {@link Runnable} and a {@link Callable},
+ * so it can be started with a {@link Thread} or submitted to an executor. Both
+ * entry points, {@link #run()} and {@link #call()}, are final and do the same.
+ * <p>
+ * <b>Lifecycle.</b> A task starts {@link State#READY}. When executed, it moves
+ * to {@link State#RUNNING} and ends in one of the final states:
+ * {@link State#SUCCEEDED}, {@link State#FAILED} if {@link #execute()} threw an
+ * exception, or {@link State#CANCELLED} if the task called
+ * {@link #setCancelled()}. If the cancel was requested before the start, the
+ * task moves directly from READY to CANCELLED and the work is not done.
+ * <p>
+ * <b>Exceptions.</b> An {@link Exception} thrown by the before hook or by the
+ * work, checked or not, ends the task as FAILED and is kept in
+ * {@link #getException()}; it does not reach the thread or the executor. An
+ * exception thrown by the after hook is a bug of the subclass: its stack trace
+ * is printed and the outcome does not change. An {@link Error} is not handled:
+ * the after hook runs and the end time is set, the error passes through and the
+ * task stays RUNNING. Only an error, or the {@link IllegalStateException} of a
+ * task executed when it is not READY, reaches the thread or the executor.
+ * <p>
+ * <b>Groups.</b> A task can belong to a {@link TaskGroup}, whose tasks are
+ * meant to succeed all together. A cancel request on any task of the group not
+ * yet terminated, from any thread, is broadcast at once to the rest of the
+ * tasks of the group. A failure is broadcast too, either an
+ * exception or an error passing through. The group broadcasts only once, and
+ * leaves untouched the tasks already terminated. A task does not need to know
+ * whether it belongs to a group: it is written in the same way.
+ * <p>
+ * <b>Threads.</b> The task is executed by one thread and followed by others (a
+ * monitor, the user interface). All the state is held in atomic fields, so any
+ * thread reads the latest values. The final state is the last value written: a
+ * thread that sees it sees the task finished, with the after hook done and the
+ * end time set.
+ * <p>
+ * <b>Single use.</b> A task is executed once, only from READY, so it can not be
+ * executed twice nor by two threads at a time, and its state never goes back.
+ * To run the same work again, create a new task.
+ *
+ * @author Miquel Sas
+ */
+public abstract class Task implements Runnable, Callable<Void> {
+	/**
+	 * The state of the task, READY on creation. It is changed only with a compare
+	 * and set when the execution starts, and set at the end of the execution.
+	 */
+	private final AtomicReference<State> state = new AtomicReference<>(State.READY);
+	/**
+	 * A flag set by any thread, usually another one, or by the group, to ask the
+	 * task to stop. The task reads it through {@link #shouldCancel()}; setting it
+	 * does not change the state. It is never set on a terminated task.
+	 */
+	private final AtomicBoolean cancelRequested = new AtomicBoolean(false);
+	/**
+	 * A flag set by the task itself, through {@link #setCancelled()}, when it ends
+	 * because of a cancel request. The execution reads it to end as CANCELLED
+	 * instead of SUCCEEDED.
+	 */
+	private final AtomicBoolean cancelled = new AtomicBoolean(false);
+	/**
+	 * The exception that made the task fail, null if it did not fail.
+	 */
+	private final AtomicReference<Exception> exception = new AtomicReference<>(null);
+	/**
+	 * The time when the execution started, set after the task moves to RUNNING.
+	 * Null if the task has not started, or if it was cancelled before the start.
+	 */
+	private final AtomicReference<LocalDateTime> timeStart = new AtomicReference<>();
+	/**
+	 * The time when the execution ended, set after the after hook and before the
+	 * final state. Null if the task has not ended, or if it was cancelled before
+	 * the start.
+	 */
+	private final AtomicReference<LocalDateTime> timeEnd = new AtomicReference<>();
+
+	/**
+	 * The group the task belongs to, null if it belongs to none. Set by
+	 * {@link TaskGroup#add(Task)} before the task is executed.
+	 */
+	TaskGroup group;
+
+	/**
+	 * Hook called in the executing thread before {@link #execute()}, with the task
+	 * already RUNNING. It gives the task a driven opportunity to prepare what the
+	 * work needs, for instance to build internal data like maps or lists, keeping
+	 * that preparation apart from the main work. Does nothing by default.
+	 * <p>
+	 * It declares no checked exception. A runtime exception thrown here ends the
+	 * task as FAILED, with the exception kept: {@link #execute()} is not called,
+	 * but {@link #afterExecute()} still is.
+	 */
+	protected void beforeExecute() {
+	}
+
+	/**
+	 * Hook called in the executing thread after {@link #execute()}, always,
+	 * whatever the outcome: success, cancel, exception or error. It gives the task
+	 * a driven opportunity to finish after the work, for instance to clear the
+	 * internal data prepared in {@link #beforeExecute()} or filled by the work, so
+	 * that the task does not hold it once terminated. Does nothing by default.
+	 * <p>
+	 * When it runs the task is still RUNNING: the final state is set after it. A
+	 * failure can be checked with {@link #getException()}.
+	 * <p>
+	 * It declares no checked exception, and it should not throw: the work is done,
+	 * so it catches what it can raise. An exception that escapes is a bug: its
+	 * stack trace is printed, the outcome does not change and the group is not
+	 * cancelled.
+	 */
+	protected void afterExecute() {
+	}
+
+	/**
+	 * The work of the task, called in the executing thread. A long work checks
+	 * {@link #shouldCancel()} at regular points and, when it returns true, ends
+	 * gracefully: it leaves the data consistent, calls {@link #setCancelled()} and
+	 * returns.
+	 * <p>
+	 * Any exception can be thrown: it ends the task as FAILED and is kept in
+	 * {@link #getException()}.
+	 *
+	 * @throws Exception If the work fails.
+	 */
+	public abstract void execute() throws Exception;
+
+	/**
+	 * Executes the task: the lifecycle around the work. The steps are:
+	 * <ol>
+	 * <li>Move out of READY with a compare and set: to CANCELLED if the cancel was
+	 * requested before the start, and then return; to RUNNING otherwise. If the
+	 * task is not READY it is not executed.</li>
+	 * <li>Set the start time.</li>
+	 * <li>Call {@link #beforeExecute()} and {@link #execute()}, and resolve the
+	 * outcome: SUCCEEDED, CANCELLED if the task called {@link #setCancelled()}, or
+	 * FAILED keeping the exception.</li>
+	 * <li>If the task failed, or an error is passing through, ask the group to
+	 * cancel.</li>
+	 * <li>Always call {@link #afterExecute()}, and always set the end time.</li>
+	 * <li>Set the final state, last.</li>
+	 * </ol>
+	 *
+	 * @throws IllegalStateException If the task is not READY: it is running, it has
+	 *                               already been executed, or another thread has
+	 *                               just started it.
+	 */
+	protected void executeTask() {
+
+		// Only a READY task is executed: it moves to CANCELLED if the cancel was
+		// requested before the start, to RUNNING otherwise. The compare and set
+		// prevents executing it twice or concurrently.
+		boolean cancelBeforeStart = shouldCancel();
+		State next;
+		if (cancelBeforeStart) {
+			next = State.CANCELLED;
+		} else {
+			next = State.RUNNING;
+		}
+		boolean ready = state.compareAndSet(State.READY, next);
+		if (!ready) {
+			throw new IllegalStateException("Execute can only be called in a ready task");
+		}
+
+		// Cancelled before the start: the state is already final, there is no work, no
+		// hooks and no times.
+		if (cancelBeforeStart) {
+			return;
+		}
+
+		// Set after the move to RUNNING: a rejected execution must not overwrite the
+		// start time of the running one.
+		timeStart.set(LocalDateTime.now());
+
+		// The outcome is resolved here and written at the end, so that the final state
+		// comes after the after hook and the end time. It stays null if an Error passes
+		// through.
+		State outcome = null;
+		try {
+			beforeExecute();
+			execute();
+			// The work returned normally: the task tells whether it stopped because of a
+			// cancel request.
+			if (cancelled.get()) {
+				outcome = State.CANCELLED;
+			} else {
+				outcome = State.SUCCEEDED;
+			}
+		} catch (Exception exc) {
+			// From the before hook or the work, checked or not: the task fails and keeps
+			// the exception.
+			exception.set(exc);
+			outcome = State.FAILED;
+		} finally {
+			// Runs for every outcome, also when an Error passes through. A failure or an
+			// Error spoils the group: the rest of the tasks are asked to cancel, without
+			// catching the Error.
+			boolean spoiled = (outcome == null || outcome == State.FAILED);
+			if (spoiled) {
+				broadcastCancel();
+			}
+			// The after hook must not throw: an exception is a bug, printed without
+			// changing the outcome nor cancelling the group. Catching it also keeps an
+			// Error passing through from being replaced.
+			try {
+				afterExecute();
+			} catch (Exception exc) {
+				// TODO Use Logger
+				exc.printStackTrace();
+			} finally {
+				timeEnd.set(LocalDateTime.now());
+			}
+		}
+
+		// The final state is written last: who sees it sees the task finished.
+		state.set(outcome);
+	}
+
+	/**
+	 * Entry point for an executor that takes a {@link Callable}. Executes the task
+	 * and returns null: the outcome is read from the task, not from the result.
+	 *
+	 * @return Always null.
+	 */
+	@Override
+	public final Void call() {
+		executeTask();
+		return null;
+	}
+
+	/**
+	 * Entry point for a {@link Thread} or an executor that takes a
+	 * {@link Runnable}. Executes the task.
+	 */
+	@Override
+	public final void run() {
+		executeTask();
+	}
+
+	/**
+	 * Asks the task to stop, usually from another thread. The request is
+	 * cooperative: it only sets a flag that the task checks with
+	 * {@link #shouldCancel()}, and the state does not change until the task ends.
+	 * If the task has not started yet, it will be CANCELLED when executed, without
+	 * doing the work.
+	 * <p>
+	 * If the task belongs to a group, the request is broadcast to the rest of the
+	 * tasks of the group.
+	 * <p>
+	 * A terminated task can not be cancelled: the request is ignored, the flag is
+	 * not set and the group is not cancelled.
+	 */
+	public void requestCancel() {
+		boolean terminated = hasTerminated();
+		if (terminated) {
+			return;
+		}
+		setCancelRequested();
+		broadcastCancel();
+	}
+
+	/**
+	 * Sets the cancel request flag only, without broadcasting it. Called by the
+	 * group on each of its tasks, so that the broadcast does not call back the
+	 * group.
+	 * <p>
+	 * A terminated task is left untouched: the request comes too late, and the
+	 * flag would show a finished task as being cancelled.
+	 */
+	void setCancelRequested() {
+		boolean terminated = hasTerminated();
+		if (terminated) {
+			return;
+		}
+		cancelRequested.set(true);
+	}
+
+	/**
+	 * Tells whether a cancel has been requested, on the task itself or through its
+	 * group. The task checks it at regular points of the work; other threads can
+	 * use it to show that the task is being cancelled.
+	 *
+	 * @return True if a cancel was requested before the task terminated.
+	 */
+	public boolean shouldCancel() {
+		return cancelRequested.get();
+	}
+
+	/**
+	 * Called by the task, inside {@link #execute()}, when it stops because of a
+	 * cancel request, just before returning. The task then ends as CANCELLED
+	 * instead of SUCCEEDED. It does not change the state by itself.
+	 */
+	protected void setCancelled() {
+		cancelled.set(true);
+	}
+
+	/**
+	 * Asks the group, if the task belongs to one, to cancel the rest of its tasks.
+	 * Called on a cancel request, when this task already has its flag set, and on
+	 * a failure, when this task must not get it.
+	 */
+	private void broadcastCancel() {
+		if (group != null) {
+			group.requestCancel(this);
+		}
+	}
+
+	/**
+	 * Returns the time when the execution started.
+	 *
+	 * @return The start time, or null if the task has not started or was cancelled
+	 *         before the start.
+	 */
+	public LocalDateTime getTimeStart() {
+		return timeStart.get();
+	}
+
+	/**
+	 * Returns the time when the execution ended.
+	 *
+	 * @return The end time, or null if the task has not ended or was cancelled
+	 *         before the start.
+	 */
+	public LocalDateTime getTimeEnd() {
+		return timeEnd.get();
+	}
+
+	/**
+	 * Returns the exception that made the task fail.
+	 *
+	 * @return The exception, or null if the task did not fail.
+	 */
+	public Exception getException() {
+		return exception.get();
+	}
+
+	/**
+	 * Tells whether the task is READY: created and not executed yet.
+	 *
+	 * @return True if the task is ready.
+	 */
+	public boolean isReady() {
+		return state.get() == State.READY;
+	}
+
+	/**
+	 * Tells whether the task is RUNNING. It stays running until the after hook has
+	 * run and the end time is set.
+	 *
+	 * @return True if the task is running.
+	 */
+	public boolean isRunning() {
+		return state.get() == State.RUNNING;
+	}
+
+	/**
+	 * Tells whether the task ended successfully.
+	 *
+	 * @return True if the task is SUCCEEDED.
+	 */
+	public boolean hasSucceeded() {
+		return state.get() == State.SUCCEEDED;
+	}
+
+	/**
+	 * Tells whether the task was cancelled, before the start or during the work.
+	 *
+	 * @return True if the task is CANCELLED.
+	 */
+	public boolean wasCancelled() {
+		return state.get() == State.CANCELLED;
+	}
+
+	/**
+	 * Tells whether the task failed. The exception is returned by
+	 * {@link #getException()}.
+	 *
+	 * @return True if the task is FAILED.
+	 */
+	public boolean hasFailed() {
+		return state.get() == State.FAILED;
+	}
+
+	/**
+	 * Tells whether the task has terminated, in any of the final states. A
+	 * terminated task has finished everything, the after hook included, and its
+	 * state does not change any more.
+	 *
+	 * @return True if the task is SUCCEEDED, CANCELLED or FAILED.
+	 */
+	public boolean hasTerminated() {
+		// One read only: the state may change between reads, and the comparisons
+		// must all see the same value.
+		State current = state.get();
+		return (current == State.SUCCEEDED ||
+				current == State.CANCELLED ||
+				current == State.FAILED);
+	}
+}
