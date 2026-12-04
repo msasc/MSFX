@@ -13,17 +13,17 @@ import javafx.stage.Stage;
  */
 public class HelloFx extends Application {
 
-    @Override
-    public void start(Stage stage) {
-        String info = "Java " + System.getProperty("java.version");
-        info += "  |  JavaFX " + System.getProperty("javafx.version");
-        info += "\nJava home: " + System.getProperty("java.home");
-        stage.setScene(new Scene(new StackPane(new Label(info)), 520, 160));
-        stage.setTitle("msfx - test.HelloFx");
-        stage.show();
-    }
+	@Override
+	public void start(Stage stage) {
+		String info = "Java " + System.getProperty("java.version");
+		info += "  |  JavaFX " + System.getProperty("javafx.version");
+		info += "\nJava home: " + System.getProperty("java.home");
+		stage.setScene(new Scene(new StackPane(new Label(info)), 520, 160));
+		stage.setTitle("msfx - test.HelloFx");
+		stage.show();
+	}
 
-    public static void main(String[] args) {
-        launch(args);
-    }
+	public static void main(String[] args) {
+		launch(args);
+	}
 }

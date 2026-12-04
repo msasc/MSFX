@@ -31,15 +31,15 @@ import java.util.Objects;
  */
 public record DataType(Types type, int length, int decimals) {
 
-    /**
-     * Constructor.
-     *
-     * @param type     The type.
-     * @param length   The length, -1 if not applicable.
-     * @param decimals The number of decimal places, -1 if not applicable.
-     * @throws NullPointerException If the type is null.
-     */
-    public DataType {
-        Objects.requireNonNull(type, "Type can not be null");
-    }
+	/**
+	 * Constructor.
+	 *
+	 * @param type     The type.
+	 * @param length   The length, -1 if not applicable.
+	 * @param decimals The number of decimal places, -1 if not applicable.
+	 * @throws NullPointerException If the type is null.
+	 */
+	public DataType {
+		Objects.requireNonNull(type, "Type can not be null");
+	}
 }

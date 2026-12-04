@@ -18,13 +18,13 @@ package test;
 import java.util.LinkedHashMap;
 
 public class TestLinkedHashMap {
-    public static void main(String[] args) {
-        LinkedHashMap<String, String> map = new LinkedHashMap<>();
-        map.put("a", "1");
-        map.put("b", "2");
-        map.put("c", "3");
-        System.out.println(map);
-        map.put("b", "20");
-        System.out.println(map);
-    }
+	public static void main(String[] args) {
+		LinkedHashMap<String, String> map = new LinkedHashMap<>();
+		map.put("a", "1");
+		map.put("b", "2");
+		map.put("c", "3");
+		System.out.println(map);
+		map.put("b", "20");
+		System.out.println(map);
+	}
 }

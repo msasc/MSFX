@@ -5,6 +5,19 @@
     ],
     // Where compiled .class files go
     "java.project.outputPath": "java/bin",
+    // Language level: Java 25, with the JDK in java/lib (not in Git)
+    "java.configuration.runtimes": [
+        {
+            "name": "JavaSE-25",
+            "path": "D:/Development/Workspaces/MSFX/msfx/java/lib/jdk",
+            "default": true
+        }
+    ],
+    // Java indentation: tabs everywhere.
+    "[java]": {
+        "editor.insertSpaces": false,
+        "editor.tabSize": 4
+    },
     // Libraries on the classpath: the JavaFX jars and the JDBC drivers. The drivers
     // are found at runtime by DriverManager, the adapters do not reference them.
     // Sources and javadoc jars are not libraries, the sources are attached.

@@ -1,6 +1,6 @@
 # MSFX
 
-`msfx.lib` is a Java 21 library, the base of a large internal application. It
+`msfx.lib` is a Java 25 library, the base of a large internal application. It
 is not a public library: closed, compile-checked designs are preferred over
 extension points for third parties. Root classes (db, db.query, and later the
 desktop and task concurrency packages) must be as well defined as possible.
@@ -81,12 +81,20 @@ desktop and task concurrency packages) must be as well defined as possible.
   interrupted flag again with `Thread.currentThread().interrupt()`. Callbacks
   written by the caller may throw `Exception`; the method that calls them
   translates around the call only.
+- **Swallowed exceptions.** When an exception can't be propagated (a timer
+  that must keep running, a cleanup hook after the work), it is never ignored
+  silently: catch it, print the stack trace and mark it `// TODO Use Logger`,
+  until the library has a logger.
 
 ## Code style
 
 - Apache license header, `@author Miquel Sas`, Javadoc on every member.
-- Indentation: tabs in db, db.query, util, test, `ColumnList` and `Types`;
-  4 spaces in the rest of md and in `QBase`.
+- Indentation: tabs everywhere, never spaces.
+- Line length, as the Eclipse formatter in VS Code sets it: code up to 120
+  columns; comments (Javadoc, block and `//` lines) up to 80 columns counted
+  from where the comment starts, not from the margin. Comments are written as
+  full paragraphs wrapped at that width, so the formatter never has to split
+  them; consecutive `//` lines are one paragraph, rewrapped as a whole.
 - Text is always composed with a `StringBuilder`, one append per piece, even for
   short compositions and exception messages. Never `+` or `+=`.
 - Initials keep their case in identifiers: `toSQL`, `DBEngine`, `getDBEngine`,

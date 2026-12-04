@@ -41,198 +41,198 @@ import msfx.lib.util.Properties;
  * @author Miquel Sas
  */
 public class Index implements Copyable<Index> {
-    /**
-     * Maximum length of an indexable STRING or BINARY column: the smallest
-     * length that the supported databases store without a large object, 2000 in
-     * Oracle for NVARCHAR2 and RAW.
-     */
-    public static final int MAX_INDEXABLE_LENGTH = 2000;
+	/**
+	 * Maximum length of an indexable STRING or BINARY column: the smallest
+	 * length that the supported databases store without a large object, 2000 in
+	 * Oracle for NVARCHAR2 and RAW.
+	 */
+	public static final int MAX_INDEXABLE_LENGTH = 2000;
 
-    /**
-     * Container for the index properties.
-     */
-    private final Properties props = new Properties();
+	/**
+	 * Container for the index properties.
+	 */
+	private final Properties props = new Properties();
 
-    /**
-     * Empty index, to be filled by {@link #copy(Copier)}.
-     */
-    private Index() {
-    }
+	/**
+	 * Empty index, to be filled by {@link #copy(Copier)}.
+	 */
+	private Index() {
+	}
 
-    /**
-     * @param table The table the index belongs to.
-     * @throws NullPointerException If the table is null.
-     */
-    public Index(Table table) {
-        Objects.requireNonNull(table, "Table can not be null");
-        props.putObject("table", table);
-        props.put("columns", new ArrayList<Column>());
-    }
+	/**
+	 * @param table The table the index belongs to.
+	 * @throws NullPointerException If the table is null.
+	 */
+	public Index(Table table) {
+		Objects.requireNonNull(table, "Table can not be null");
+		props.putObject("table", table);
+		props.put("columns", new ArrayList<Column>());
+	}
 
-    /**
-     * @return The table the index belongs to.
-     */
-    public Table getTable() {
-        return props.getObject("table", Table.class);
-    }
+	/**
+	 * @return The table the index belongs to.
+	 */
+	public Table getTable() {
+		return props.getObject("table", Table.class);
+	}
 
-    /**
-     * @return The name of the index, or null if not set yet. When assigned to the
-     *         table without a name, the table sets one.
-     */
-    public String getName() {
-        return props.getString("name", null);
-    }
+	/**
+	 * @return The name of the index, or null if not set yet. When assigned to the
+	 *         table without a name, the table sets one.
+	 */
+	public String getName() {
+		return props.getString("name", null);
+	}
 
-    /**
-     * @param name The name of the index.
-     * @throws NullPointerException     If the name is null.
-     * @throws IllegalArgumentException If the name is blank.
-     */
-    public void setName(String name) {
-        Objects.requireNonNull(name, "Name can not be null");
-        if (name.isBlank()) {
-            throw new IllegalArgumentException("Name can not be blank");
-        }
-        props.put("name", name);
-    }
+	/**
+	 * @param name The name of the index.
+	 * @throws NullPointerException     If the name is null.
+	 * @throws IllegalArgumentException If the name is blank.
+	 */
+	public void setName(String name) {
+		Objects.requireNonNull(name, "Name can not be null");
+		if (name.isBlank()) {
+			throw new IllegalArgumentException("Name can not be blank");
+		}
+		props.put("name", name);
+	}
 
-    /**
-     * @return Whether the index is unique, which is true only for the primary
-     *         key.
-     */
-    public boolean isUnique() {
-        return props.getBoolean("unique", false);
-    }
+	/**
+	 * @return Whether the index is unique, which is true only for the primary
+	 *         key.
+	 */
+	public boolean isUnique() {
+		return props.getBoolean("unique", false);
+	}
 
-    /**
-     * Sets whether the index is unique. Only called by the table when the index
-     * is assigned to it.
-     *
-     * @param unique Whether the index is unique.
-     */
-    void setUnique(boolean unique) {
-        props.put("unique", unique);
-    }
+	/**
+	 * Sets whether the index is unique. Only called by the table when the index
+	 * is assigned to it.
+	 *
+	 * @param unique Whether the index is unique.
+	 */
+	void setUnique(boolean unique) {
+		props.put("unique", unique);
+	}
 
-    /**
-     * Adds columns at the end of the index, in the order given. Either all the
-     * columns are added or, if any name is invalid, none.
-     *
-     * @param columnNames The names of the columns, exactly as in the table.
-     * @throws NullPointerException     If a name is null.
-     * @throws IllegalArgumentException If the table has no column with a name,
-     *                                  a column is a large object, or a column
-     *                                  is already in the index or repeated in
-     *                                  the names.
-     */
-    public void addColumns(String... columnNames) {
-        ArrayList<Column> columns = columns();
-        List<Column> added = new ArrayList<>();
-        for (String name : columnNames) {
-            Objects.requireNonNull(name, "Column name can not be null");
-            Column column = getTable().columns().get(name);
-            if (column == null) {
-                StringBuilder msg = new StringBuilder();
-                msg.append("Column ");
-                msg.append(name);
-                msg.append(" is not in table ");
-                msg.append(getTable().getName());
-                throw new IllegalArgumentException(msg.toString());
-            }
-            if (isLargeObject(column)) {
-                StringBuilder msg = new StringBuilder();
-                msg.append("Column ");
-                msg.append(name);
-                msg.append(" is a large object and can not be indexed");
-                throw new IllegalArgumentException(msg.toString());
-            }
-            if (columns.contains(column) || added.contains(column)) {
-                StringBuilder msg = new StringBuilder();
-                msg.append("Column ");
-                msg.append(name);
-                msg.append(" is already in the index");
-                throw new IllegalArgumentException(msg.toString());
-            }
-            added.add(column);
-        }
-        columns.addAll(added);
-    }
+	/**
+	 * Adds columns at the end of the index, in the order given. Either all the
+	 * columns are added or, if any name is invalid, none.
+	 *
+	 * @param columnNames The names of the columns, exactly as in the table.
+	 * @throws NullPointerException     If a name is null.
+	 * @throws IllegalArgumentException If the table has no column with a name,
+	 *                                  a column is a large object, or a column
+	 *                                  is already in the index or repeated in
+	 *                                  the names.
+	 */
+	public void addColumns(String... columnNames) {
+		ArrayList<Column> columns = columns();
+		List<Column> added = new ArrayList<>();
+		for (String name : columnNames) {
+			Objects.requireNonNull(name, "Column name can not be null");
+			Column column = getTable().columns().get(name);
+			if (column == null) {
+				StringBuilder msg = new StringBuilder();
+				msg.append("Column ");
+				msg.append(name);
+				msg.append(" is not in table ");
+				msg.append(getTable().getName());
+				throw new IllegalArgumentException(msg.toString());
+			}
+			if (isLargeObject(column)) {
+				StringBuilder msg = new StringBuilder();
+				msg.append("Column ");
+				msg.append(name);
+				msg.append(" is a large object and can not be indexed");
+				throw new IllegalArgumentException(msg.toString());
+			}
+			if (columns.contains(column) || added.contains(column)) {
+				StringBuilder msg = new StringBuilder();
+				msg.append("Column ");
+				msg.append(name);
+				msg.append(" is already in the index");
+				throw new IllegalArgumentException(msg.toString());
+			}
+			added.add(column);
+		}
+		columns.addAll(added);
+	}
 
-    /**
-     * @param column The column.
-     * @return Whether the databases store the column as a large object, that can
-     *         not be indexed.
-     */
-    private static boolean isLargeObject(Column column) {
-        boolean largeObject = switch (column.getType()) {
-            case OBJECT:
-                yield true;
-            case STRING:
-            case BINARY:
-                yield column.getLength() <= 0 || column.getLength() > MAX_INDEXABLE_LENGTH;
-            case BOOLEAN:
-            case DECIMAL:
-            case DOUBLE:
-            case INTEGER:
-            case LONG:
-            case DATE:
-            case TIME:
-            case DATETIME:
-                yield false;
-        };
-        return largeObject;
-    }
+	/**
+	 * @param column The column.
+	 * @return Whether the databases store the column as a large object, that can
+	 *         not be indexed.
+	 */
+	private static boolean isLargeObject(Column column) {
+		boolean largeObject = switch (column.getType()) {
+			case OBJECT:
+				yield true;
+			case STRING:
+			case BINARY:
+				yield column.getLength() <= 0 || column.getLength() > MAX_INDEXABLE_LENGTH;
+			case BOOLEAN:
+			case DECIMAL:
+			case DOUBLE:
+			case INTEGER:
+			case LONG:
+			case DATE:
+			case TIME:
+			case DATETIME:
+				yield false;
+		};
+		return largeObject;
+	}
 
-    /**
-     * @return An unmodifiable list of the columns, in index order.
-     */
-    public List<Column> getColumns() {
-        return Collections.unmodifiableList(columns());
-    }
+	/**
+	 * @return An unmodifiable list of the columns, in index order.
+	 */
+	public List<Column> getColumns() {
+		return Collections.unmodifiableList(columns());
+	}
 
-    /**
-     * @return The number of columns of the index.
-     */
-    public int size() {
-        return columns().size();
-    }
+	/**
+	 * @return The number of columns of the index.
+	 */
+	public int size() {
+		return columns().size();
+	}
 
-    /**
-     * Copies the index. The table and the columns are referred to, not owned:
-     * when the table is copied in the same operation, the copy refers to the
-     * copy of the table and of its columns, and otherwise to the same table and
-     * columns.
-     *
-     * @param copier The copier of the copy operation.
-     * @return The copy.
-     */
-    @Override
-    public Index copy(Copier copier) {
-        Index copy = new Index();
-        copier.register(this, copy);
-        for (Object key : props.keys()) {
-            Object value = props.getObject(key, Object.class);
-            if (key.equals("table")) {
-                value = copier.resolve(value);
-            } else if (key.equals("columns")) {
-                ArrayList<Column> columns = new ArrayList<>();
-                for (Column column : columns()) {
-                    columns.add(copier.resolve(column));
-                }
-                value = columns;
-            } else {
-                value = copier.copy(value);
-            }
-            copy.props.putObject(key, value);
-        }
-        return copy;
-    }
+	/**
+	 * Copies the index. The table and the columns are referred to, not owned:
+	 * when the table is copied in the same operation, the copy refers to the
+	 * copy of the table and of its columns, and otherwise to the same table and
+	 * columns.
+	 *
+	 * @param copier The copier of the copy operation.
+	 * @return The copy.
+	 */
+	@Override
+	public Index copy(Copier copier) {
+		Index copy = new Index();
+		copier.register(this, copy);
+		for (Object key : props.keys()) {
+			Object value = props.getObject(key, Object.class);
+			if (key.equals("table")) {
+				value = copier.resolve(value);
+			} else if (key.equals("columns")) {
+				ArrayList<Column> columns = new ArrayList<>();
+				for (Column column : columns()) {
+					columns.add(copier.resolve(column));
+				}
+				value = columns;
+			} else {
+				value = copier.copy(value);
+			}
+			copy.props.putObject(key, value);
+		}
+		return copy;
+	}
 
-    /**
-     * @return The internal list of columns.
-     */
-    private ArrayList<Column> columns() {
-        return props.getArrayList("columns");
-    }
+	/**
+	 * @return The internal list of columns.
+	 */
+	private ArrayList<Column> columns() {
+		return props.getArrayList("columns");
+	}
 }
