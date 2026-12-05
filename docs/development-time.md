@@ -23,16 +23,17 @@ away from the computer, which earlier developments needed too.
 | 2026-11-17, from 08:20 | 0.25 h | time tracking, README updated, review of the old batch classes |
 | 2026-12-03 | 0.75 h | batches: QBatch, QInsertBatch, QUpdateBatch, QSaveBatch, QDeleteBatch, MERGE by engine, tests |
 | 2026-12-03, from 16:14, and 2026-12-04 | 4 h | task package: Task, TaskGroup, TaskPool, Execution, tests; Java 25, tabs everywhere |
+| 2026-12-04, from 19:42, and 2026-12-05 | 1.5 h | task package: Progress, design and review |
 
-**Total: 45 h.**
+**Total: 46.5 h.**
 
 ## Size of the code
 
-At the last update, 2026-12-04:
+At the last update, 2026-12-05:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library, `java/src/msfx` | 90 | 22,600 |
+| Library, `java/src/msfx` | 91 | 23,100 |
 | Tests, `java/src/test/claude` | 15 | 5,900 |
 
 Lines include the Javadoc of every member. The CMA catalog used by the tests,
