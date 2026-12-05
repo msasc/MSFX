@@ -24,8 +24,9 @@ away from the computer, which earlier developments needed too.
 | 2026-12-03 | 0.75 h | batches: QBatch, QInsertBatch, QUpdateBatch, QSaveBatch, QDeleteBatch, MERGE by engine, tests |
 | 2026-12-03, from 16:14, and 2026-12-04 | 4 h | task package: Task, TaskGroup, TaskPool, Execution, tests; Java 25, tabs everywhere |
 | 2026-12-04, from 19:42, and 2026-12-05 | 1.5 h | task package: Progress, design and review |
+| 2026-12-05, from 07:48 | 1.75 h | task package: groups only, counting phase, Progress in two phases, Snapshot, key and title; Javadoc regenerated |
 
-**Total: 46.5 h.**
+**Total: 48.25 h.**
 
 ## Size of the code
 
@@ -33,8 +34,8 @@ At the last update, 2026-12-05:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library, `java/src/msfx` | 91 | 23,100 |
-| Tests, `java/src/test/claude` | 15 | 5,900 |
+| Library, `java/src/msfx` | 92 | 23,900 |
+| Tests, `java/src/test/claude` | 15 | 6,400 |
 
 Lines include the Javadoc of every member. The CMA catalog used by the tests,
 8,580 lines, is generated and not counted.

@@ -1,6 +1,10 @@
 msfx.lib.db
 msfx.lib.db.adapters
 msfx.lib.db.pool
+msfx.lib.db.query
+msfx.lib.db.query.sa
 msfx.lib.md
+msfx.lib.task
 msfx.lib.util
+msfx.lib.util.function
 msfx.lib.util.json

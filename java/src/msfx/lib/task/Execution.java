@@ -16,16 +16,27 @@
 package msfx.lib.task;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The execution of the tasks submitted together to a {@link TaskPool}, a group
- * or a collection, returned by {@link TaskPool#submit(TaskGroup)} and
- * {@link TaskPool#submit(java.util.Collection)}. It tells whether all the
- * tasks have terminated, and lets a thread wait for them.
+ * The execution of the tasks submitted together to a {@link TaskPool}, always
+ * as a group, returned by the {@code submit} methods of the pool. It gives the
+ * progress of the execution, tells whether all the tasks have terminated, and
+ * lets a thread wait for them.
  * <p>
- * Each task counts down a latch when its execution ends, also when an error
- * passes through and the task stays RUNNING, so the execution always
- * terminates. The outcome of each task is read from the task itself.
+ * <b>Following it.</b> The user interface follows the execution with a single
+ * call, {@link #getSnapshot()}, from a timer started when the execution is
+ * submitted, and stops the timer when the snapshot has ended. The progress is
+ * started before the submit returns, so the first snapshot already has a
+ * start. A caller that is not a user interface uses {@link #hasTerminated()}
+ * or {@link #await()}.
+ * <p>
+ * <b>Terminating.</b> Each task counts down a latch when its execution ends,
+ * also when an error passes through and the task stays RUNNING, so the
+ * execution always terminates. The outcome of each task is read from the task
+ * itself. The last task counted down ends the progress, before releasing the
+ * latch, so that a thread that sees the execution terminated sees the
+ * snapshot ended.
  *
  * @author Miquel Sas
  */
@@ -35,21 +46,51 @@ public final class Execution {
 	 * execution of a task ends.
 	 */
 	private final CountDownLatch latch;
+	/**
+	 * The number of tasks not counted down yet. Unlike the latch, its decrement
+	 * tells which task is the last one, so that only one ends the progress.
+	 */
+	private final AtomicInteger remaining;
+	/**
+	 * The progress of the group, ended by the last task counted down.
+	 */
+	private final Progress progress;
 
 	/**
 	 * Creates the execution of the given number of tasks. Called only by the pool.
 	 *
-	 * @param count The number of tasks submitted.
+	 * @param count    The number of tasks submitted.
+	 * @param progress The progress of the group.
 	 */
-	Execution(int count) {
-		latch = new CountDownLatch(count);
+	Execution(int count, Progress progress) {
+		this.latch = new CountDownLatch(count);
+		this.remaining = new AtomicInteger(count);
+		this.progress = progress;
 	}
 
 	/**
 	 * Counts down one task whose execution has ended. Called only by the pool.
+	 * The last one ends the progress before releasing the latch.
 	 */
 	void countDown() {
+		int left = remaining.decrementAndGet();
+		if (left == 0) {
+			progress.notifyEnd();
+		}
 		latch.countDown();
+	}
+
+	/**
+	 * Takes a snapshot of the progress of the execution, with all the information
+	 * the user interface shows: the title, the message, the work and the times.
+	 * It does not block and it can be called from any thread, so a user interface
+	 * can poll it at its own pace. See {@link Snapshot}.
+	 *
+	 * @return A new snapshot, never null.
+	 */
+	public Snapshot getSnapshot() {
+		Snapshot snapshot = progress.getSnapshot();
+		return snapshot;
 	}
 
 	/**

@@ -16,6 +16,7 @@
 package msfx.lib.task;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -42,7 +43,28 @@ import java.util.concurrent.atomic.AtomicReference;
  * {@link State#SUCCEEDED}, {@link State#FAILED} if {@link #execute()} threw an
  * exception, or {@link State#CANCELLED} if the task called
  * {@link #setCancelled()}. If the cancel was requested before the start, the
- * task moves directly from READY to CANCELLED and the work is not done.
+ * task moves directly from READY to CANCELLED and the work is not done. If the
+ * pool can not count its total work before the start, it moves directly from
+ * READY to FAILED, with the exception of the count kept.
+ * <p>
+ * <b>Total work.</b> A task is determinate or indeterminate, fixed on
+ * creation. A determinate task knows its total work before it starts: it
+ * implements {@link #calculateTotalWork()}, which the pool calls once before
+ * any task of the group starts, and reads the value kept with
+ * {@link #getTotalWork()} when it needs it. In an indeterminate group, one with
+ * any indeterminate task, the pool does not count: the count runs on the first
+ * call to {@link #getTotalWork()}, in the execution of the task, if the task
+ * asks for it.
+ * <p>
+ * <b>Progress.</b> While it does its work, a determinate task notifies it with
+ * {@link #notifyStep()} or {@link #notifyWorkIncrease(long)}, in the units of
+ * its total work, and any task can describe it with
+ * {@link #notifyMessage(String)}. The notifications go to the progress of the
+ * group, followed by the user interface through
+ * {@link Execution#getSnapshot()}. They are ignored while the group is
+ * counting, and the messages are shown only when the task is alone in its
+ * group. A task started by hand has no progress, and its notifications are
+ * ignored.
  * <p>
  * <b>Exceptions.</b> An {@link Exception} thrown by the before hook or by the
  * work, checked or not, ends the task as FAILED and is kept in
@@ -76,7 +98,8 @@ import java.util.concurrent.atomic.AtomicReference;
 public abstract class Task implements Runnable, Callable<Void> {
 	/**
 	 * The state of the task, READY on creation. It is changed only with a compare
-	 * and set when the execution starts, and set at the end of the execution.
+	 * and set when the execution starts or when the count fails before the start,
+	 * and set at the end of the execution.
 	 */
 	private final AtomicReference<State> state = new AtomicReference<>(State.READY);
 	/**
@@ -114,16 +137,106 @@ public abstract class Task implements Runnable, Callable<Void> {
 	TaskGroup group;
 
 	/**
+	 * Tells whether the total work of the task is unknown. Fixed on creation,
+	 * because the pool must know it before the start, to count the total work of
+	 * the determinate tasks.
+	 */
+	private final boolean indeterminate;
+	/**
+	 * The total work of the task, calculated once by {@link #getTotalWork()}, or
+	 * -1 while it has not been calculated. Guarded by the lock of the task.
+	 */
+	private long totalWork = -1;
+
+	/**
+	 * Creates a task, determinate or not.
+	 *
+	 * @param indeterminate True if the total work of the task is unknown. False if
+	 *                      the task knows it before the start, and then it must
+	 *                      implement {@link #calculateTotalWork()}.
+	 */
+	protected Task(boolean indeterminate) {
+		this.indeterminate = indeterminate;
+	}
+
+	/**
+	 * Tells whether the total work of the task is unknown.
+	 *
+	 * @return True if the task is indeterminate.
+	 */
+	public boolean isIndeterminate() {
+		return indeterminate;
+	}
+
+	/**
+	 * Calculates the total work of the task, in the units it will notify as done,
+	 * for instance the number of records to process. Called only once, by
+	 * {@link #getTotalWork()}, possibly before the task starts and in another
+	 * thread than the one that executes it, so it must not depend on what
+	 * {@link #beforeExecute()} prepares.
+	 * <p>
+	 * A determinate task must override it. By default it throws, because a task
+	 * that does not override it does not know its total work: a determinate task
+	 * that forgets it fails before the start when executed in a pool.
+	 *
+	 * @return The total work, zero or greater.
+	 * @throws Exception If the calculation fails, for instance a count query.
+	 */
+	protected long calculateTotalWork() throws Exception {
+		throw new IllegalStateException("The task does not calculate its total work");
+	}
+
+	/**
+	 * Returns the total work of the task, calculating it with
+	 * {@link #calculateTotalWork()} the first time and keeping it for the next
+	 * calls. It can be called before the task starts, to know the total work of
+	 * all the tasks before the work begins, and by the task itself, for instance
+	 * in {@link #beforeExecute()} to size what it prepares, without counting
+	 * twice.
+	 * <p>
+	 * It is synchronized, so the calculation runs only once even if two threads
+	 * ask at the same time, and the value calculated in one thread is seen by the
+	 * rest. If the calculation fails, nothing is kept and the exception is thrown.
+	 *
+	 * @return The total work, zero or greater.
+	 * @throws Exception             If the calculation fails.
+	 * @throws IllegalStateException If the task is indeterminate, does not
+	 *                               calculate its total work, or the total
+	 *                               calculated is negative.
+	 */
+	public final synchronized long getTotalWork() throws Exception {
+		if (indeterminate) {
+			throw new IllegalStateException("An indeterminate task has no total work");
+		}
+		if (totalWork >= 0) {
+			return totalWork;
+		}
+		long calculated = calculateTotalWork();
+		if (calculated < 0) {
+			StringBuilder msg = new StringBuilder();
+			msg.append("Negative total work ");
+			msg.append(calculated);
+			throw new IllegalStateException(msg.toString());
+		}
+		totalWork = calculated;
+		return totalWork;
+	}
+
+	/**
 	 * Hook called in the executing thread before {@link #execute()}, with the task
 	 * already RUNNING. It gives the task a driven opportunity to prepare what the
 	 * work needs, for instance to build internal data like maps or lists, keeping
-	 * that preparation apart from the main work. Does nothing by default.
+	 * that preparation apart from the main work. The total work, if the task
+	 * needs it here, is read with {@link #getTotalWork()}, so it is not counted
+	 * twice. Does nothing by default.
 	 * <p>
-	 * It declares no checked exception. A runtime exception thrown here ends the
-	 * task as FAILED, with the exception kept: {@link #execute()} is not called,
-	 * but {@link #afterExecute()} still is.
+	 * Any exception can be thrown, for instance by {@link #getTotalWork()}: it
+	 * ends the task as FAILED, with the exception kept. {@link #execute()} is not
+	 * called, but {@link #afterExecute()} still is.
+	 *
+	 * @throws Exception If the preparation fails.
 	 */
-	protected void beforeExecute() {
+	protected void beforeExecute() throws Exception {
 	}
 
 	/**
@@ -292,6 +405,31 @@ public abstract class Task implements Runnable, Callable<Void> {
 	}
 
 	/**
+	 * Fails the task before it starts, because its total work could not be
+	 * counted. Called only by the pool, in the counting phase, when no thread
+	 * executes the task yet. The exception is kept first and the state moved last
+	 * from READY to FAILED with a compare and set, so that who sees the state sees
+	 * the exception. The failure is broadcast to the group: the rest of the tasks
+	 * are asked to cancel, and this one does not get the flag.
+	 * <p>
+	 * The task never started: it has no times and its hooks are not called. If it
+	 * is no longer READY, nothing changes.
+	 *
+	 * @param exc The exception of the count.
+	 */
+	void failBeforeStart(Exception exc) {
+		boolean ready = isReady();
+		if (!ready) {
+			return;
+		}
+		exception.set(exc);
+		boolean failed = state.compareAndSet(State.READY, State.FAILED);
+		if (failed) {
+			broadcastCancel();
+		}
+	}
+
+	/**
 	 * Sets the cancel request flag only, without broadcasting it. Called by the
 	 * group on each of its tasks, so that the broadcast does not call back the
 	 * group.
@@ -325,6 +463,98 @@ public abstract class Task implements Runnable, Callable<Void> {
 	 */
 	protected void setCancelled() {
 		cancelled.set(true);
+	}
+
+	/**
+	 * Returns the progress the task notifies: the progress of its group.
+	 *
+	 * @return The progress, or null if the task belongs to no group or the group
+	 *         has not been submitted, as with a task started by hand.
+	 */
+	private Progress getGroupProgress() {
+		if (group == null) {
+			return null;
+		}
+		Progress progress = group.progress;
+		return progress;
+	}
+
+	/**
+	 * Notifies one unit of work done, in the units of {@link #getTotalWork()}. A
+	 * determinate task calls it at each unit of its work, for instance once per
+	 * record.
+	 *
+	 * @throws IllegalStateException If the task is indeterminate.
+	 */
+	protected void notifyStep() {
+		notifyWorkIncrease(1);
+	}
+
+	/**
+	 * Notifies an increase of the work done, in the units of
+	 * {@link #getTotalWork()}, for instance once per batch of records.
+	 * <p>
+	 * The work is added to the progress of the group while it is processing. It
+	 * is ignored while the group is counting, as from
+	 * {@link #calculateTotalWork()}, when the group is indeterminate, because
+	 * another task of the group is, and when the task has no progress to notify,
+	 * as when it is started by hand.
+	 *
+	 * @param workIncrease The increase, greater than zero.
+	 * @throws IllegalStateException    If the task is indeterminate.
+	 * @throws IllegalArgumentException If the increase is not greater than zero.
+	 */
+	protected void notifyWorkIncrease(long workIncrease) {
+		// Validated here, whatever the group, so that a mistake of the task shows
+		// also when its work is ignored.
+		if (indeterminate) {
+			throw new IllegalStateException("An indeterminate task has no work to notify");
+		}
+		if (workIncrease <= 0) {
+			throw new IllegalArgumentException("The work increase must be greater than zero");
+		}
+		Progress progress = getGroupProgress();
+		if (progress == null) {
+			return;
+		}
+		boolean processing = progress.isProcessing();
+		if (!processing) {
+			return;
+		}
+		boolean groupIndeterminate = progress.isIndeterminate();
+		if (groupIndeterminate) {
+			return;
+		}
+		progress.notifyWorkIncrease(workIncrease);
+	}
+
+	/**
+	 * Notifies the message that describes the current work, shown with the
+	 * progress of the group in place of its processing message. Determinate or
+	 * not, any task can notify it, but it is shown only when the task is alone in
+	 * its group: with several tasks running at a time, their messages would make
+	 * an unreadable mix, and the processing message of the group stands. It is
+	 * also ignored while the group is counting, as from
+	 * {@link #calculateTotalWork()}, and when the task has no progress to notify,
+	 * as when it is started by hand.
+	 *
+	 * @param message The message.
+	 */
+	protected void notifyMessage(String message) {
+		Progress progress = getGroupProgress();
+		if (progress == null) {
+			return;
+		}
+		boolean processing = progress.isProcessing();
+		if (!processing) {
+			return;
+		}
+		List<Task> tasks = group.getTasks();
+		int size = tasks.size();
+		if (size > 1) {
+			return;
+		}
+		progress.notifyMessage(message);
 	}
 
 	/**

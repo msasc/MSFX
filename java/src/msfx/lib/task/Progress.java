@@ -21,29 +21,33 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * The progress of a work, notified by those who do it and followed by the user
- * interface.
+ * The progress of an execution, notified by the pool and the tasks, and read
+ * by the user interface through {@link Execution#getSnapshot()}. It is
+ * internal to the package: the user interface sees only the {@link Snapshot}.
  * <p>
- * <b>Scope.</b> A progress covers one task or a group of tasks. Its start and
- * end are notified once each, before and after all the executions it covers.
- * In between, the work notifies the total work, the work done and a message
- * that describes what is being done.
+ * <b>Phases.</b> One progress covers the whole execution of a group, in two
+ * phases. The pool starts it when the group is submitted. While counting, the
+ * pool notifies the number of tasks to count as the total work and one step
+ * per task counted. When the counting ends, the pool switches it to the
+ * processing, with the sum of the totals of the tasks as the total work and
+ * the work done back to zero; from then on, the tasks notify their work. The
+ * last task to end ends it. A group with nothing to count switches to the
+ * processing right after the start.
  * <p>
  * <b>Determinate or not.</b> Whether the total work is known is fixed on
- * creation, because it must be known before the execution starts. A
- * determinate progress notifies a total work and the work done, and has
- * estimates of the duration. An indeterminate one notifies only the message,
- * and has no estimates until it ends.
+ * creation, because it must be known before the execution starts. An
+ * indeterminate progress does not count, notifies no work and has no
+ * estimates until it ends.
  * <p>
- * <b>Writing.</b> The notify methods are package-private: only the classes of
- * the package write a progress. They validate what they receive: the start and
- * the end are notified once and in order, and the work only on a determinate
+ * <b>Validation.</b> The start, the switch to the processing and the end are
+ * notified once each and in order, and the work only on a determinate
  * progress, with positive values.
  * <p>
- * <b>Reading.</b> The user interface polls {@link #getSnapshot()} at its own
- * pace. Each call returns a new {@link Snapshot} with the values notified and
- * the durations and estimates derived from them. Nothing is pushed to the
- * reader.
+ * <b>Estimates.</b> They are given only while processing, with a total work
+ * and some work done: the rate of the processing projects the time pending,
+ * and the estimated duration is the elapsed one, the counting included, plus
+ * the pending one. While counting there are none: an estimate of the counting
+ * would read as the end of the whole execution.
  * <p>
  * <b>Threads.</b> The values are held in atomic fields, so any thread can
  * notify and any thread can take a snapshot. A snapshot reads the values one
@@ -59,190 +63,7 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * @author Miquel Sas
  */
-public class Progress {
-
-	/**
-	 * The values of a progress at a point in time, taken by
-	 * {@link Progress#getSnapshot()}. It is a copy that is not updated: to follow
-	 * the progress, a new snapshot is taken.
-	 * <p>
-	 * Before the start, it holds only the values already known: the current
-	 * time, the message, the work and whether the progress is indeterminate.
-	 * While running, the elapsed duration is measured up to the current time and
-	 * the estimates are projected linearly from the fraction of work done. Once
-	 * ended, it is frozen at the end: the elapsed duration is measured up to the
-	 * end time and the estimates are the actual values.
-	 */
-	public static class Snapshot {
-		/**
-		 * The time when the progress started, null if it has not started.
-		 */
-		private LocalDateTime startTime;
-		/**
-		 * The time when the snapshot was taken.
-		 */
-		private LocalDateTime currentTime;
-		/**
-		 * The time when the progress ended, null if it has not ended.
-		 */
-		private LocalDateTime endTime;
-		/**
-		 * The time when the progress is expected to end, the end time once ended,
-		 * null if it can not be estimated.
-		 */
-		private LocalDateTime expectedEndTime;
-		/**
-		 * The last message notified, empty if none or null.
-		 */
-		private String message;
-		/**
-		 * The work done when the snapshot was taken.
-		 */
-		private long workDone;
-		/**
-		 * The total work, zero if not notified.
-		 */
-		private long totalWork;
-		/**
-		 * True if the total work of the progress is unknown.
-		 */
-		private boolean indeterminate;
-		/**
-		 * The duration from the start to the current time, or to the end time once
-		 * ended, null if the progress has not started.
-		 */
-		private Duration elapsedDuration;
-		/**
-		 * The estimated duration of the whole progress, the actual one once ended,
-		 * null if it can not be estimated.
-		 */
-		private Duration estimatedDuration;
-		/**
-		 * The duration estimated to be pending until the end, zero once ended,
-		 * null if it can not be estimated.
-		 */
-		private Duration pendingDuration;
-
-		/**
-		 * Returns the time when the progress started.
-		 *
-		 * @return The start time, or null if the progress has not started.
-		 */
-		public LocalDateTime getStartTime() {
-			return startTime;
-		}
-
-		/**
-		 * Returns the time when the snapshot was taken.
-		 *
-		 * @return The current time.
-		 */
-		public LocalDateTime getCurrentTime() {
-			return currentTime;
-		}
-
-		/**
-		 * Returns the time when the progress ended.
-		 *
-		 * @return The end time, or null if the progress has not ended.
-		 */
-		public LocalDateTime getEndTime() {
-			return endTime;
-		}
-
-		/**
-		 * Tells whether the progress has ended. Once ended, the snapshot is frozen
-		 * at the end time and the estimates are the actual values.
-		 *
-		 * @return True if the progress has ended.
-		 */
-		public boolean hasEnded() {
-			return endTime != null;
-		}
-
-		/**
-		 * Returns the time when the progress is expected to end, the end time once
-		 * ended.
-		 *
-		 * @return The expected end time, or null if it can not be estimated yet: no
-		 *         total work or no work done.
-		 */
-		public LocalDateTime getExpectedEndTime() {
-			return expectedEndTime;
-		}
-
-		/**
-		 * Returns the last message notified.
-		 *
-		 * @return The message, empty if none was notified or it was null, never
-		 *         null.
-		 */
-		public String getMessage() {
-			return message;
-		}
-
-		/**
-		 * Returns the work done when the snapshot was taken.
-		 *
-		 * @return The work done, always zero for an indeterminate progress.
-		 */
-		public long getWorkDone() {
-			return workDone;
-		}
-
-		/**
-		 * Returns the total work to do.
-		 *
-		 * @return The total work, zero if not notified yet, always zero for an
-		 *         indeterminate progress.
-		 */
-		public long getTotalWork() {
-			return totalWork;
-		}
-
-		/**
-		 * Tells whether the progress is indeterminate, that is, whether its total
-		 * work is unknown. An indeterminate progress has no work and no estimates
-		 * until it ends.
-		 *
-		 * @return True if the progress is indeterminate.
-		 */
-		public boolean isIndeterminate() {
-			return indeterminate;
-		}
-
-		/**
-		 * Returns the duration elapsed from the start to the current time, or to the
-		 * end time once ended.
-		 *
-		 * @return The elapsed duration, or null if the progress has not started.
-		 */
-		public Duration getElapsedDuration() {
-			return elapsedDuration;
-		}
-
-		/**
-		 * Returns the estimated duration of the whole progress, the actual duration
-		 * once ended. It is never shorter than the elapsed duration.
-		 *
-		 * @return The estimated duration, or null if it can not be estimated yet: no
-		 *         total work or no work done.
-		 */
-		public Duration getEstimatedDuration() {
-			return estimatedDuration;
-		}
-
-		/**
-		 * Returns the duration estimated to be pending until the end, zero once
-		 * ended. It is never negative.
-		 *
-		 * @return The pending duration, or null if it can not be estimated yet: no
-		 *         total work or no work done.
-		 */
-		public Duration getPendingDuration() {
-			return pendingDuration;
-		}
-	}
+final class Progress {
 
 	/**
 	 * A point in time taken with both clocks at once: the wall clock, to show it,
@@ -269,30 +90,41 @@ public class Progress {
 	}
 
 	/**
-	 * The start mark, null until the start is notified. Set only once, with a
-	 * compare and set.
+	 * The title of the execution, copied to every snapshot.
 	 */
-	private final AtomicReference<Mark> start = new AtomicReference<>();
-	/**
-	 * The end mark, null until the end is notified.
-	 */
-	private final AtomicReference<Mark> end = new AtomicReference<>();
-	/**
-	 * The work done, the sum of the increases notified. Zero on creation and
-	 * always zero for an indeterminate progress.
-	 */
-	private final AtomicLong workDone = new AtomicLong();
-	/**
-	 * The total work, the last one notified. Zero until notified, and always
-	 * zero for an indeterminate progress.
-	 */
-	private final AtomicLong totalWork = new AtomicLong();
+	private final String title;
 	/**
 	 * Tells whether the total work is unknown. Fixed on creation, because it must
 	 * be known before the execution starts: an indeterminate progress notifies no
 	 * total and no work, and has no estimates.
 	 */
 	private final boolean indeterminate;
+	/**
+	 * The start mark, null until the start is notified. Set only once, with a
+	 * compare and set.
+	 */
+	private final AtomicReference<Mark> start = new AtomicReference<>();
+	/**
+	 * The mark of the switch to the processing, null while counting. Set only
+	 * once, with a compare and set.
+	 */
+	private final AtomicReference<Mark> processing = new AtomicReference<>();
+	/**
+	 * The end mark, null until the end is notified. Set only once, with a compare
+	 * and set.
+	 */
+	private final AtomicReference<Mark> end = new AtomicReference<>();
+	/**
+	 * The work done, the sum of the increases notified in the current phase. Zero
+	 * on creation and on the switch to the processing, always zero for an
+	 * indeterminate progress.
+	 */
+	private final AtomicLong workDone = new AtomicLong();
+	/**
+	 * The total work of the current phase. Zero until notified, and always zero
+	 * for an indeterminate progress.
+	 */
+	private final AtomicLong totalWork = new AtomicLong();
 	/**
 	 * The last message notified, empty on creation. It may hold a null notified,
 	 * shown as empty in the snapshot.
@@ -302,18 +134,41 @@ public class Progress {
 	/**
 	 * Creates a progress, determinate or not.
 	 *
+	 * @param title         The title of the execution.
 	 * @param indeterminate True if the total work is unknown: then no total and no
 	 *                      work can be notified.
 	 */
-	public Progress(boolean indeterminate) {
+	Progress(String title, boolean indeterminate) {
+		this.title = title;
 		this.indeterminate = indeterminate;
 	}
 
 	/**
-	 * Notifies the start of the progress, before all the executions it covers. A
-	 * progress is started only once: the start time is set with a compare and set,
-	 * so it can not be started twice nor by two threads at a time. The rest of the
-	 * values keep what they hold, the initial ones or those already notified.
+	 * Tells whether the total work is unknown, so that the classes of the package
+	 * can skip the notifications of work it does not accept.
+	 *
+	 * @return True if the progress is indeterminate.
+	 */
+	boolean isIndeterminate() {
+		return indeterminate;
+	}
+
+	/**
+	 * Tells whether the progress has switched to the processing, so that the
+	 * tasks notify their work and their messages only then, and not while they
+	 * are counted.
+	 *
+	 * @return True if the progress is processing, or has ended after processing.
+	 */
+	boolean isProcessing() {
+		Mark mark = processing.get();
+		return mark != null;
+	}
+
+	/**
+	 * Notifies the start of the execution, when it is submitted. A progress is
+	 * started only once: the start mark is set with a compare and set, so it can
+	 * not be started twice nor by two threads at a time.
 	 *
 	 * @throws IllegalStateException If the progress has already been started.
 	 */
@@ -326,7 +181,45 @@ public class Progress {
 	}
 
 	/**
-	 * Notifies the end of the progress, after all the executions it covers. A
+	 * Notifies the switch from the counting to the processing, once the total
+	 * work is known. The work done goes back to zero and the total work is set,
+	 * before the mark of the switch, so that a snapshot that sees the processing
+	 * sees its values: one taken in between shows them as still counting, which
+	 * has no estimates.
+	 *
+	 * @param totalWork The total work of the processing, zero if unknown, as for
+	 *                  an indeterminate progress or a total counted as zero.
+	 * @throws IllegalStateException    If the progress has not been started, has
+	 *                                  already switched, or is indeterminate and
+	 *                                  receives a total.
+	 * @throws IllegalArgumentException If the total work is negative.
+	 */
+	void notifyProcessing(long totalWork) {
+		boolean started = (start.get() != null);
+		if (!started) {
+			throw new IllegalStateException("The progress has not been started");
+		}
+		boolean switched = (processing.get() != null);
+		if (switched) {
+			throw new IllegalStateException("The progress is already processing");
+		}
+		if (totalWork < 0) {
+			throw new IllegalArgumentException("The total work can not be negative");
+		}
+		if (indeterminate && totalWork > 0) {
+			throw new IllegalStateException("Not supported for an indeterminate progress");
+		}
+		this.workDone.set(0);
+		this.totalWork.set(totalWork);
+		Mark now = Mark.now();
+		boolean first = processing.compareAndSet(null, now);
+		if (!first) {
+			throw new IllegalStateException("The progress is already processing");
+		}
+	}
+
+	/**
+	 * Notifies the end of the execution, after all its tasks have ended. A
 	 * progress is ended only once, and only after it has been started: the end
 	 * mark is set with a compare and set, so it can not be ended twice nor by two
 	 * threads at a time, and an end before the start would give negative
@@ -358,8 +251,8 @@ public class Progress {
 	}
 
 	/**
-	 * Notifies the total work to do. It can be notified again if the total is
-	 * revised during the work.
+	 * Notifies the total work of the counting, the number of tasks to count. The
+	 * total of the processing is notified with {@link #notifyProcessing(long)}.
 	 *
 	 * @param totalWork The total work, greater than zero.
 	 * @throws IllegalStateException    If the progress is indeterminate.
@@ -376,7 +269,7 @@ public class Progress {
 	}
 
 	/**
-	 * Notifies an increase of the work done.
+	 * Notifies an increase of the work done in the current phase.
 	 *
 	 * @param workIncrease The increase, greater than zero.
 	 * @throws IllegalStateException    If the progress is indeterminate.
@@ -393,7 +286,7 @@ public class Progress {
 	}
 
 	/**
-	 * Notifies one unit of work done.
+	 * Notifies one unit of work done in the current phase.
 	 *
 	 * @throws IllegalStateException If the progress is indeterminate.
 	 */
@@ -408,24 +301,25 @@ public class Progress {
 	 * <p>
 	 * The values are read one by one, without a lock: a snapshot may mix values
 	 * notified just before and just after it is taken, and the following one is
-	 * up to date. The start and the end are each read once, so the snapshot is
-	 * consistent with them.
+	 * up to date. The marks are each read once, so the snapshot is consistent
+	 * with them.
 	 * <p>
-	 * The estimates are computed only for a determinate progress with a total
-	 * work and some work done. They are linear: the elapsed duration scaled by
-	 * the inverse of the fraction of work done. With more work done than the
-	 * total, the estimated duration is floored at the elapsed one and the pending
-	 * at zero.
+	 * The estimates are linear on the processing alone: the time elapsed since
+	 * the switch to the processing, scaled by the fraction of work pending to
+	 * work done, gives the pending duration; the estimated duration is the
+	 * elapsed one plus the pending one, the counting included. With more work
+	 * done than the total, the pending duration is zero.
 	 *
 	 * @return A new snapshot, never null.
 	 */
-	public Snapshot getSnapshot() {
+	Snapshot getSnapshot() {
 
 		Snapshot snapshot = new Snapshot();
 
 		// What is known before the start is always set, so that a snapshot taken
 		// before the start tells the truth about it.
 		Mark markCurrent = Mark.now();
+		snapshot.title = title;
 		snapshot.currentTime = markCurrent.time();
 		// A null message notified is shown as an empty one.
 		String currentMessage = message.get();
@@ -437,16 +331,13 @@ public class Progress {
 		snapshot.totalWork = totalWork.get();
 		snapshot.indeterminate = indeterminate;
 
-		// The start mark is read once, because it can be set while the snapshot is
-		// being built. Not started: no times and no durations.
+		// The marks are read once each, because they can be set while the snapshot
+		// is being built. Not started: no times and no durations.
 		Mark markStart = start.get();
 		if (markStart == null) {
 			return snapshot;
 		}
-
-		// The end mark is read once, because it can be set while the snapshot is
-		// being built. Once ended, the snapshot is frozen at the end: the durations
-		// are measured up to it instead of up to the current time.
+		Mark markProcessing = processing.get();
 		Mark markEnd = end.get();
 		boolean ended = (markEnd != null);
 
@@ -456,6 +347,8 @@ public class Progress {
 		}
 
 		// Durations are measured on the monotonic clock, never on the wall clock.
+		// Once ended, the snapshot is frozen at the end: the durations are measured
+		// up to it instead of up to the current time.
 		Mark markReference;
 		if (ended) {
 			markReference = markEnd;
@@ -478,6 +371,12 @@ public class Progress {
 			return snapshot;
 		}
 
+		// While counting there are no estimates: an estimate of the counting would
+		// read as the end of the whole execution.
+		if (markProcessing == null) {
+			return snapshot;
+		}
+
 		// The estimate needs a total to compare with and some work done to know the
 		// rate. Without them it is unknown, and the estimate fields stay null.
 		boolean estimable = (snapshot.totalWork > 0 && snapshot.workDone > 0);
@@ -485,24 +384,25 @@ public class Progress {
 			return snapshot;
 		}
 
-		// Linear estimate: the elapsed time scaled by the inverse of the fraction
-		// done. Computed in double on milliseconds, because the arithmetic of
-		// Duration works on nanoseconds and can overflow with a large total.
-		long elapsedMillis = snapshot.elapsedDuration.toMillis();
-		double elapsed = (double) elapsedMillis;
-		double estimated = elapsed * snapshot.totalWork / snapshot.workDone;
-		long estimatedMillis = (long) estimated;
-
-		// Overrun: with more work done than the total, the estimate falls below the
-		// elapsed time. The work is not over until the end is notified, so the
-		// estimate is floored at the elapsed time and the pending at zero.
-		if (estimatedMillis < elapsedMillis) {
-			estimatedMillis = elapsedMillis;
+		// Linear estimate on the processing alone, so that the time spent counting
+		// does not enter the rate: the time elapsed processing, scaled by the work
+		// pending over the work done. Computed in double on milliseconds, because
+		// the arithmetic of Duration works on nanoseconds and can overflow with a
+		// large total.
+		long processingNanos = markCurrent.nanos() - markProcessing.nanos();
+		Duration processingDuration = Duration.ofNanos(processingNanos);
+		long processingMillis = processingDuration.toMillis();
+		long workPending = snapshot.totalWork - snapshot.workDone;
+		// Overrun: with more work done than the total, nothing is pending. The work
+		// is not over until the end is notified, so the pending stays at zero.
+		if (workPending < 0) {
+			workPending = 0;
 		}
-		long pendingMillis = estimatedMillis - elapsedMillis;
+		double pending = (double) processingMillis * workPending / snapshot.workDone;
+		long pendingMillis = (long) pending;
 
-		snapshot.estimatedDuration = Duration.ofMillis(estimatedMillis);
 		snapshot.pendingDuration = Duration.ofMillis(pendingMillis);
+		snapshot.estimatedDuration = snapshot.elapsedDuration.plus(snapshot.pendingDuration);
 		// The expected end is projected from the current wall clock time, not from
 		// the start time, so that a jump of the wall clock since the start does not
 		// move it.

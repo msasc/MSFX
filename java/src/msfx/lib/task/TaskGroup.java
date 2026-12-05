@@ -21,6 +21,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import msfx.lib.util.Strings;
+
 /**
  * A group of tasks meant to succeed all together, so that the rest stop when
  * one of them can not succeed: a cancel request on any of them, or the failure
@@ -28,19 +30,58 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * tasks are written as usual and do not need to know the group. See the
  * <b>Groups</b> section of {@link Task}.
  * <p>
- * <b>Building.</b> The group is built once, with all its tasks, before any of
- * them is submitted, and it does not change afterwards. This is not validated:
- * adding a task to a group whose tasks are already running is a programming
- * error, and the task may miss a cancel request or break the broadcast.
+ * <b>Building.</b> The group is built once, with all its tasks and messages,
+ * before it is submitted, and it does not change afterwards. This is not
+ * validated: adding a task to a group whose tasks are already running is a
+ * programming error, and the task may miss a cancel request or break the
+ * broadcast; a message set afterwards is not shown.
  * <p>
  * <b>Membership.</b> A task belongs to one group only and is added to it once.
  * <p>
  * <b>Single use.</b> Like its tasks, a group is executed once: once a cancel
  * request has been broadcast, the group does not broadcast again.
+ * <p>
+ * <b>Key and title.</b> Every execution has a key and a title, required on
+ * creation. The key tells the kind of execution, a code fixed by the
+ * application, the same in every run of the same process, to follow its runs.
+ * The title is shown by the user interface while it follows the execution.
+ * <p>
+ * <b>Messages.</b> The message shown while the execution runs is set by the
+ * pool: the counting message while the total work of the tasks is counted,
+ * and the processing message while the tasks do their work. Both have an
+ * English default and can be changed before the group is submitted. When the
+ * group has a single task, the messages of the task replace the processing
+ * message; with several tasks running at a time, their messages would make an
+ * unreadable mix, so they are ignored.
  *
  * @author Miquel Sas
  */
 public final class TaskGroup {
+	/**
+	 * The default message while the total work of the tasks is counted.
+	 */
+	public static final String COUNTING_MESSAGE = "Counting...";
+	/**
+	 * The default message while the tasks do their work.
+	 */
+	public static final String PROCESSING_MESSAGE = "Processing...";
+
+	/**
+	 * The key of the execution, the kind of process it runs.
+	 */
+	private final String key;
+	/**
+	 * The title of the execution, shown by the user interface.
+	 */
+	private final String title;
+	/**
+	 * The message shown while the total work of the tasks is counted.
+	 */
+	private String countingMessage = COUNTING_MESSAGE;
+	/**
+	 * The message shown while the tasks do their work.
+	 */
+	private String processingMessage = PROCESSING_MESSAGE;
 	/**
 	 * The tasks of the group, in the order they were added.
 	 */
@@ -50,23 +91,103 @@ public final class TaskGroup {
 	 * one of its tasks, so that the request is broadcast only once.
 	 */
 	private final AtomicBoolean cancelRequested = new AtomicBoolean(false);
+	/**
+	 * The progress of the execution of the group, null until the group is
+	 * submitted. Created by the pool, indeterminate if any task is, and notified
+	 * by the pool and the tasks of the group. Volatile, because it is set by the
+	 * submitting thread and read by the tasks.
+	 */
+	volatile Progress progress;
 
 	/**
 	 * Creates an empty group, to which the tasks are added with
 	 * {@link #add(Task)} or {@link #addAll(Collection)} before submitting them.
+	 *
+	 * @param key   The key of the execution, the kind of process it runs.
+	 * @param title The title of the execution, shown by the user interface.
+	 * @throws IllegalArgumentException If the key or the title is null or empty.
 	 */
-	public TaskGroup() {
+	public TaskGroup(String key, String title) {
+		if (Strings.isEmpty(key)) {
+			throw new IllegalArgumentException("The key of the group can not be empty");
+		}
+		if (Strings.isEmpty(title)) {
+			throw new IllegalArgumentException("The title of the group can not be empty");
+		}
+		this.key = key;
+		this.title = title;
 	}
 
 	/**
 	 * Creates a group with the given tasks, in the order of the collection.
 	 *
+	 * @param key   The key of the execution, the kind of process it runs.
+	 * @param title The title of the execution, shown by the user interface.
 	 * @param tasks The tasks of the group.
-	 * @throws IllegalStateException If a task already belongs to a group, or is
-	 *                               twice in the collection.
+	 * @throws IllegalArgumentException If the key or the title is null or empty.
+	 * @throws IllegalStateException    If a task already belongs to a group, or
+	 *                                  is twice in the collection.
 	 */
-	public TaskGroup(Collection<? extends Task> tasks) {
+	public TaskGroup(String key, String title, Collection<? extends Task> tasks) {
+		this(key, title);
 		addAll(tasks);
+	}
+
+	/**
+	 * Returns the key of the execution, the kind of process it runs.
+	 *
+	 * @return The key, never empty.
+	 */
+	public String getKey() {
+		return key;
+	}
+
+	/**
+	 * Returns the title of the execution, shown by the user interface.
+	 *
+	 * @return The title, never empty.
+	 */
+	public String getTitle() {
+		return title;
+	}
+
+	/**
+	 * Returns the message shown while the total work of the tasks is counted.
+	 *
+	 * @return The counting message.
+	 */
+	public String getCountingMessage() {
+		return countingMessage;
+	}
+
+	/**
+	 * Sets the message shown while the total work of the tasks is counted, before
+	 * the group is submitted.
+	 *
+	 * @param countingMessage The counting message.
+	 */
+	public void setCountingMessage(String countingMessage) {
+		this.countingMessage = countingMessage;
+	}
+
+	/**
+	 * Returns the message shown while the tasks do their work.
+	 *
+	 * @return The processing message.
+	 */
+	public String getProcessingMessage() {
+		return processingMessage;
+	}
+
+	/**
+	 * Sets the message shown while the tasks do their work, before the group is
+	 * submitted. When the group has a single task, the messages of the task
+	 * replace it.
+	 *
+	 * @param processingMessage The processing message.
+	 */
+	public void setProcessingMessage(String processingMessage) {
+		this.processingMessage = processingMessage;
 	}
 
 	/**
