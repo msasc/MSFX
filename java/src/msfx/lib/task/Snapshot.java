@@ -25,7 +25,14 @@ import java.time.LocalDateTime;
  * execution, the user interface takes a new snapshot from a timer, started
  * when the execution is submitted and stopped when {@link #hasEnded()}.
  * <p>
- * <b>Phases.</b> An execution runs in two phases, told apart by the message.
+ * <b>State.</b> The state of the execution, {@link #getState()}, is COUNTING
+ * or RUNNING while it runs, and its final state once it ends: SUCCEEDED,
+ * FAILED or CANCELLED, see {@link ExecutionState}. Once ended, the message
+ * tells the final state: "Execution succeeded", "Execution failed" or
+ * "Execution was cancelled". A failed execution gives its cause with
+ * {@link #getFailure()}.
+ * <p>
+ * <b>Phases.</b> An execution runs in two phases, told apart by the state.
  * While counting, the work done and the total work are the tasks counted and
  * the tasks to count, and there are no estimates: the total work of the
  * execution is not known yet. While processing, they are the units of work of
@@ -41,6 +48,13 @@ import java.time.LocalDateTime;
  * <b>Indeterminate.</b> An execution with any indeterminate task has no work
  * figures and no estimates until it ends: only the title, the message and the
  * times.
+ * <p>
+ * <b>Cancel.</b> From a cancel request on the execution, from the user
+ * interface, by a task or by the failure of a task, the snapshot tells it and
+ * shows the cancelling message of the group until all the tasks have
+ * terminated. A cancel requested while counting cancels the whole execution:
+ * the processing is not launched, and the snapshot stays in the counting
+ * until the end.
  *
  * @author Miquel Sas
  */
@@ -49,6 +63,10 @@ public final class Snapshot {
 	 * The title of the execution.
 	 */
 	String title;
+	/**
+	 * The state of the execution.
+	 */
+	ExecutionState state;
 	/**
 	 * The time when the execution started, null if it has not started.
 	 */
@@ -83,6 +101,15 @@ public final class Snapshot {
 	 */
 	boolean indeterminate;
 	/**
+	 * True if a cancel has been requested on the execution.
+	 */
+	boolean cancelRequested;
+	/**
+	 * The exception of the first task that failed, once the execution has ended
+	 * FAILED, null otherwise.
+	 */
+	Exception failure;
+	/**
 	 * The duration from the start to the current time, or to the end time once
 	 * ended, null if the execution has not started.
 	 */
@@ -111,6 +138,16 @@ public final class Snapshot {
 	 */
 	public String getTitle() {
 		return title;
+	}
+
+	/**
+	 * Returns the state of the execution: COUNTING or RUNNING while it runs, and
+	 * its final state once it ends.
+	 *
+	 * @return The state, never null.
+	 */
+	public ExecutionState getState() {
+		return state;
 	}
 
 	/**
@@ -143,7 +180,8 @@ public final class Snapshot {
 	/**
 	 * Tells whether the whole execution has ended, all its tasks terminated, so
 	 * that the user interface can stop following it. Once ended, the snapshot is
-	 * frozen at the end time and the estimates are the actual values.
+	 * frozen at the end time, the estimates are the actual values and the state
+	 * is the final one.
 	 *
 	 * @return True if the execution has ended.
 	 */
@@ -163,9 +201,39 @@ public final class Snapshot {
 	}
 
 	/**
+	 * Tells whether a cancel has been requested on the execution, from the user
+	 * interface, by a task or by the failure of a task. The execution goes on
+	 * until its tasks stop, and then ends.
+	 *
+	 * @return True if a cancel has been requested.
+	 */
+	public boolean isCancelRequested() {
+		return cancelRequested;
+	}
+
+	/**
+	 * Returns the cause of the failure of the execution, for the user interface
+	 * to show it with the final message: the exception of the first task that
+	 * failed, in its count or in its work. The first failure is the cause; the
+	 * rest of the tasks were cancelled because of it, or failed after it.
+	 * <p>
+	 * It is given only once the execution has ended FAILED. It is null in any
+	 * other state, and also when the execution failed because an error passed
+	 * through a task: an error is not kept, it reaches the thread of the pool,
+	 * which prints it.
+	 *
+	 * @return The exception, or null.
+	 */
+	public Exception getFailure() {
+		return failure;
+	}
+
+	/**
 	 * Returns the message that describes what is being done: the counting
 	 * message while counting, and the processing message, or the messages of
-	 * the task when it is alone in its group, while processing.
+	 * the task when it is alone in its group, while processing. From a cancel
+	 * request until the end, the cancelling message. Once ended, the message of
+	 * the final state.
 	 *
 	 * @return The message, empty if none was notified or it was null, never
 	 *         null.

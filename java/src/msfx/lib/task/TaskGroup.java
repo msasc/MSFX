@@ -20,6 +20,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import msfx.lib.util.Strings;
 
@@ -48,11 +49,14 @@ import msfx.lib.util.Strings;
  * <p>
  * <b>Messages.</b> The message shown while the execution runs is set by the
  * pool: the counting message while the total work of the tasks is counted,
- * and the processing message while the tasks do their work. Both have an
- * English default and can be changed before the group is submitted. When the
- * group has a single task, the messages of the task replace the processing
- * message; with several tasks running at a time, their messages would make an
- * unreadable mix, so they are ignored.
+ * the processing message while the tasks do their work, and the cancelling
+ * message from a cancel request on the group until all its tasks have
+ * terminated. They have an English default and can be changed before the
+ * group is submitted. When the group has a single task, the messages of the
+ * task replace the processing message; with several tasks running at a time,
+ * their messages would make an unreadable mix, so they are ignored. Once the
+ * execution ends, the message tells its final state; that message is the same
+ * for every group, and is not set here.
  *
  * @author Miquel Sas
  */
@@ -65,6 +69,11 @@ public final class TaskGroup {
 	 * The default message while the tasks do their work.
 	 */
 	public static final String PROCESSING_MESSAGE = "Processing...";
+	/**
+	 * The default message from a cancel request until all the tasks have
+	 * terminated.
+	 */
+	public static final String CANCELLING_MESSAGE = "Cancelling...";
 
 	/**
 	 * The key of the execution, the kind of process it runs.
@@ -83,6 +92,11 @@ public final class TaskGroup {
 	 */
 	private String processingMessage = PROCESSING_MESSAGE;
 	/**
+	 * The message shown from a cancel request until all the tasks have
+	 * terminated.
+	 */
+	private String cancellingMessage = CANCELLING_MESSAGE;
+	/**
 	 * The tasks of the group, in the order they were added.
 	 */
 	private final List<Task> tasks = new ArrayList<>();
@@ -91,6 +105,12 @@ public final class TaskGroup {
 	 * one of its tasks, so that the request is broadcast only once.
 	 */
 	private final AtomicBoolean cancelRequested = new AtomicBoolean(false);
+	/**
+	 * The exception of the first task of the group that failed, null while none
+	 * has failed. Set only once, with a compare and set: the first failure is the
+	 * cause, the rest are usually its consequences.
+	 */
+	private final AtomicReference<Exception> failure = new AtomicReference<>();
 	/**
 	 * The progress of the execution of the group, null until the group is
 	 * submitted. Created by the pool, indeterminate if any task is, and notified
@@ -188,6 +208,87 @@ public final class TaskGroup {
 	 */
 	public void setProcessingMessage(String processingMessage) {
 		this.processingMessage = processingMessage;
+	}
+
+	/**
+	 * Returns the message shown from a cancel request until all the tasks have
+	 * terminated.
+	 *
+	 * @return The cancelling message.
+	 */
+	public String getCancellingMessage() {
+		return cancellingMessage;
+	}
+
+	/**
+	 * Sets the message shown from a cancel request until all the tasks have
+	 * terminated, before the group is submitted.
+	 *
+	 * @param cancellingMessage The cancelling message.
+	 */
+	public void setCancellingMessage(String cancellingMessage) {
+		this.cancellingMessage = cancellingMessage;
+	}
+
+	/**
+	 * Tells whether a cancel has been requested on the group, from outside or by
+	 * one of its tasks, either a cancel request or a failure.
+	 *
+	 * @return True if the group has broadcast a cancel request.
+	 */
+	boolean isCancelRequested() {
+		return cancelRequested.get();
+	}
+
+	/**
+	 * Records the exception of a task of the group that failed, before the
+	 * failure is broadcast. Only the first one is kept.
+	 *
+	 * @param exc The exception of the task.
+	 */
+	void notifyFailure(Exception exc) {
+		failure.compareAndSet(null, exc);
+	}
+
+	/**
+	 * Returns the exception of the first task of the group that failed.
+	 *
+	 * @return The exception, or null if no task has failed with an exception.
+	 */
+	Exception getFailure() {
+		return failure.get();
+	}
+
+	/**
+	 * Resolves the final state of the execution of the group from the states of
+	 * its tasks, once all have terminated, by precedence: FAILED if any task
+	 * failed, or did not end, as when an error passed through and left it
+	 * RUNNING; CANCELLED otherwise if any was cancelled; SUCCEEDED if all
+	 * succeeded, also when the group has no tasks.
+	 *
+	 * @return The final state.
+	 */
+	ExecutionState resolveFinalState() {
+		boolean failed = false;
+		boolean cancelled = false;
+		for (Task task : tasks) {
+			boolean succeeded = task.hasSucceeded();
+			boolean taskCancelled = task.wasCancelled();
+			if (taskCancelled) {
+				cancelled = true;
+			} else if (!succeeded) {
+				failed = true;
+			}
+		}
+		ExecutionState state;
+		if (failed) {
+			state = ExecutionState.FAILED;
+		} else if (cancelled) {
+			state = ExecutionState.CANCELLED;
+		} else {
+			state = ExecutionState.SUCCEEDED;
+		}
+		return state;
 	}
 
 	/**

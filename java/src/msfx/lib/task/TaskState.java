@@ -22,7 +22,7 @@ package msfx.lib.task;
  *
  * @author Miquel Sas
  */
-public enum State {
+public enum TaskState {
 	/**
 	 * The task is ready to be executed.
 	 */

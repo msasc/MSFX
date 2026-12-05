@@ -31,21 +31,22 @@ import java.util.concurrent.atomic.AtomicReference;
  * gracefully: it leaves its data consistent, calls {@link #setCancelled()} and
  * returns. The task decides: a cancel request that arrives when the work is
  * already done can be ignored, and the task then ends as
- * {@link State#SUCCEEDED}. The optional hooks {@link #beforeExecute()} and
+ * {@link TaskState#SUCCEEDED}. The optional hooks {@link #beforeExecute()} and
  * {@link #afterExecute()} run before and after the work, the second one always.
  * <p>
  * <b>Executing a task.</b> A task is a {@link Runnable} and a {@link Callable},
  * so it can be started with a {@link Thread} or submitted to an executor. Both
  * entry points, {@link #run()} and {@link #call()}, are final and do the same.
  * <p>
- * <b>Lifecycle.</b> A task starts {@link State#READY}. When executed, it moves
- * to {@link State#RUNNING} and ends in one of the final states:
- * {@link State#SUCCEEDED}, {@link State#FAILED} if {@link #execute()} threw an
- * exception, or {@link State#CANCELLED} if the task called
+ * <b>Lifecycle.</b> A task starts {@link TaskState#READY}. When executed, it moves
+ * to {@link TaskState#RUNNING} and ends in one of the final states:
+ * {@link TaskState#SUCCEEDED}, {@link TaskState#FAILED} if {@link #execute()} threw an
+ * exception, or {@link TaskState#CANCELLED} if the task called
  * {@link #setCancelled()}. If the cancel was requested before the start, the
- * task moves directly from READY to CANCELLED and the work is not done. If the
- * pool can not count its total work before the start, it moves directly from
- * READY to FAILED, with the exception of the count kept.
+ * task moves directly from READY to CANCELLED and the work is not done; so it
+ * does when its group is cancelled while the pool counts. If the pool can not
+ * count its total work before the start, it moves directly from READY to
+ * FAILED, with the exception of the count kept.
  * <p>
  * <b>Total work.</b> A task is determinate or indeterminate, fixed on
  * creation. A determinate task knows its total work before it starts: it
@@ -101,7 +102,7 @@ public abstract class Task implements Runnable, Callable<Void> {
 	 * and set when the execution starts or when the count fails before the start,
 	 * and set at the end of the execution.
 	 */
-	private final AtomicReference<State> state = new AtomicReference<>(State.READY);
+	private final AtomicReference<TaskState> state = new AtomicReference<>(TaskState.READY);
 	/**
 	 * A flag set by any thread, usually another one, or by the group, to ask the
 	 * task to stop. The task reads it through {@link #shouldCancel()}; setting it
@@ -178,6 +179,12 @@ public abstract class Task implements Runnable, Callable<Void> {
 	 * A determinate task must override it. By default it throws, because a task
 	 * that does not override it does not know its total work: a determinate task
 	 * that forgets it fails before the start when executed in a pool.
+	 * <p>
+	 * A cancel requested while the pool counts cancels the whole execution, but a
+	 * count already running can not be stopped from outside. A long count, one
+	 * that loops rather than a single query, may check {@link #shouldCancel()}
+	 * and return early: the task will not be executed, so the value returned is
+	 * of no use.
 	 *
 	 * @return The total work, zero or greater.
 	 * @throws Exception If the calculation fails, for instance a count query.
@@ -296,13 +303,13 @@ public abstract class Task implements Runnable, Callable<Void> {
 		// requested before the start, to RUNNING otherwise. The compare and set
 		// prevents executing it twice or concurrently.
 		boolean cancelBeforeStart = shouldCancel();
-		State next;
+		TaskState next;
 		if (cancelBeforeStart) {
-			next = State.CANCELLED;
+			next = TaskState.CANCELLED;
 		} else {
-			next = State.RUNNING;
+			next = TaskState.RUNNING;
 		}
-		boolean ready = state.compareAndSet(State.READY, next);
+		boolean ready = state.compareAndSet(TaskState.READY, next);
 		if (!ready) {
 			throw new IllegalStateException("Execute can only be called in a ready task");
 		}
@@ -320,27 +327,28 @@ public abstract class Task implements Runnable, Callable<Void> {
 		// The outcome is resolved here and written at the end, so that the final state
 		// comes after the after hook and the end time. It stays null if an Error passes
 		// through.
-		State outcome = null;
+		TaskState outcome = null;
 		try {
 			beforeExecute();
 			execute();
 			// The work returned normally: the task tells whether it stopped because of a
 			// cancel request.
 			if (cancelled.get()) {
-				outcome = State.CANCELLED;
+				outcome = TaskState.CANCELLED;
 			} else {
-				outcome = State.SUCCEEDED;
+				outcome = TaskState.SUCCEEDED;
 			}
 		} catch (Exception exc) {
 			// From the before hook or the work, checked or not: the task fails and keeps
-			// the exception.
+			// the exception, and tells it to the group before the failure is broadcast.
 			exception.set(exc);
-			outcome = State.FAILED;
+			notifyGroupFailure(exc);
+			outcome = TaskState.FAILED;
 		} finally {
 			// Runs for every outcome, also when an Error passes through. A failure or an
 			// Error spoils the group: the rest of the tasks are asked to cancel, without
 			// catching the Error.
-			boolean spoiled = (outcome == null || outcome == State.FAILED);
+			boolean spoiled = (outcome == null || outcome == TaskState.FAILED);
 			if (spoiled) {
 				broadcastCancel();
 			}
@@ -423,10 +431,37 @@ public abstract class Task implements Runnable, Callable<Void> {
 			return;
 		}
 		exception.set(exc);
-		boolean failed = state.compareAndSet(State.READY, State.FAILED);
+		boolean failed = state.compareAndSet(TaskState.READY, TaskState.FAILED);
 		if (failed) {
+			notifyGroupFailure(exc);
 			broadcastCancel();
 		}
+	}
+
+	/**
+	 * Tells the group, if the task belongs to one, the exception that made the
+	 * task fail, so that the execution can show the cause of its failure.
+	 *
+	 * @param exc The exception of the task.
+	 */
+	private void notifyGroupFailure(Exception exc) {
+		if (group != null) {
+			group.notifyFailure(exc);
+		}
+	}
+
+	/**
+	 * Cancels the task before it starts, because its group was cancelled while
+	 * counting. Called only by the pool, at the end of the counting, when no
+	 * thread executes the task: the state moves from READY to CANCELLED with a
+	 * compare and set, without broadcasting, because the group is already
+	 * cancelled.
+	 * <p>
+	 * The task never started: it has no times and its hooks are not called. If it
+	 * is no longer READY, as when its count failed, nothing changes.
+	 */
+	void cancelBeforeStart() {
+		state.compareAndSet(TaskState.READY, TaskState.CANCELLED);
 	}
 
 	/**
@@ -603,7 +638,7 @@ public abstract class Task implements Runnable, Callable<Void> {
 	 * @return True if the task is ready.
 	 */
 	public boolean isReady() {
-		return state.get() == State.READY;
+		return state.get() == TaskState.READY;
 	}
 
 	/**
@@ -613,7 +648,7 @@ public abstract class Task implements Runnable, Callable<Void> {
 	 * @return True if the task is running.
 	 */
 	public boolean isRunning() {
-		return state.get() == State.RUNNING;
+		return state.get() == TaskState.RUNNING;
 	}
 
 	/**
@@ -622,7 +657,7 @@ public abstract class Task implements Runnable, Callable<Void> {
 	 * @return True if the task is SUCCEEDED.
 	 */
 	public boolean hasSucceeded() {
-		return state.get() == State.SUCCEEDED;
+		return state.get() == TaskState.SUCCEEDED;
 	}
 
 	/**
@@ -631,7 +666,7 @@ public abstract class Task implements Runnable, Callable<Void> {
 	 * @return True if the task is CANCELLED.
 	 */
 	public boolean wasCancelled() {
-		return state.get() == State.CANCELLED;
+		return state.get() == TaskState.CANCELLED;
 	}
 
 	/**
@@ -641,7 +676,7 @@ public abstract class Task implements Runnable, Callable<Void> {
 	 * @return True if the task is FAILED.
 	 */
 	public boolean hasFailed() {
-		return state.get() == State.FAILED;
+		return state.get() == TaskState.FAILED;
 	}
 
 	/**
@@ -654,9 +689,9 @@ public abstract class Task implements Runnable, Callable<Void> {
 	public boolean hasTerminated() {
 		// One read only: the state may change between reads, and the comparisons
 		// must all see the same value.
-		State current = state.get();
-		return (current == State.SUCCEEDED ||
-				current == State.CANCELLED ||
-				current == State.FAILED);
+		TaskState current = state.get();
+		return (current == TaskState.SUCCEEDED ||
+				current == TaskState.CANCELLED ||
+				current == TaskState.FAILED);
 	}
 }

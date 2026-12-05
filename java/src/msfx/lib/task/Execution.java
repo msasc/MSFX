@@ -16,6 +16,8 @@
 package msfx.lib.task;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinTask;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -31,12 +33,19 @@ import java.util.concurrent.atomic.AtomicInteger;
  * start. A caller that is not a user interface uses {@link #hasTerminated()}
  * or {@link #await()}.
  * <p>
+ * <b>Cancelling it.</b> The user interface cancels the execution with
+ * {@link #requestCancel()}, usually from a cancel button. The request is
+ * cooperative and returns at once: the tasks stop at their next check, and the
+ * user interface keeps following the execution until it ends, with the
+ * cancelling message of the group in the snapshot meanwhile.
+ * <p>
  * <b>Terminating.</b> Each task counts down a latch when its execution ends,
  * also when an error passes through and the task stays RUNNING, so the
- * execution always terminates. The outcome of each task is read from the task
- * itself. The last task counted down ends the progress, before releasing the
- * latch, so that a thread that sees the execution terminated sees the
- * snapshot ended.
+ * execution always terminates. The last task counted down ends the progress
+ * with the final state of the execution, see {@link ExecutionState}, before
+ * releasing the latch, so that a thread that sees the execution terminated
+ * sees the snapshot ended with its final state. The outcome of each task is
+ * read from the task itself.
  *
  * @author Miquel Sas
  */
@@ -52,44 +61,105 @@ public final class Execution {
 	 */
 	private final AtomicInteger remaining;
 	/**
+	 * The group executed, to cancel it and to read whether it was cancelled.
+	 */
+	private final TaskGroup group;
+	/**
 	 * The progress of the group, ended by the last task counted down.
 	 */
 	private final Progress progress;
+	/**
+	 * The fork join pool that runs the tasks, so that its threads can not wait
+	 * for the execution.
+	 */
+	private final ForkJoinPool pool;
 
 	/**
-	 * Creates the execution of the given number of tasks. Called only by the pool.
+	 * Creates the execution of a group, whose progress is already created. Called
+	 * only by the pool.
 	 *
-	 * @param count    The number of tasks submitted.
-	 * @param progress The progress of the group.
+	 * @param group The group submitted.
+	 * @param count The number of tasks of the group.
+	 * @param pool  The fork join pool that runs the tasks.
 	 */
-	Execution(int count, Progress progress) {
+	Execution(TaskGroup group, int count, ForkJoinPool pool) {
 		this.latch = new CountDownLatch(count);
 		this.remaining = new AtomicInteger(count);
-		this.progress = progress;
+		this.group = group;
+		this.progress = group.progress;
+		this.pool = pool;
 	}
 
 	/**
 	 * Counts down one task whose execution has ended. Called only by the pool.
-	 * The last one ends the progress before releasing the latch.
+	 * The last one ends the progress, with the final state resolved from the
+	 * tasks, before releasing the latch. Every task has written its state before
+	 * it is counted down, so the last one sees all of them final, except a task
+	 * left RUNNING by an error, which counts as failed.
 	 */
 	void countDown() {
 		int left = remaining.decrementAndGet();
 		if (left == 0) {
-			progress.notifyEnd();
+			ExecutionState finalState = group.resolveFinalState();
+			progress.notifyEnd(finalState);
 		}
 		latch.countDown();
 	}
 
 	/**
+	 * Asks the execution to stop: the cancel request is broadcast to all the tasks
+	 * of the group, and returns at once. It only sets flags, so it can be called
+	 * from the thread of the user interface without blocking it.
+	 * <p>
+	 * While counting, the counts not started are skipped and the processing is
+	 * not launched: the tasks end CANCELLED without doing the work. While
+	 * processing, each task stops at its next check of the request.
+	 * <p>
+	 * Only the first request on the group is broadcast. A request on a terminated
+	 * execution is ignored, so that its snapshot does not show a cancel that came
+	 * too late.
+	 */
+	public void requestCancel() {
+		boolean terminated = hasTerminated();
+		if (terminated) {
+			return;
+		}
+		group.requestCancel();
+	}
+
+	/**
 	 * Takes a snapshot of the progress of the execution, with all the information
-	 * the user interface shows: the title, the message, the work and the times.
-	 * It does not block and it can be called from any thread, so a user interface
-	 * can poll it at its own pace. See {@link Snapshot}.
+	 * the user interface shows: the title, the message, the work, the times and
+	 * whether a cancel was requested. It does not block and it can be called from
+	 * any thread, so a user interface can poll it at its own pace. See
+	 * {@link Snapshot}.
+	 * <p>
+	 * The cancel request is read from the group, after the progress, when the
+	 * snapshot is taken: from the request until the end, the cancelling message
+	 * replaces the message notified, so neither the pool nor the tasks can
+	 * overwrite it. Once ended FAILED, the failure of the group is added.
 	 *
 	 * @return A new snapshot, never null.
 	 */
 	public Snapshot getSnapshot() {
 		Snapshot snapshot = progress.getSnapshot();
+		// The cause of the failure, once ended FAILED: the exception of the first
+		// task that failed, recorded by the group before the end.
+		ExecutionState state = snapshot.getState();
+		if (state == ExecutionState.FAILED) {
+			snapshot.failure = group.getFailure();
+		}
+		boolean cancelRequested = group.isCancelRequested();
+		snapshot.cancelRequested = cancelRequested;
+		boolean ended = snapshot.hasEnded();
+		if (cancelRequested && !ended) {
+			// A null message is shown as an empty one, as in the progress.
+			String cancellingMessage = group.getCancellingMessage();
+			if (cancellingMessage == null) {
+				cancellingMessage = "";
+			}
+			snapshot.message = cancellingMessage;
+		}
 		return snapshot;
 	}
 
@@ -106,13 +176,24 @@ public final class Execution {
 	}
 
 	/**
-	 * Waits until the execution of all the tasks has ended. It must not be called
-	 * from a task running in the same pool: the waiting thread is taken from the
-	 * pool, and with all its threads waiting the pool deadlocks.
+	 * Waits until the execution of all the tasks has ended.
+	 * <p>
+	 * It can not be called from a task running in the same pool: the waiting
+	 * thread is taken from the pool, and with all its threads waiting for tasks
+	 * queued behind them the pool deadlocks, silently and only when it is busy.
+	 * The call is rejected at once instead, every time. A task that needs
+	 * subtasks submits them and returns without waiting, or runs them in another
+	 * pool.
 	 *
-	 * @throws InterruptedException If the waiting thread is interrupted.
+	 * @throws IllegalStateException If called from a thread of the pool that runs
+	 *                               the execution.
+	 * @throws InterruptedException  If the waiting thread is interrupted.
 	 */
 	public void await() throws InterruptedException {
+		ForkJoinPool current = ForkJoinTask.getPool();
+		if (current == pool) {
+			throw new IllegalStateException("An execution can not be awaited from a thread of its own pool");
+		}
 		latch.await();
 	}
 }

@@ -113,3 +113,25 @@ settle related questions with it instead of asking each one.
 **Episode.** "Metadata nullable flags may not match the database" settled at
 once the null checks, the omitted-column checks and the type checks of
 QInsert: all left to the database.
+
+## 9. Changes across many classes, left to Claude, checked by the tests
+
+**Practice.** Once a change is agreed, let Claude carry it through every class
+it touches (signatures, callers, Javadoc and tests), and run the whole test
+suite after each set of changes.
+
+**Why it works.** A change that ripples through several classes is the most
+error-prone kind to make by hand: a caller, a comment or a test is easily
+missed. Claude updates them all in one pass and keeps the wording consistent,
+and the compiler and the tests catch what slips through. The design discussion
+that comes before, with the pros and cons of each option, is what keeps these
+passes small and well defined.
+
+**Episode.** In one day the task package went from a progress started after
+counting to one progress in two phases, then gained the cancel from the
+execution, the execution state with its final messages, the rename of State to
+TaskState, a guard against nested waiting and the cause of a failure. Each
+change touched four to six classes and the tests, which grew from 606 to 691
+checks, run three times after each change. In the words of the author, a
+self-described dinosaur developer: changes that "when made manually are by
+default error prone" came out fast and right.

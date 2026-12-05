@@ -20,6 +20,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinTask;
 import java.util.concurrent.ForkJoinWorkerThread;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -59,13 +60,19 @@ import msfx.lib.util.Strings;
  * processing is launched, it shows the processing message and the work of the
  * tasks, out of the sum of their totals. The last task to end ends it.
  * <p>
+ * <b>A cancel while counting.</b> A cancel requested on the group while it
+ * counts, from outside or by a failed count, cancels the whole execution. A
+ * count not started yet is skipped; a count already running finishes, unless
+ * the task checks the request. When the last count ends, the processing is
+ * not launched: the tasks still READY move to CANCELLED without doing the
+ * work, and are counted down at once from the thread of that count, so the
+ * execution ends with its progress still in the counting.
+ * <p>
  * <b>A failed count.</b> If a count fails, its task moves from READY to
  * FAILED, keeping the exception, and the rest of the group are asked to cancel,
- * as with any failure. A count not started yet is skipped when its task has
- * already been asked to cancel. The processing is launched all the same: the
- * failed task is not executed and is counted down at once, and the rest end
- * CANCELLED without doing the work. An {@link Error} in a count cancels the
- * whole group, the task of the count included, and passes through.
+ * as with any failure: the whole execution is cancelled, as above, and the
+ * failed task keeps its state. An {@link Error} in a count cancels the whole
+ * group, the task of the count included, and passes through.
  * <p>
  * <b>Validation.</b> Every task submitted must be READY. The tasks given
  * without a group are added to the group the pool builds, which rejects a task
@@ -76,9 +83,11 @@ import msfx.lib.util.Strings;
  * threads of the pool: its stack trace is printed, and the task is counted
  * down in its execution all the same.
  * <p>
- * <b>Nested waiting.</b> A task running in the pool must not wait for tasks
+ * <b>Nested waiting.</b> A task running in the pool can not wait for tasks
  * submitted to the same pool: the waiting thread is taken from the pool, and
- * with all its threads waiting the pool deadlocks.
+ * with all its threads waiting the pool deadlocks. {@link Execution#await()},
+ * and so the {@code execute} methods, reject it at once with an
+ * {@link IllegalStateException}. A task can submit without waiting.
  *
  * @author Miquel Sas
  */
@@ -194,8 +203,8 @@ public final class TaskPool {
 	/**
 	 * The wrapper submitted to the fork join pool for each task: it executes the
 	 * task and counts it down in the execution, always, also when an error
-	 * passes through. A task already terminated, because its count failed, is
-	 * not executed and only counted down.
+	 * passes through. A task whose count failed never gets a runner: its
+	 * failure cancels the group, and a cancelled group is not processed.
 	 */
 	private static final class Runner implements Runnable {
 		/**
@@ -227,10 +236,7 @@ public final class TaskPool {
 			// the exception of a task that was not READY, must not leave the
 			// execution waiting for ever.
 			try {
-				boolean terminated = task.hasTerminated();
-				if (!terminated) {
-					task.run();
-				}
+				task.run();
 			} finally {
 				execution.countDown();
 			}
@@ -327,7 +333,7 @@ public final class TaskPool {
 		String title = group.getTitle();
 		Progress progress = new Progress(title, groupIndeterminate);
 		group.progress = progress;
-		Execution execution = new Execution(count, progress);
+		Execution execution = new Execution(group, count, pool);
 
 		// Nothing to count, or an indeterminate group, whose progress takes no total:
 		// the processing is launched at once. A determinate task that needs its count
@@ -402,12 +408,17 @@ public final class TaskPool {
 
 	/**
 	 * Executes the tasks of a group and waits until all of them have terminated.
+	 * It can not be called from a task running in this pool, see
+	 * {@link Execution#await()}: the call is rejected before anything is
+	 * submitted.
 	 *
 	 * @param group The group.
-	 * @throws IllegalStateException If a task is not READY.
+	 * @throws IllegalStateException If a task is not READY, or if called from a
+	 *                               thread of this pool.
 	 * @throws InterruptedException  If the waiting thread is interrupted.
 	 */
 	public void execute(TaskGroup group) throws InterruptedException {
+		checkOutsidePool();
 		Execution execution = submit(group);
 		execution.await();
 	}
@@ -415,17 +426,20 @@ public final class TaskPool {
 	/**
 	 * Executes a collection of tasks that do not belong to a group and waits
 	 * until all of them have terminated. The tasks are executed as a group built
-	 * with them: see {@link #submit(String, String, Collection)}.
+	 * with them: see {@link #submit(String, String, Collection)}. It can not be
+	 * called from a task running in this pool, see {@link #execute(TaskGroup)}.
 	 *
 	 * @param key   The key of the execution, the kind of process it runs.
 	 * @param title The title of the execution, shown by the user interface.
 	 * @param tasks The tasks.
 	 * @throws IllegalArgumentException If the key or the title is null or empty.
 	 * @throws IllegalStateException    If a task already belongs to a group, is
-	 *                                  twice in the collection, or is not READY.
+	 *                                  twice in the collection, or is not READY,
+	 *                                  or if called from a thread of this pool.
 	 * @throws InterruptedException     If the waiting thread is interrupted.
 	 */
 	public void execute(String key, String title, Collection<? extends Task> tasks) throws InterruptedException {
+		checkOutsidePool();
 		Execution execution = submit(key, title, tasks);
 		execution.await();
 	}
@@ -434,17 +448,20 @@ public final class TaskPool {
 	 * Executes the given tasks, that do not belong to a group, and waits until
 	 * all of them have terminated. The tasks are executed as a group built with
 	 * them: see {@link #submit(String, String, Collection)}. A single task is a
-	 * group of one.
+	 * group of one. It can not be called from a task running in this pool, see
+	 * {@link #execute(TaskGroup)}.
 	 *
 	 * @param key   The key of the execution, the kind of process it runs.
 	 * @param title The title of the execution, shown by the user interface.
 	 * @param tasks The tasks.
 	 * @throws IllegalArgumentException If the key or the title is null or empty.
 	 * @throws IllegalStateException    If a task already belongs to a group, is
-	 *                                  given twice, or is not READY.
+	 *                                  given twice, or is not READY, or if called
+	 *                                  from a thread of this pool.
 	 * @throws InterruptedException     If the waiting thread is interrupted.
 	 */
 	public void execute(String key, String title, Task... tasks) throws InterruptedException {
+		checkOutsidePool();
 		Execution execution = submit(key, title, tasks);
 		execution.await();
 	}
@@ -464,6 +481,21 @@ public final class TaskPool {
 	}
 
 	/**
+	 * Checks that the calling thread is not a thread of this pool, before an
+	 * {@code execute} submits anything: waiting from it would deadlock the pool,
+	 * see {@link Execution#await()}, and the tasks would run with nobody to wait
+	 * for them.
+	 *
+	 * @throws IllegalStateException If called from a thread of this pool.
+	 */
+	private void checkOutsidePool() {
+		ForkJoinPool current = ForkJoinTask.getPool();
+		if (current == pool) {
+			throw new IllegalStateException("A pool can not execute and wait from one of its own threads");
+		}
+	}
+
+	/**
 	 * Launches the processing phase: switches the progress of the group to the
 	 * processing, with the total work and the processing message, then submits
 	 * the tasks, already validated and counted, wrapped in runners that count
@@ -475,6 +507,12 @@ public final class TaskPool {
 	 * counting does not enter the rate of the work. The last task counted down
 	 * ends the progress; an empty group, with nothing to count down, ends it at
 	 * once.
+	 * <p>
+	 * A group already cancelled, while counting or before the submit, is not
+	 * processed: its tasks still READY move to CANCELLED and all are counted down
+	 * here, so the progress ends without switching to the processing. A cancel
+	 * that arrives after this check reaches the tasks through the runners, as in
+	 * the processing.
 	 * <p>
 	 * Submitting from outside the pool after {@link #shutdown()} is a bug: the
 	 * fork join pool throws a rejected execution exception, which passes through,
@@ -488,18 +526,32 @@ public final class TaskPool {
 	 * @param execution The execution of the group.
 	 */
 	private void launch(TaskGroup group, long total, Execution execution) {
+		Progress progress = group.progress;
+		List<Task> tasks = group.getTasks();
+
+		// Cancelled: the whole execution is cancelled, without a processing phase.
+		// A task whose count failed keeps its state; the rest never start. The last
+		// count down ends the progress.
+		boolean cancelled = group.isCancelRequested();
+		if (cancelled && !tasks.isEmpty()) {
+			for (Task task : tasks) {
+				task.cancelBeforeStart();
+				execution.countDown();
+			}
+			return;
+		}
+
 		// The message is set after the switch, so that a snapshot taken in between
 		// shows the counting message with the values of the processing, which have
 		// no estimates until the work starts. An indeterminate group counts nothing,
 		// so its total is always zero.
-		Progress progress = group.progress;
 		progress.notifyProcessing(total);
 		String processingMessage = group.getProcessingMessage();
 		progress.notifyMessage(processingMessage);
 
-		List<Task> tasks = group.getTasks();
 		if (tasks.isEmpty()) {
-			progress.notifyEnd();
+			ExecutionState finalState = group.resolveFinalState();
+			progress.notifyEnd(finalState);
 			return;
 		}
 		for (Task task : tasks) {

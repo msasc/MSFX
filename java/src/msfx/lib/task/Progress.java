@@ -34,6 +34,12 @@ import java.util.concurrent.atomic.AtomicReference;
  * last task to end ends it. A group with nothing to count switches to the
  * processing right after the start.
  * <p>
+ * <b>State.</b> The state of the execution follows from the phase: COUNTING
+ * until the switch, RUNNING from it. The end is notified with the final
+ * state, resolved from the states of the tasks, and from then on the message
+ * tells it: "Execution succeeded", "Execution failed" or "Execution was
+ * cancelled".
+ * <p>
  * <b>Determinate or not.</b> Whether the total work is known is fixed on
  * creation, because it must be known before the execution starts. An
  * indeterminate progress does not count, notifies no work and has no
@@ -90,6 +96,29 @@ final class Progress {
 	}
 
 	/**
+	 * The end of the execution: its mark and its final state, held in one object
+	 * so that a snapshot sees both or neither.
+	 *
+	 * @param mark  The end mark.
+	 * @param state The final state.
+	 */
+	private record End(Mark mark, ExecutionState state) {
+	}
+
+	/**
+	 * The message of an execution that succeeded.
+	 */
+	private static final String SUCCEEDED_MESSAGE = "Execution succeeded";
+	/**
+	 * The message of an execution that failed.
+	 */
+	private static final String FAILED_MESSAGE = "Execution failed";
+	/**
+	 * The message of an execution that was cancelled.
+	 */
+	private static final String CANCELLED_MESSAGE = "Execution was cancelled";
+
+	/**
 	 * The title of the execution, copied to every snapshot.
 	 */
 	private final String title;
@@ -110,10 +139,10 @@ final class Progress {
 	 */
 	private final AtomicReference<Mark> processing = new AtomicReference<>();
 	/**
-	 * The end mark, null until the end is notified. Set only once, with a compare
-	 * and set.
+	 * The end mark with the final state, null until the end is notified. Set only
+	 * once, with a compare and set.
 	 */
-	private final AtomicReference<Mark> end = new AtomicReference<>();
+	private final AtomicReference<End> end = new AtomicReference<>();
 	/**
 	 * The work done, the sum of the increases notified in the current phase. Zero
 	 * on creation and on the switch to the processing, always zero for an
@@ -219,22 +248,37 @@ final class Progress {
 	}
 
 	/**
-	 * Notifies the end of the execution, after all its tasks have ended. A
-	 * progress is ended only once, and only after it has been started: the end
-	 * mark is set with a compare and set, so it can not be ended twice nor by two
-	 * threads at a time, and an end before the start would give negative
-	 * durations.
+	 * Notifies the end of the execution, after all its tasks have ended, with its
+	 * final state. A progress is ended only once, and only after it has been
+	 * started: the end is set with a compare and set, so it can not be ended
+	 * twice nor by two threads at a time, and an end before the start would give
+	 * negative durations.
 	 *
-	 * @throws IllegalStateException If the progress has not been started, or has
-	 *                               already been ended.
+	 * @param state The final state: SUCCEEDED, FAILED or CANCELLED.
+	 * @throws IllegalArgumentException If the state is not a final one.
+	 * @throws IllegalStateException    If the progress has not been started, or
+	 *                                  has already been ended.
 	 */
-	void notifyEnd() {
+	void notifyEnd(ExecutionState state) {
+		boolean isFinal = switch (state) {
+			case COUNTING:
+			case RUNNING:
+				yield false;
+			case SUCCEEDED:
+			case FAILED:
+			case CANCELLED:
+				yield true;
+		};
+		if (!isFinal) {
+			throw new IllegalArgumentException("The end needs a final state");
+		}
 		boolean started = (start.get() != null);
 		if (!started) {
 			throw new IllegalStateException("The progress has not been started");
 		}
 		Mark now = Mark.now();
-		boolean first = end.compareAndSet(null, now);
+		End endNow = new End(now, state);
+		boolean first = end.compareAndSet(null, endNow);
 		if (!first) {
 			throw new IllegalStateException("The progress has already been ended");
 		}
@@ -332,18 +376,34 @@ final class Progress {
 		snapshot.indeterminate = indeterminate;
 
 		// The marks are read once each, because they can be set while the snapshot
-		// is being built. Not started: no times and no durations.
+		// is being built. Not started: no times and no durations. The state is
+		// COUNTING, as it is from the creation until the start, which is notified
+		// before the submit returns.
 		Mark markStart = start.get();
+		Mark markProcessing = processing.get();
+		End endRead = end.get();
+		boolean ended = (endRead != null);
+		ExecutionState state;
+		if (ended) {
+			state = endRead.state();
+		} else if (markProcessing != null) {
+			state = ExecutionState.RUNNING;
+		} else {
+			state = ExecutionState.COUNTING;
+		}
+		snapshot.state = state;
 		if (markStart == null) {
 			return snapshot;
 		}
-		Mark markProcessing = processing.get();
-		Mark markEnd = end.get();
-		boolean ended = (markEnd != null);
 
 		snapshot.startTime = markStart.time();
+		Mark markEnd = null;
 		if (ended) {
+			markEnd = endRead.mark();
 			snapshot.endTime = markEnd.time();
+			// Once ended, the message tells the final state, in place of the last one
+			// notified.
+			snapshot.message = getFinalMessage(state);
 		}
 
 		// Durations are measured on the monotonic clock, never on the wall clock.
@@ -409,5 +469,27 @@ final class Progress {
 		snapshot.expectedEndTime = snapshot.currentTime.plus(snapshot.pendingDuration);
 
 		return snapshot;
+	}
+
+	/**
+	 * Returns the message that tells the final state of an ended execution.
+	 *
+	 * @param state The final state.
+	 * @return The message.
+	 * @throws IllegalArgumentException If the state is not a final one.
+	 */
+	private static String getFinalMessage(ExecutionState state) {
+		String finalMessage = switch (state) {
+			case COUNTING:
+			case RUNNING:
+				throw new IllegalArgumentException("Not a final state");
+			case SUCCEEDED:
+				yield SUCCEEDED_MESSAGE;
+			case FAILED:
+				yield FAILED_MESSAGE;
+			case CANCELLED:
+				yield CANCELLED_MESSAGE;
+		};
+		return finalMessage;
 	}
 }

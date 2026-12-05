@@ -25,8 +25,9 @@ away from the computer, which earlier developments needed too.
 | 2026-12-03, from 16:14, and 2026-12-04 | 4 h | task package: Task, TaskGroup, TaskPool, Execution, tests; Java 25, tabs everywhere |
 | 2026-12-04, from 19:42, and 2026-12-05 | 1.5 h | task package: Progress, design and review |
 | 2026-12-05, from 07:48 | 1.75 h | task package: groups only, counting phase, Progress in two phases, Snapshot, key and title; Javadoc regenerated |
+| 2026-12-05, from 11:22 | 1.25 h | task package: cancel from the execution, ExecutionState and final messages, TaskState, nested waiting guard, failure cause |
 
-**Total: 48.25 h.**
+**Total: 49.5 h.**
 
 ## Size of the code
 
@@ -34,8 +35,8 @@ At the last update, 2026-12-05:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library, `java/src/msfx` | 92 | 23,900 |
-| Tests, `java/src/test/claude` | 15 | 6,400 |
+| Library, `java/src/msfx` | 93 | 24,400 |
+| Tests, `java/src/test/claude` | 15 | 6,600 |
 
 Lines include the Javadoc of every member. The CMA catalog used by the tests,
 8,580 lines, is generated and not counted.

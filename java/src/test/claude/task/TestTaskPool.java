@@ -252,6 +252,54 @@ public class TestTaskPool {
 	}
 
 	/**
+	 * An indeterminate task that runs a subtask in a pool and waits for it,
+	 * either submitting and awaiting or executing.
+	 */
+	private static final class NestedTask extends Task {
+		/**
+		 * The pool where the subtask runs.
+		 */
+		private final TaskPool subPool;
+		/**
+		 * True to execute the subtask, false to submit it and await.
+		 */
+		private final boolean execute;
+		/**
+		 * The subtask.
+		 */
+		private final StepTask subtask = new StepTask(1, -1);
+		/**
+		 * The execution of the subtask, when submitted.
+		 */
+		private volatile Execution subExecution;
+
+		/**
+		 * Creates the task.
+		 *
+		 * @param subPool The pool where the subtask runs.
+		 * @param execute True to execute the subtask, false to submit and await.
+		 */
+		private NestedTask(TaskPool subPool, boolean execute) {
+			super(true);
+			this.subPool = subPool;
+			this.execute = execute;
+		}
+
+		/**
+		 * Runs the subtask and waits for it.
+		 */
+		@Override
+		public void execute() throws Exception {
+			if (execute) {
+				subPool.execute("SUB", "Subtask", subtask);
+			} else {
+				subExecution = subPool.submit("SUB", "Subtask", subtask);
+				subExecution.await();
+			}
+		}
+	}
+
+	/**
 	 * Runs the tests.
 	 */
 	public static void run() {
@@ -269,8 +317,11 @@ public class TestTaskPool {
 			testSubmitWithoutWaiting(pool);
 			testGroupFailure(pool);
 			testGroupCancel(pool);
+			testCancelExecution(pool);
+			testCancelWhileCounting(pool);
 			testCancelTerminated(pool);
 			testCancelBeforeStart(pool);
+			testNestedWaiting(pool);
 			testValidations(pool);
 		} catch (InterruptedException exc) {
 			Thread.currentThread().interrupt();
@@ -390,6 +441,7 @@ public class TestTaskPool {
 		Check.equal("Started when counting", Boolean.toString(startedFirst), "true");
 		Check.equal("Title", counting.getTitle(), "Counting phase");
 		Check.equal("Counting message", counting.getMessage(), TaskGroup.COUNTING_MESSAGE);
+		Check.equal("Counting state", counting.getState().name(), "COUNTING");
 		Check.equal("Counting, tasks to count", Long.toString(counting.getTotalWork()), "6");
 		Check.equal("Counting, steps of the counts ignored", Long.toString(counting.getWorkDone()), "0");
 		Check.equal("Counting, no estimates", Boolean.toString(noEstimates(counting)), "true");
@@ -413,7 +465,10 @@ public class TestTaskPool {
 		Snapshot last = execution.getSnapshot();
 		boolean sameStart = last.getStartTime().equals(counting.getStartTime());
 		Check.equal("Same start across the phases", Boolean.toString(sameStart), "true");
-		Check.equal("Processing message, tasks' ignored", last.getMessage(), TaskGroup.PROCESSING_MESSAGE);
+		Check.equal("Final state", last.getState().name(), "SUCCEEDED");
+		Check.equal("Final message", last.getMessage(), "Execution succeeded");
+		boolean noFailure = (last.getFailure() == null);
+		Check.equal("No failure when succeeded", Boolean.toString(noFailure), "true");
 		Check.equal("Total, the sum of the counts", Long.toString(last.getTotalWork()), "75");
 		Check.equal("Work done, the steps notified", Long.toString(last.getWorkDone()), "75");
 		Check.equal("Ended", Boolean.toString(last.hasEnded()), "true");
@@ -454,6 +509,7 @@ public class TestTaskPool {
 		Thread.sleep(300);
 		Snapshot processing = execution.getSnapshot();
 		Check.equal("Processing, the task's message", processing.getMessage(), "Working");
+		Check.equal("Running state", processing.getState().name(), "RUNNING");
 		Check.equal("Processing, the total of the task", Long.toString(processing.getTotalWork()), "10");
 		boolean sameStart = processing.getStartTime().equals(first.getStartTime());
 		Check.equal("Same start across the phases", Boolean.toString(sameStart), "true");
@@ -484,7 +540,8 @@ public class TestTaskPool {
 
 		execution.await();
 		Snapshot last = execution.getSnapshot();
-		Check.equal("Last message of the task", last.getMessage(), "Count task done");
+		Check.equal("Final state", last.getState().name(), "SUCCEEDED");
+		Check.equal("Final message, in place of the task's", last.getMessage(), "Execution succeeded");
 		Check.equal("Work done", Long.toString(last.getWorkDone()), "10");
 		Check.equal("Ended", Boolean.toString(last.hasEnded()), "true");
 		boolean nothingPending = Duration.ZERO.equals(last.getPendingDuration());
@@ -495,28 +552,33 @@ public class TestTaskPool {
 
 	/**
 	 * The messages of a group: the defaults, and the counting and processing
-	 * messages set on the group, shown in each phase.
+	 * messages set on the group, shown in each phase, with the messages of the
+	 * tasks ignored; once ended, the final message.
 	 *
 	 * @param pool The pool.
 	 * @throws InterruptedException If interrupted.
 	 */
 	private static void testMessages(TaskPool pool) throws InterruptedException {
 		Check.section("Messages of a group");
-		AtomicInteger started = new AtomicInteger(0);
-		CountTask first = new CountTask(10, 100, false, started);
-		CountTask second = new CountTask(10, 100, false, started);
+		// Counting 100 ms, then 10 units of 20 ms.
+		CountTask first = new CountTask(10, 100, 20);
+		CountTask second = new CountTask(10, 100, 20);
 		TaskGroup group = new TaskGroup("MESSAGES", "Messages", List.of(first, second));
 		Check.equal("Default counting message", group.getCountingMessage(), "Counting...");
 		Check.equal("Default processing message", group.getProcessingMessage(), "Processing...");
+		Check.equal("Default cancelling message", group.getCancellingMessage(), "Cancelling...");
 		group.setCountingMessage("Counting the records");
 		group.setProcessingMessage("Copying the records");
 		Execution execution = pool.submit(group);
 		Thread.sleep(50);
 		Snapshot counting = execution.getSnapshot();
 		Check.equal("Counting message set", counting.getMessage(), "Counting the records");
+		Thread.sleep(150);
+		Snapshot processing = execution.getSnapshot();
+		Check.equal("Processing message set, tasks' ignored", processing.getMessage(), "Copying the records");
 		execution.await();
 		Snapshot last = execution.getSnapshot();
-		Check.equal("Processing message set", last.getMessage(), "Copying the records");
+		Check.equal("Final message", last.getMessage(), "Execution succeeded");
 	}
 
 	/**
@@ -549,8 +611,14 @@ public class TestTaskPool {
 		boolean worked = (first.worked || failing.worked || last.worked);
 		Check.equal("No work was done", Boolean.toString(worked), "false");
 		Check.equal("No task started", Integer.toString(started.get()), "0");
-		boolean ended = execution.getSnapshot().hasEnded();
-		Check.equal("The progress ended", Boolean.toString(ended), "true");
+		Snapshot snapshot = execution.getSnapshot();
+		Check.equal("The progress ended", Boolean.toString(snapshot.hasEnded()), "true");
+		Check.equal("Cancel requested by the failure", Boolean.toString(snapshot.isCancelRequested()), "true");
+		Check.equal("No processing, the tasks to count", Long.toString(snapshot.getTotalWork()), "3");
+		Check.equal("Final state", snapshot.getState().name(), "FAILED");
+		Check.equal("Final message", snapshot.getMessage(), "Execution failed");
+		boolean cause = (snapshot.getFailure() == failing.getException());
+		Check.equal("Failure, the exception of the count", Boolean.toString(cause), "true");
 	}
 
 	/**
@@ -570,6 +638,7 @@ public class TestTaskPool {
 		Thread.sleep(100);
 		Snapshot running = execution.getSnapshot();
 		Check.equal("Processing message at once", running.getMessage(), TaskGroup.PROCESSING_MESSAGE);
+		Check.equal("Running at once, no counting", running.getState().name(), "RUNNING");
 		Check.equal("No estimates while running", Boolean.toString(noEstimates(running)), "true");
 		execution.await();
 		Snapshot mixedSnapshot = execution.getSnapshot();
@@ -578,6 +647,7 @@ public class TestTaskPool {
 		Check.equal("Work ignored", Long.toString(mixedSnapshot.getWorkDone()), "0");
 		Check.equal("Tasks succeeded", states(List.of(counted, loose)), Check.lines("SUCCEEDED", "SUCCEEDED"));
 		Check.equal("Ended", Boolean.toString(mixedSnapshot.hasEnded()), "true");
+		Check.equal("Final state", mixedSnapshot.getState().name(), "SUCCEEDED");
 		// Not counted by the pool: the count ran once, in the execution of the task,
 		// when its before hook asked for it.
 		Check.equal("Counted once", Integer.toString(counted.counted.get()), "1");
@@ -593,8 +663,9 @@ public class TestTaskPool {
 
 		TaskGroup empty = new TaskGroup("EMPTY", "Empty group");
 		Execution emptyExecution = pool.submit(empty);
-		boolean emptyEnded = emptyExecution.getSnapshot().hasEnded();
-		Check.equal("An empty group ends at once", Boolean.toString(emptyEnded), "true");
+		Snapshot emptySnapshot = emptyExecution.getSnapshot();
+		Check.equal("An empty group ends at once", Boolean.toString(emptySnapshot.hasEnded()), "true");
+		Check.equal("An empty group succeeds", emptySnapshot.getState().name(), "SUCCEEDED");
 	}
 
 	/**
@@ -699,8 +770,14 @@ public class TestTaskPool {
 		tasks.add(new StepTask(500, 5));
 		tasks.add(new StepTask(500, -1));
 		TaskGroup group = new TaskGroup("FAILURE", "Group with a failure", tasks);
-		pool.execute(group);
+		Execution execution = pool.submit(group);
+		execution.await();
 		Check.equal("Failed one, cancelled the rest", states(tasks), Check.lines("CANCELLED", "FAILED", "CANCELLED"));
+		Snapshot snapshot = execution.getSnapshot();
+		Check.equal("Final state, the failure first", snapshot.getState().name(), "FAILED");
+		boolean cause = (snapshot.getFailure() == tasks.get(1).getException());
+		Check.equal("Failure, the exception of the work", Boolean.toString(cause), "true");
+		Check.equal("Failure message", snapshot.getFailure().getMessage(), "Failed on purpose");
 		boolean flag = tasks.get(1).shouldCancel();
 		Check.equal("The failed task has no cancel flag", Boolean.toString(flag), "false");
 	}
@@ -724,6 +801,115 @@ public class TestTaskPool {
 		tasks.get(2).requestCancel();
 		execution.await();
 		Check.equal("All cancelled", states(tasks), Check.lines("CANCELLED", "CANCELLED", "CANCELLED"));
+	}
+
+	/**
+	 * An execution cancelled while processing, as from the cancel button of the
+	 * user interface: the snapshot tells the request and shows the cancelling
+	 * message set on the group until the end; all the tasks end CANCELLED; a
+	 * second request does nothing. A request on a terminated execution is
+	 * ignored.
+	 *
+	 * @param pool The pool.
+	 * @throws InterruptedException If interrupted.
+	 */
+	private static void testCancelExecution(TaskPool pool) throws InterruptedException {
+		Check.section("Execution cancelled while processing");
+		List<StepTask> tasks = new ArrayList<>();
+		tasks.add(new StepTask(500, -1));
+		tasks.add(new StepTask(500, -1));
+		tasks.add(new StepTask(500, -1));
+		TaskGroup group = new TaskGroup("CANCEL_EXECUTION", "Execution cancelled", tasks);
+		group.setCancellingMessage("Stopping the copy");
+		Execution execution = pool.submit(group);
+		Thread.sleep(50);
+		Snapshot before = execution.getSnapshot();
+		Check.equal("No cancel before the request", Boolean.toString(before.isCancelRequested()), "false");
+		Check.equal("Processing message before the request", before.getMessage(), TaskGroup.PROCESSING_MESSAGE);
+
+		execution.requestCancel();
+		Snapshot cancelling = execution.getSnapshot();
+		Check.equal("Cancel requested", Boolean.toString(cancelling.isCancelRequested()), "true");
+		Check.equal("Cancelling message", cancelling.getMessage(), "Stopping the copy");
+		Check.equal("Not ended yet", Boolean.toString(cancelling.hasEnded()), "false");
+		execution.requestCancel();
+		execution.await();
+
+		Check.equal("All cancelled", states(tasks), Check.lines("CANCELLED", "CANCELLED", "CANCELLED"));
+		Snapshot last = execution.getSnapshot();
+		Check.equal("Ended", Boolean.toString(last.hasEnded()), "true");
+		Check.equal("Cancel requested once ended", Boolean.toString(last.isCancelRequested()), "true");
+		Check.equal("Final state", last.getState().name(), "CANCELLED");
+		Check.equal("Final message", last.getMessage(), "Execution was cancelled");
+		boolean noFailure = (last.getFailure() == null);
+		Check.equal("No failure when cancelled", Boolean.toString(noFailure), "true");
+
+		// A task done before the request and the rest cancelled: not a success.
+		List<StepTask> partial = new ArrayList<>();
+		partial.add(new StepTask(1, -1));
+		partial.add(new StepTask(500, -1));
+		Execution partialExecution = pool.submit("PARTIAL", "Partly done", partial);
+		Thread.sleep(100);
+		partialExecution.requestCancel();
+		partialExecution.await();
+		Check.equal("Partly done, one cancelled", states(partial), Check.lines("SUCCEEDED", "CANCELLED"));
+		Check.equal("Partly done, cancelled", partialExecution.getSnapshot().getState().name(), "CANCELLED");
+
+		List<StepTask> done = new ArrayList<>();
+		done.add(new StepTask(1, -1));
+		Execution terminated = pool.submit("TERMINATED", "Terminated execution", done);
+		terminated.await();
+		terminated.requestCancel();
+		Snapshot late = terminated.getSnapshot();
+		Check.equal("A late request is ignored", Boolean.toString(late.isCancelRequested()), "false");
+		Check.equal("The task still succeeded", states(done), Check.lines("SUCCEEDED"));
+		Check.equal("Still succeeded", late.getState().name(), "SUCCEEDED");
+	}
+
+	/**
+	 * An execution cancelled while counting: the counts not started are skipped,
+	 * the processing is not launched and no task does the work; the snapshot
+	 * shows the cancelling message until the end, and stays in the counting.
+	 *
+	 * @param pool The pool.
+	 * @throws InterruptedException If interrupted.
+	 */
+	private static void testCancelWhileCounting(TaskPool pool) throws InterruptedException {
+		Check.section("Execution cancelled while counting");
+		AtomicInteger started = new AtomicInteger(0);
+		List<CountTask> counts = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			counts.add(new CountTask(10, 100, false, started));
+		}
+		TaskGroup group = new TaskGroup("CANCEL_COUNTING", "Cancelled while counting", counts);
+		Execution execution = pool.submit(group);
+
+		// Four counts of 100 ms running on the four threads, two waiting.
+		Thread.sleep(50);
+		execution.requestCancel();
+		Snapshot cancelling = execution.getSnapshot();
+		Check.equal("Cancel requested", Boolean.toString(cancelling.isCancelRequested()), "true");
+		Check.equal("Cancelling message", cancelling.getMessage(), TaskGroup.CANCELLING_MESSAGE);
+		execution.await();
+
+		Check.equal("All cancelled", states(counts), Check.lines("CANCELLED", "CANCELLED", "CANCELLED", "CANCELLED",
+				"CANCELLED", "CANCELLED"));
+		int countsRun = 0;
+		boolean worked = false;
+		boolean noTimes = true;
+		for (CountTask task : counts) {
+			countsRun += task.counted.get();
+			worked |= task.worked;
+			noTimes &= (task.getTimeStart() == null);
+		}
+		Check.equal("The counts not started were skipped", Integer.toString(countsRun), "4");
+		Check.equal("No work was done", Boolean.toString(worked), "false");
+		Check.equal("No task started", Boolean.toString(noTimes), "true");
+		Snapshot last = execution.getSnapshot();
+		Check.equal("Ended", Boolean.toString(last.hasEnded()), "true");
+		Check.equal("Still counting, the tasks to count", Long.toString(last.getTotalWork()), "6");
+		Check.equal("Final state", last.getState().name(), "CANCELLED");
+		Check.equal("Final message", last.getMessage(), "Execution was cancelled");
 	}
 
 	/**
@@ -767,6 +953,42 @@ public class TestTaskPool {
 		Check.equal("All cancelled", states(tasks), Check.lines("CANCELLED", "CANCELLED"));
 		boolean started = tasks.get(0).getTimeStart() != null;
 		Check.equal("The work was not started", Boolean.toString(started), "false");
+	}
+
+	/**
+	 * Nested waiting: a task of the pool that awaits an execution in the same
+	 * pool fails at once, the subtask running all the same; one that executes in
+	 * the same pool fails before submitting anything; one that waits for another
+	 * pool succeeds.
+	 *
+	 * @param pool The pool.
+	 * @throws InterruptedException If interrupted.
+	 */
+	private static void testNestedWaiting(TaskPool pool) throws InterruptedException {
+		Check.section("Nested waiting");
+		NestedTask awaiting = new NestedTask(pool, false);
+		pool.execute("NESTED", "Nested await", awaiting);
+		boolean awaitRejected = (awaiting.getException() instanceof IllegalStateException);
+		Check.equal("Await from the same pool rejected", Boolean.toString(awaitRejected), "true");
+		// Awaited from this thread, outside the pool: allowed.
+		awaiting.subExecution.await();
+		Check.equal("The subtask ran all the same", states(List.of(awaiting.subtask)), Check.lines("SUCCEEDED"));
+
+		NestedTask executing = new NestedTask(pool, true);
+		pool.execute("NESTED", "Nested execute", executing);
+		boolean executeRejected = (executing.getException() instanceof IllegalStateException);
+		Check.equal("Execute from the same pool rejected", Boolean.toString(executeRejected), "true");
+		Check.equal("Nothing submitted", states(List.of(executing.subtask)), Check.lines("READY"));
+
+		TaskPool outer = new TaskPool("OUTER", 1);
+		try {
+			NestedTask crossing = new NestedTask(pool, false);
+			outer.execute("CROSSING", "Waiting for another pool", crossing);
+			Check.equal("Waiting for another pool", states(List.of(crossing, crossing.subtask)),
+					Check.lines("SUCCEEDED", "SUCCEEDED"));
+		} finally {
+			outer.shutdown();
+		}
 	}
 
 	/**
