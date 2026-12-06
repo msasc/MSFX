@@ -12,6 +12,9 @@ Agreed (2026-12-06):
 
 - **Main goal: explore the possibility of building a trading system based only
   on the time series of financial instruments.**
+- **Only prices.** Volume is left out: on instruments other than shares it is
+  inaccurate or doesn't exist. The series are the open, high, low and close
+  of each period.
 
 Stated earlier (2026-11-10 and 2026-11-13), as background:
 
@@ -24,9 +27,12 @@ Stated earlier (2026-11-10 and 2026-11-13), as background:
 
 Open:
 
-- Which series "only the time series" includes: the instrument's own quotes
-  (open, high, low, close, volume), or also the series of other instruments
-  and indices. News and fundamentals are taken as excluded.
+- Whether volume is left out for shares too, so that every instrument is
+  treated the same way; and the tick volume some brokers give (the count of
+  price changes), which is derived from prices.
+- Whether the series are only the instrument's own prices, or also the prices
+  of other instruments and indices. News and fundamentals are taken as
+  excluded.
 - What answer the exploration must give: a criterion that says the system is
   possible, or not, such as a positive result after trading costs on data
   not used to build it.
@@ -79,3 +85,4 @@ To be built in the coming conversations.
 - 2026-12-06: document started with what was stated in earlier sessions.
 - 2026-12-06: main goal stated; open points on the series used, the success
   criterion and the scope of the trading system.
+- 2026-12-06: only prices; volume left out.
