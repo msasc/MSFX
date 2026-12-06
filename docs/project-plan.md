@@ -123,6 +123,53 @@ not to be settled before then.
    learned from old years may no longer hold. The evaluation by time will show
    it.
 
+### 4.2 Reinforcement learning on the history and its forecast
+
+Stated (2026-12-06):
+
+- The second main part of the trading tool: a reinforcement learning
+  algorithm working on the historical data plus its forecast.
+- A reward function can be clearly defined, so reinforcement learning should
+  be the most appropriate approach, at least in a first step.
+- Once this is achieved, more sophisticated AI strategies may be applied.
+
+Points to review when the agent is designed (2026-12-06), deferred like those
+of 4.1:
+
+1. **The parts of the problem.** The state the agent sees (recent prices, the
+   forecast, its own open position), its actions (buy, sell, hold, close;
+   fixed or variable size) and the reward.
+2. **The reward in detail.** Profit is the base, but the reward must include
+   trading costs (spread, commission, slippage), or the agent learns to trade
+   too often. To decide: profit alone or adjusted by risk (drawdown,
+   volatility of results); a reward at every bar (marked to market) or only
+   when a trade closes.
+3. **The history as environment.** Replaying the history assumes the agent's
+   trades don't move prices, which holds for small sizes. It makes the
+   environment cheap: no simulator to build.
+4. **Forecasts without leaks.** The forecasts given to the agent while it
+   learns must be ones the forecast model made on data it did not train on.
+   Otherwise the agent learns to trust a forecast far better than the real one.
+5. **Overfitting.** Reinforcement learning memorizes a history easily. The
+   rules of 4.1 apply: evaluation on later data only, and several training
+   runs, since results vary from one run to another.
+6. **A simple rule to beat.** For example, buy when the forecast gives more
+   than a set probability of a rise. The agent is worth its complexity only if
+   it beats such a rule after costs.
+
+Strategies that may follow, suggested by Claude (2026-12-06), only as ideas:
+
+- Pretrained time-series models (foundation models trained on very many
+  series), as a reference forecast or a starting point for 4.1.
+- Probabilistic forecasts with a measured uncertainty, to size positions.
+- Detection of market regimes (trending, ranging, volatile), so models or
+  agents are chosen or weighted by regime.
+- Ensembles of models and agents, for more stable results.
+- Synthetic price series from generative models, to train and test the agent
+  on more situations than the history holds.
+- Several instruments at once: allocation across a portfolio instead of one
+  instrument at a time.
+
 ## 5. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -133,3 +180,5 @@ not to be settled before then.
   on fragments of the past.
 - 2026-12-06: points to review for the forecast system noted, deferred until
   it is designed.
+- 2026-12-06: plan, second step: reinforcement learning on the history and its
+  forecast; points to review and possible later strategies noted.
