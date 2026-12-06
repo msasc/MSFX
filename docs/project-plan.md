@@ -290,6 +290,8 @@ Next items, stated (2026-12-06):
    instruments, quotes): the most appropriate location is to be discussed.
 4. **First of all, the layout design and the parts of the application** are
    discussed, because they guide which desktop components are developed.
+5. **The application lives in `msfx.app.trx`** (agreed 2026-12-06), apart
+   from the library in `msfx.lib`.
 
 Comment (2026-12-06): the application drives the library, as with QSelect,
 so `lib.desktop` gets only what the application needs. The library must not
@@ -322,3 +324,4 @@ trading (servers, instruments, quotes) goes in the application.
 - 2026-12-06: Java development: a desktop application skeleton first,
   `lib.desktop` components tested in it, layout and parts of the application
   discussed first.
+- 2026-12-06: the application lives in `msfx.app.trx`.
