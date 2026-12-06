@@ -310,13 +310,25 @@ Stated (2026-12-06), before the skeleton application:
    take too much space.
 2. **No menu bars for hundreds of options.** Instead, a window with a tree
    menu and some kind of search utility.
+3. **Views in tabs, detachable.** Every view, the menu included, starts in a
+   tabbed pane and can be detached into its own window.
 
-Comments (2026-12-06):
+Comments on rule 3 (2026-12-06):
+
+- The menu is a view like any other; it should not be lost by closing it (not
+  closable, or reopened with a shortcut).
+- To settle with the component: how a view is detached (dragging the tab out,
+  a command on the tab, or both); whether a detached window can return to the
+  tabs; and whether the windows and their positions are remembered from one
+  session to the next.
+- JavaFX's tabbed pane has no detach of its own: detaching moves the view's
+  content into a new window, a `lib.desktop` component to build.
+
+Comments on rules 1 and 2 (2026-12-06):
 
 - The space goes to what matters in this application: charts and tables.
-- **Where the opened views go** is the direct question these rules leave:
-  each in its own window (it suits several monitors, charts spread across
-  screens), or as tabs in a main area, or both.
+- **Where the opened views go** was the direct question these rules left;
+  answered by rule 3.
 - **Search, keyboard first.** Type to filter, arrows to move, Enter to open:
   with hundreds of options it is the fastest way, faster than browsing the
   tree. The search can match names and also keywords or descriptions of the
@@ -355,3 +367,5 @@ Comments (2026-12-06):
 - 2026-12-06: the application lives in `msfx.app.trx`.
 - 2026-12-06: layout rules: no MDI with menu bar and toolbar; a tree menu
   window with search for the options.
+- 2026-12-06: views, the menu included, start in a tabbed pane and can be
+  detached.
