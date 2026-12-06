@@ -67,9 +67,9 @@ demand it.
 Boundary between the modules (2026-12-06):
 
 1. **Data from Java to Python. Agreed:** the data goes from Java to Python.
-   Preparing it is far more complex than reading a database (to be explained
-   by the author in the next talk), so Java prepares it and hands it over. The
-   format is still to be chosen.
+   Preparing it is far more complex than reading a database: besides the time
+   series, Java renders chart images for the training (see 4.3). The format
+   is still to be chosen.
 2. **Models from Python to Java.** Deferred to the proper moment. Where a trained model runs when it is
    used: exported from PyTorch to a portable format (such as ONNX) and run
    inside Java, next to the provider connections; or kept in Python and called
@@ -218,6 +218,55 @@ Strategies that may follow, suggested by Claude (2026-12-06), only as ideas:
 - Several instruments at once: allocation across a portfolio instead of one
   instrument at a time.
 
+### 4.3 Chart images for the training
+
+Stated (2026-12-06):
+
+- Besides the time series, Java sends chart images to Python. A charting
+  module is developed in Java for that purpose.
+- A chart exposes much more than the bare series, all of it in one picture:
+  - open, high, low and close as candles or bars;
+  - indicators;
+  - supports and resistances;
+  - whatever else can be pre-processed and is found of interest for the
+    training.
+- All this information is in the time series itself, but putting it together
+  in a chart helps explore which parts are worth focusing on: quotes only,
+  quotes and indicators, and so on.
+
+Points to review when the charting module is designed (2026-12-06),
+deferred:
+
+1. **One module, two readers.** The same charts serve the person in the
+   desktop and the model in the training, so what is seen is what the model
+   learns from; but the two need different images. For a person: axes,
+   labels, grid, colors. For a model: a fixed size, a fixed width per bar, no
+   text, and nothing that doesn't carry information.
+2. **Layers, to explore.** Each part (candles, each indicator, supports and
+   resistances) is a layer that can be switched on and off, so every
+   combination gives its own dataset and the trainings can be compared. Each
+   dataset records which layers and settings produced it, so it can be built
+   again.
+3. **A channel per layer.** An image has channels (red, green, blue). Instead
+   of drawing all the layers in colors over each other, each layer can go in
+   its own channel, or channels: the model sees them apart, and leaving out a
+   layer is leaving out a channel.
+4. **Scale.** Each image spans the price range of its own fragment, top to
+   bottom. That makes fragments of any epoch and instrument comparable by
+   construction (point 3 of 4.1).
+5. **No future in the layers.** Indicators, supports and resistances must be
+   computed with the bars up to the last bar of the fragment only. Supports
+   and resistances are usually confirmed by bars after them, so the most
+   recent ones are not yet known at the end of a fragment, and the image must
+   not show them.
+6. **Images and numbers.** The same layers can also be sent as numbers
+   (series of values). Training on both forms, with the same layers, shows
+   whether the image itself adds something to the model (point 6 of 4.1).
+7. **Volume of images.** Millions of fragments mean millions of images.
+   Rendering them off screen, in parallel with the task package, and storing
+   or streaming them, sets requirements on the module that drawing on screen
+   doesn't.
+
 ## 5. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -236,3 +285,5 @@ Strategies that may follow, suggested by Claude (2026-12-06), only as ideas:
   hardware of the development computer recorded.
 - 2026-12-06: a more powerful machine is possible if training shows it is
   worth it.
+- 2026-12-06: plan, 4.3: chart images rendered by a Java charting module and
+  sent with the series; points to review noted.
