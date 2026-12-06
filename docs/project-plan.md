@@ -354,6 +354,14 @@ The application starts with two views in the tabbed pane:
 1. **The tree menu.**
 2. **A console** where any thread can write messages.
 
+Further views, as enumerated:
+
+3. **The chart view**, expected to be quite complex.
+
+Comment on the chart view (2026-12-06): it is the screen side of the charting
+module of 4.3, which also renders the images for the training off screen; both
+are to be designed together, from the same chart definition (4.3, point 1).
+
 Comments on the console (2026-12-06), for when it is built:
 
 - Messages come from any thread, but the screen is updated only on the JavaFX
@@ -396,3 +404,4 @@ Comments on the console (2026-12-06), for when it is built:
   initial list of views, then their behaviour rules.
 - 2026-12-06: views listed by the author; security and log-in postponed; the
   application starts with the tree menu and a console.
+- 2026-12-06: the chart view.
