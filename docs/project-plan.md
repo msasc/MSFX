@@ -64,20 +64,35 @@ Databases: SQL Server is the development and test target, Oracle is kept
 correct for portability, and PostgreSQL or MariaDB may come if licensing costs
 demand it.
 
-Points to review when the Python module is set up (2026-12-06), deferred:
+Boundary between the modules (2026-12-06):
 
-1. **Data from Java to Python.** How the prepared series and fragments reach
-   the training: Python reading the same database, or files written by Java
-   in a format both read well.
-2. **Models from Python to Java.** Where a trained model runs when it is
+1. **Data from Java to Python. Agreed:** the data goes from Java to Python.
+   Preparing it is far more complex than reading a database (to be explained
+   by the author in the next talk), so Java prepares it and hands it over. The
+   format is still to be chosen.
+2. **Models from Python to Java.** Deferred to the proper moment. Where a trained model runs when it is
    used: exported from PyTorch to a portable format (such as ONNX) and run
    inside Java, next to the provider connections; or kept in Python and called
    by Java as a service. Live trading needs the forecast and the agent close
    to the orders, so this matters most for 4.2.
-3. **Results back to Java.** Training runs, their settings and their
+3. **Results back to Java.** Deferred to the proper moment. Training runs, their settings and their
    evaluation results stored where the Java module can analyze and show them.
-4. **Hardware.** Whether a GPU is available for PyTorch; it sets how large the
-   models and how long the training runs can be.
+4. **Hardware.** Read from the development computer on 2026-12-06:
+
+   | Part | Detail |
+   |---|---|
+   | CPU | Intel Core Ultra 9 285HX, 24 cores |
+   | Memory | 128 GB DDR5 at 6400 MT/s |
+   | GPU | NVIDIA RTX PRO 5000 Blackwell (laptop), 24 GB, compute capability 12.0 |
+   | Disks | 4 NVMe SSDs of 4 TB |
+
+   Ample for this project: price-series models are small next to 24 GB of GPU
+   memory; the history of many instruments fits in memory (20 years of
+   one-minute bars of one instrument is about 7 million bars); the agent's
+   replays of the history run on the CPU, where 24 cores allow many in
+   parallel. Two notes: the Blackwell GPU needs a recent PyTorch built for
+   CUDA 12.8 or later; and a laptop may slow down under long, sustained loads
+   if it runs hot.
 
 ## 3. Pending in the library
 
@@ -212,3 +227,5 @@ Strategies that may follow, suggested by Claude (2026-12-06), only as ideas:
   forecast; points to review and possible later strategies noted.
 - 2026-12-06: development environment: a Java module and a Python module with
   PyTorch; points to review for the boundary between them noted.
+- 2026-12-06: data goes from Java to Python; models and results deferred;
+  hardware of the development computer recorded.
