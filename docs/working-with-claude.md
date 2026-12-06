@@ -135,3 +135,22 @@ change touched four to six classes and the tests, which grew from 606 to 691
 checks, run three times after each change. In the words of the author, a
 self-described dinosaur developer: changes that "when made manually are by
 default error prone" came out fast and right.
+
+## 10. A running plan, compiled by Claude, kept in Git
+
+**Practice.** Talk through the project's goal and plan one part at a time, and
+let Claude record each part in a plan document as it is stated, with its
+comments noted as points to review later. Commit and push after each round.
+
+**Why it works.** The talk stays free and quick, because nothing has to be
+settled on the spot: what is agreed is marked agreed, and what belongs to a
+later step is noted with its reasons and left for then. Claude's comments
+arrive while the idea is fresh and are not lost, and the document in Git
+survives sessions and a change of computer.
+
+**Episode.** In one morning the plan grew from the main goal (a trading system
+built only on price series) to a forecast system, a reinforcement learning
+agent, the split between a Java and a Python module, the hardware, and chart
+images rendered in Java. The author deferred every design question to its
+moment, but asked for each comment to be noted, as "of great help when we
+arrive to that point".
