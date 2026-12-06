@@ -313,11 +313,15 @@ Stated (2026-12-06), before the skeleton application:
 3. **Views in tabs, detachable.** Every view, the menu included, starts in a
    tabbed pane and can be detached into its own window.
 
-Comments on rule 3 (2026-12-06):
+Agreed (2026-12-06): the menu can't be lost, and the application needs total
+control of the views. The details are not for now: first an initial list of
+possible views, then the rules about how they behave.
+
+Comments on rule 3 (2026-12-06), for when the behaviour rules are stated:
 
 - The menu is a view like any other; it should not be lost by closing it (not
   closable, or reopened with a shortcut).
-- To settle with the component: how a view is detached (dragging the tab out,
+- How a view is detached (dragging the tab out,
   a command on the tab, or both); whether a detached window can return to the
   tabs; and whether the windows and their positions are remembered from one
   session to the next.
@@ -369,3 +373,5 @@ Comments on rules 1 and 2 (2026-12-06):
   window with search for the options.
 - 2026-12-06: views, the menu included, start in a tabbed pane and can be
   detached.
+- 2026-12-06: the menu can't be lost, total control of the views; next, an
+  initial list of views, then their behaviour rules.
