@@ -552,6 +552,86 @@ searched in the working directory. The connection file is now
 with `java/res` in the class path, and shows the error dialog without it.
 Test `TestFiles`; RunAll with the database: 707 passed, 0 failed.
 
+**Step 3: the TRX tables, created at startup when missing.**
+
+Stated (author, 2026-12-06):
+
+- Before the menu component, one more startup step: a first set of TRX
+  tables is defined, and at startup the application checks whether each one
+  exists and creates it if not. New tables defined later are then created
+  automatically when the application starts.
+- To check whether a table exists, `java.sql.DatabaseMetaData` could be used
+  directly, but the reverse metadata pending since the md package was started
+  (a `Table` read from the database, see the design rule "Tables are md
+  objects") is developed now.
+- The tables themselves are listed by the author, with the TRX schema of
+  each; not yet listed.
+
+Analysis (Claude, 2026-12-06), not yet agreed:
+
+- Scope of the read, symmetric with what the DDL writes: columns (name, type,
+  length, decimals, nullable), the primary key (name, columns) and the
+  secondary indexes (name, columns). Left out: foreign keys (no DDL creates
+  them, and a `ForeignKey` needs the foreign `Table`, so reading one means
+  reading another table) and default values (`COLUMN_DEF` is database text,
+  like `('N')`, that would need a parser per engine; only a comparison of
+  definitions would need them).
+- The type mapping is the engine-specific part, the reverse of
+  `getColumnType`: an abstract method in `DBEngine` implemented in every
+  adapter, like `getDataType(typeName, jdbcType, size, decimals)`. It is
+  lossy: BOOLEAN (`VARCHAR(1)`) reads as STRING(1), OBJECT reads as a string,
+  Oracle `NUMBER(10,0)` and `NUMBER(19,0)` read as INTEGER and LONG even when
+  defined as DECIMAL, and a nullable number of a foreign database can't be
+  nullable in md. A table read describes the database, not the logical types
+  of the application: `Table.equals` still holds (key, schema and name), but a
+  comparison of columns must compare the database form (the `getColumnType`
+  text of both), not `Column.equals`. Types never created by the library
+  (`money`, `uniqueidentifier`, `xml`, `ntext`) map to the nearest md type or
+  fail; to decide.
+- Location: public methods in `DBEngine` next to `getMissingSchemas()`, like
+  `readTable(schema, name)` returning the `Table` or null, with the schema and
+  the database key set; the code in a package-private class of `db`, so
+  `DBEngine` does not grow by hundreds of lines. Not a `CatalogProvider`: the
+  catalog rejects a table defined by two providers (it would clash with
+  `CatalogProviderTRX`) and keeps the tables it returns, while a check after
+  creating needs a fresh read. A provider could wrap the reader later if a use
+  appears.
+- `DatabaseMetaData` pitfalls: name arguments are patterns (`_` matches any
+  character), so list the tables of the schema and match the name ignoring
+  case, then use the exact name returned; pass the connected database as
+  catalog (`cn.getCatalog()`); `getIndexInfo` also returns the primary key
+  index (skip it by name), statistic rows (`tableIndexStatistic`) and, in
+  Oracle, function-based indexes with `SYS_NC...` columns.
+- Foreign databases like CMA may hold what md rejects: unique secondary
+  indexes, an index with the columns of the primary key, a primary key with
+  nullable columns. The read either rejects the table or describes it loosely
+  (unique indexes as not unique, duplicate indexes dropped). Tables created by
+  the application never have these.
+- The startup step must apply only to the databases the application owns:
+  `CatalogProviderCMA` defines 310 tables, and running it on `CMA` would
+  create tables in `sql_cma_qlt`. TRXApp calls it explicitly for `MSFX`. The
+  generic part (for each schema, `catalog.getAllTableNames(schema)`, and
+  `QCreateTable` for each table `readTable` does not find) is the same for any
+  application, so it goes in the library, as a `DBEngine` method.
+- A table that exists but differs from its definition (a column added later)
+  is the natural next step: detect and report the differences.
+- Tests: read every `EXPLMARG_QLT` table of `sql_cma_qlt` and compare it with
+  the generated `CatalogCMA` (columns, primary key, indexes, by database
+  type), read only, no DDL; and a round trip: create a test table with every
+  type, read it back, compare, drop it (check where the fixture creates its
+  tables; ask before any DDL in `msfx` or a new schema).
+
+Questions left to the author (2026-12-06):
+
+1. Foreign-database structures md rejects: reject the table, or describe it
+   loosely?
+2. Foreign keys and defaults left out, and the startup step in the library:
+   agreed?
+3. Existing tables that differ from their definition: left alone for now, or
+   reported?
+
+Then the author lists the first TRX tables, and implementation starts.
+
 ## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -604,3 +684,6 @@ Test `TestFiles`; RunAll with the database: 707 passed, 0 failed.
   schemas checked.
 - 2026-12-06: files found in the class path, not by working-directory paths;
   `util.Files`.
+- 2026-12-06: step 3 stated: TRX tables created at startup when missing, with
+  the reverse metadata developed now; analysis written, three questions open,
+  tables not yet listed.
