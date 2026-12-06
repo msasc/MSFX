@@ -375,9 +375,10 @@ Comments on the table view (2026-12-06):
 
 - The bottom bar of buttons is the place for the view's own actions, the
   question left by the layout rules (5.1).
-- The status and progress bar is where a task's `Execution.getSnapshot()`
-  shows, and where the read progress and cancel of `QSelect.readList`
-  (section 3) find their place.
+- The status and progress bar shows only a small part of
+  `Execution.getSnapshot()`, and is meant for short executions, like the read
+  progress and cancel of `QSelect.readList` (section 3). Long executions rely
+  on a view of their own, to be stated later (author, 2026-12-06).
 - The top form fits the forms built from metadata: a `Record` shown as a
   form, either fixed (heading information) or following the current row.
 - The tables may be long and, as with selects, may have hundreds of columns;
@@ -428,3 +429,5 @@ Comments on the console (2026-12-06), for when it is built:
 - 2026-12-06: the chart view.
 - 2026-12-06: the table view: table, bottom status/progress and action bars,
   optional top form.
+- 2026-12-06: the table view's progress bar is for short executions; long
+  ones get a view of their own.
