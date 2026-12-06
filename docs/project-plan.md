@@ -384,6 +384,15 @@ Comments on the table view (2026-12-06):
 - The tables may be long and, as with selects, may have hundreds of columns;
   JavaFX tables draw only the visible rows, which keeps long tables fast.
 
+5. **A processes view**, for long executions, also expected to be very
+   complex. First idea, details when it is implemented: a table of forms, one
+   per long process or task launched, each with its progress and buttons to
+   start, cancel and pause; a finished form can be removed; since executions
+   are traced and logged, a form can even be closed while its process runs,
+   and reopened later to see its state.
+
+   Note: the task package has no pause yet; it will be added with this view.
+
 Comments on the console (2026-12-06), for when it is built:
 
 - Messages come from any thread, but the screen is updated only on the JavaFX
@@ -431,3 +440,4 @@ Comments on the console (2026-12-06), for when it is built:
   optional top form.
 - 2026-12-06: the table view's progress bar is for short executions; long
   ones get a view of their own.
+- 2026-12-06: the processes view.
