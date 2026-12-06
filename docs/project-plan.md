@@ -302,6 +302,32 @@ depend on the application, so the application lives apart from `msfx.lib`
 what is generic to any application goes in the library, what is specific to
 trading (servers, instruments, quotes) goes in the application.
 
+### 5.1 Layout rules
+
+Stated (2026-12-06), before the skeleton application:
+
+1. **No multi-document interface with a menu bar and a toolbar on top:** they
+   take too much space.
+2. **No menu bars for hundreds of options.** Instead, a window with a tree
+   menu and some kind of search utility.
+
+Comments (2026-12-06):
+
+- The space goes to what matters in this application: charts and tables.
+- **Where the opened views go** is the direct question these rules leave:
+  each in its own window (it suits several monitors, charts spread across
+  screens), or as tabs in a main area, or both.
+- **Search, keyboard first.** Type to filter, arrows to move, Enter to open:
+  with hundreds of options it is the fastest way, faster than browsing the
+  tree. The search can match names and also keywords or descriptions of the
+  options.
+- **The menu as data.** If the tree is defined as data (options with a name,
+  a parent, keywords and what each opens), the search, the tree and later
+  permissions all work from the same definition.
+- **Actions inside a view.** Without a toolbar on top, each view still needs a
+  place for its own actions: a small bar of its own, context menus, keyboard
+  shortcuts.
+
 ## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -327,3 +353,5 @@ trading (servers, instruments, quotes) goes in the application.
   `lib.desktop` components tested in it, layout and parts of the application
   discussed first.
 - 2026-12-06: the application lives in `msfx.app.trx`.
+- 2026-12-06: layout rules: no MDI with menu bar and toolbar; a tree menu
+  window with search for the options.
