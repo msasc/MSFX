@@ -431,6 +431,30 @@ Comments on the console (2026-12-06), for when it is built:
 - It is a natural first output for the pending logger (section 3) and for the
   messages of the tasks.
 
+### 5.3 Development steps
+
+Settled one step at a time, each with its comments and implications
+(2026-12-06).
+
+**Step 1: an empty JavaFX window.**
+
+Comments (2026-12-06):
+
+- It lives in `msfx.app.trx`: an application class (JavaFX `Application`)
+  that opens the main window. Nothing goes to `lib.desktop` until a second
+  use or a later step asks for it.
+- JavaFX 26.0.1 is in `java/lib/javafx`, and VS Code has its jars on the
+  classpath. A class that extends `Application`, launched from the classpath,
+  fails with "JavaFX runtime components are missing". The supported remedy is
+  the module path: run with `--module-path java/lib/javafx/lib --add-modules
+  javafx.controls` (in the launch configuration). The other remedy, a launcher
+  class with `main` that doesn't extend `Application`, works with a warning.
+- Everything on screen runs on the JavaFX thread; work goes to the task pool.
+  It matters from the console onwards.
+- Closing the window ends the application, and the application must then
+  close what it opened (task pool, connection pool): an exit sequence, empty
+  in this step but with its place.
+
 ## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -472,3 +496,4 @@ Comments on the console (2026-12-06), for when it is built:
 - 2026-12-06: the processes view.
 - 2026-12-06: the form view, and the record form built from md metadata with
   automatic layout and foreign key lookups.
+- 2026-12-06: development steps, step 1: an empty JavaFX window.
