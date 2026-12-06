@@ -540,6 +540,18 @@ schema is missing, an error dialog tells why and the application ends.
 each database. Tests: `TestSession`, missing schemas in `TestDB`; RunAll with
 the database: 701 passed, 0 failed.
 
+Correction (author, 2026-12-06): hard-coded paths relative to the working
+directory cause problems when deploying. The folders of the files the
+application reads are added to the class path at startup (the TRXApp launch
+configuration adds `java/res`; a deployment adds its own folder), and the
+files are found with the new `msfx.lib.util.Files.findFileFromClassPath`: the
+first folder of the class path that holds the file, a relative name never
+searched in the working directory. The connection file is now
+`trx/cn/connections.json` in the class path, read with a `BufferedReader` on a
+`FileReader`. Checked: the application starts from another working directory
+with `java/res` in the class path, and shows the error dialog without it.
+Test `TestFiles`; RunAll with the database: 707 passed, 0 failed.
+
 ## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -590,3 +602,5 @@ the database: 701 passed, 0 failed.
 - 2026-12-06: connection file in JSON at `java/res/trx/cn`.
 - 2026-12-06: step 2 done: the session opened at startup, catalog providers,
   schemas checked.
+- 2026-12-06: files found in the class path, not by working-directory paths;
+  `util.Files`.

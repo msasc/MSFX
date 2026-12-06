@@ -42,6 +42,10 @@
             "request": "launch",
             "mainClass": "msfx.app.trx.TRXApp",
             "projectName": "msfx_2198cc6b",
+            "classPaths": [
+                "$Auto",
+                "${workspaceFolder}/java/res"
+            ],
             "vmArgs": [
                 "--module-path",
                 "${workspaceFolder}/java/lib/javafx/lib",

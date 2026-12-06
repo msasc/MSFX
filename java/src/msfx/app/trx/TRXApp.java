@@ -15,11 +15,12 @@
  */
 package msfx.app.trx;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -36,6 +37,7 @@ import msfx.lib.db.DBEngine;
 import msfx.lib.db.adapters.DBEngineOracle;
 import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.md.CatalogProvider;
+import msfx.lib.util.Files;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONEntry;
 import msfx.lib.util.json.JSONObject;
@@ -49,7 +51,9 @@ import msfx.lib.util.json.JSONObject;
  * JavaFX is launched from the module path: the launch configuration runs it
  * with <code>--module-path java/lib/javafx/lib --add-modules
  * javafx.controls</code>. Launched from the classpath, an application class
- * fails with "JavaFX runtime components are missing".
+ * fails with "JavaFX runtime components are missing". The launch
+ * configuration also adds the folder java/res to the class path, where the
+ * connection file is found.
  *
  * @author Miquel Sas
  */
@@ -78,9 +82,10 @@ public class TRXApp extends Application {
 	 */
 	private static final double HEIGHT = 800;
 	/**
-	 * The connection file, relative to the working directory, java.
+	 * The connection file, found in the class path: the folder java/res is
+	 * added to it at startup.
 	 */
-	private static final String CONNECTIONS = "res/trx/cn/connections.json";
+	private static final String CONNECTIONS = "trx/cn/connections.json";
 
 	/**
 	 * The single session of the application.
@@ -166,9 +171,9 @@ public class TRXApp extends Application {
 	 * @throws SQLException If the schemas of an engine can't be read.
 	 */
 	private String openSession() throws IOException, SQLException {
-		Path path = Path.of(CONNECTIONS);
+		File connectionFile = Files.findFileFromClassPath(CONNECTIONS);
 		JSONObject file;
-		try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+		try (Reader reader = new BufferedReader(new FileReader(connectionFile, StandardCharsets.UTF_8))) {
 			file = JSONObject.parse(reader);
 		}
 		JSONArray connections = getArray(file, "connections");

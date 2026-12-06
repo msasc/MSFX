@@ -26,9 +26,9 @@ away from the computer, which earlier developments needed too.
 | 2026-12-04, from 19:42, and 2026-12-05 | 1.5 h | task package: Progress, design and review |
 | 2026-12-05, from 07:48 | 1.75 h | task package: groups only, counting phase, Progress in two phases, Snapshot, key and title; Javadoc regenerated |
 | 2026-12-05, from 11:22 | 1.25 h | task package: cancel from the execution, ExecutionState and final messages, TaskState, nested waiting guard, failure cause |
-| 2026-12-06, from 06:07 | 4.25 h | review of the next steps, project plan: main goal, forecast system, reinforcement learning, development environment, hardware, chart images, Java development, layout rules and views; TRXApp, an empty JavaFX window; Session, connection file, catalog providers, schema check at startup |
+| 2026-12-06, from 06:07 | 4.75 h | review of the next steps, project plan: main goal, forecast system, reinforcement learning, development environment, hardware, chart images, Java development, layout rules and views; TRXApp, an empty JavaFX window; Session, connection file, catalog providers, schema check at startup; files found in the class path |
 
-**Total: 53.75 h.**
+**Total: 54.25 h.**
 
 ## Size of the code
 
@@ -36,8 +36,8 @@ At the last update, 2026-12-06:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 96 | 24,900 |
-| Tests, `java/src/test/claude` | 16 | 6,700 |
+| Library and application, `java/src/msfx` | 97 | 25,000 |
+| Tests, `java/src/test/claude` | 17 | 6,800 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is
 generated and not counted, neither in the tests nor in its copy in the

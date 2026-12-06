@@ -28,6 +28,7 @@ import test.claude.sa.TestParser;
 import test.claude.sa.TestValidator;
 import test.claude.sa.TestWriter;
 import test.claude.task.TestTaskPool;
+import test.claude.util.TestFiles;
 import test.claude.util.TestFunctions;
 
 /**
@@ -55,6 +56,7 @@ public class RunAll {
 		long start = System.currentTimeMillis();
 
 		TestFunctions.run();
+		TestFiles.run();
 		TestMetadata.run();
 		TestTaskPool.run();
 		TestParser.run();

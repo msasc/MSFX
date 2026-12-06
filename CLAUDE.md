@@ -21,6 +21,9 @@ desktop and task concurrency packages) must be as well defined as possible.
   the library. The library never imports from `msfx.app`. Its catalog
   providers are in `app.trx.md`; its connection file is
   `java/res/trx/cn/connections.json` (local databases only).
+- Files the code reads are never named by a path relative to the working
+  directory: their folder is added to the class path at startup, and they are
+  found with `util.Files.findFileFromClassPath`.
 - `java/src/test`: manual tests, run with `main`. Claude writes its tests in
   `test.claude`, in sub-packages as needed, never as scratch files.
 - `java/lib`: JDK and JavaFX (not in Git, downloaded separately) and the JDBC
