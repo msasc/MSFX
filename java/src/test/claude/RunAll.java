@@ -16,6 +16,7 @@
 
 package test.claude;
 
+import test.claude.app.TestSession;
 import test.claude.db.TestDB;
 import test.claude.md.TestMetadata;
 import test.claude.query.TestQBatch;
@@ -65,6 +66,7 @@ public class RunAll {
 		TestQDML.run(db);
 		TestQBatch.run(db);
 		TestDB.run(db);
+		TestSession.run();
 
 		long elapsed = System.currentTimeMillis() - start;
 		Check.summary();

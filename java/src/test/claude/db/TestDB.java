@@ -28,6 +28,7 @@ import msfx.lib.db.DBConnection;
 import msfx.lib.db.DBPreparedStatement;
 import msfx.lib.db.DBResultSet;
 import msfx.lib.db.DBStatement;
+import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.db.query.QSelect;
 import msfx.lib.md.Catalog;
 import msfx.lib.md.Column;
@@ -44,8 +45,8 @@ import test.db.CatalogCMA;
  * {@link DBPreparedStatement}, over selects of literals that read no table;
  * and the CMA catalog against the local copy, each table selected with all its
  * columns and WHERE 1 = 0, so that the database checks every column without
- * reading rows. Only SELECT statements are executed. Everything needs the
- * database.
+ * reading rows; and the schemas missing in a database. Only SELECT statements
+ * and metadata reads are executed. Everything needs the database.
  *
  * @author Miquel Sas
  */
@@ -332,6 +333,34 @@ public class TestDB {
 	}
 
 	/**
+	 * Checks {@link msfx.lib.db.DBEngine#getMissingSchemas()} on the CMA
+	 * database and on the msfx database, whose TRX schemas the author created.
+	 */
+	private static void schemas() {
+		section("Missing schemas");
+		DBEngineSQLServer cma = new DBEngineSQLServer();
+		cma.connectTo("localhost:1433;databaseName=sql_cma_qlt", "sa", "SqlPassword2026!");
+		cma.addSchema("explmarg_qlt");
+		cma.addSchema("NO_SUCH_SCHEMA");
+		DBEngineSQLServer msfx = new DBEngineSQLServer();
+		msfx.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
+		msfx.addSchema("TRX_DAT");
+		msfx.addSchema("TRX_SYS");
+		msfx.addSchema("TRX_TMP");
+		try {
+			List<String> missing = cma.getMissingSchemas();
+			equal("CMA: a schema in lower case exists, an unknown one is missing", missing.toString(),
+					"[NO_SUCH_SCHEMA]");
+			missing = msfx.getMissingSchemas();
+			equal("msfx: the TRX schemas exist", missing.toString(), "[]");
+		} catch (SQLException exc) {
+			report(false, "Missing schemas", exc.getMessage(), "no error");
+		}
+		cma.close();
+		msfx.close();
+	}
+
+	/**
 	 * Runs the checks.
 	 *
 	 * @param db True to run them: they all need the local SQL Server.
@@ -347,6 +376,7 @@ public class TestDB {
 		objects();
 		setters();
 		catalog();
+		schemas();
 	}
 
 	/**

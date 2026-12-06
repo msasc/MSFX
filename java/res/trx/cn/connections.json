@@ -1,0 +1,22 @@
+{
+	"connections": [
+		{
+			"alias": "MSFX",
+			"description": "MSFX application, local",
+			"adapter": "SQLSERVER",
+			"connection": "localhost:1433;databaseName=msfx",
+			"user": "sa",
+			"password": "SqlPassword2026!",
+			"schemas": ["TRX_DAT", "TRX_SYS", "TRX_TMP"]
+		},
+		{
+			"alias": "CMA",
+			"description": "CMA tables for tests of processes on huge tables, local",
+			"adapter": "SQLSERVER",
+			"connection": "localhost:1433;databaseName=sql_cma_qlt",
+			"user": "sa",
+			"password": "SqlPassword2026!",
+			"schemas": ["EXPLMARG_QLT"]
+		}
+	]
+}

@@ -16,8 +16,11 @@ desktop and task concurrency packages) must be as well defined as possible.
   `db.query.sa`: the syntax analyzer of hand-written expressions. Lexer
   (Token), Parser (Node), Validator (Clause, Analysis) and Writer, with the
   vocabulary in Keyword, Operator and Function.
+- `java/src/msfx/lib/app`: `Session`, the database engines by alias.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
-  the library. The library never imports from `msfx.app`.
+  the library. The library never imports from `msfx.app`. Its catalog
+  providers are in `app.trx.md`; its connection file is
+  `java/res/trx/cn/connections.json` (local databases only).
 - `java/src/test`: manual tests, run with `main`. Claude writes its tests in
   `test.claude`, in sub-packages as needed, never as scratch files.
 - `java/lib`: JDK and JavaFX (not in Git, downloaded separately) and the JDBC

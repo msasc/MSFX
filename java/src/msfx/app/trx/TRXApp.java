@@ -15,13 +15,36 @@
  */
 package msfx.app.trx;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.SQLException;
+import java.util.List;
+
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
+import msfx.app.trx.md.CatalogProviderCMA;
+import msfx.app.trx.md.CatalogProviderTRX;
+import msfx.lib.app.Session;
+import msfx.lib.db.DBEngine;
+import msfx.lib.db.adapters.DBEngineOracle;
+import msfx.lib.db.adapters.DBEngineSQLServer;
+import msfx.lib.md.CatalogProvider;
+import msfx.lib.util.json.JSONArray;
+import msfx.lib.util.json.JSONEntry;
+import msfx.lib.util.json.JSONObject;
 
 /**
- * The trading application. It opens the main window, empty for now.
+ * The trading application. When it starts, it opens the session: it reads the
+ * connection file, creates the database engines with their catalog providers,
+ * and checks that their schemas exist. Then it opens the main window, empty
+ * for now. If the session can't be opened, it shows the reason and ends.
  * <p>
  * JavaFX is launched from the module path: the launch configuration runs it
  * with <code>--module-path java/lib/javafx/lib --add-modules
@@ -31,6 +54,16 @@ import javafx.stage.Stage;
  * @author Miquel Sas
  */
 public class TRXApp extends Application {
+
+	/**
+	 * The alias of the engine of the application database, msfx.
+	 */
+	public static final String DB_MSFX = "MSFX";
+	/**
+	 * The alias of the engine of the CMA database, for tests of processes on
+	 * huge tables.
+	 */
+	public static final String DB_CMA = "CMA";
 
 	/**
 	 * The title of the main window.
@@ -44,6 +77,15 @@ public class TRXApp extends Application {
 	 * The initial height of the main window.
 	 */
 	private static final double HEIGHT = 800;
+	/**
+	 * The connection file, relative to the working directory, java.
+	 */
+	private static final String CONNECTIONS = "res/trx/cn/connections.json";
+
+	/**
+	 * The single session of the application.
+	 */
+	private static final Session SESSION = new Session();
 
 	/**
 	 * Launches the application.
@@ -55,6 +97,13 @@ public class TRXApp extends Application {
 	}
 
 	/**
+	 * @return The single session of the application.
+	 */
+	public static Session getSession() {
+		return SESSION;
+	}
+
+	/**
 	 * Creates the application, as JavaFX requires: a public constructor with
 	 * no arguments.
 	 */
@@ -62,17 +111,187 @@ public class TRXApp extends Application {
 	}
 
 	/**
-	 * Opens the main window, on the JavaFX thread. Closing it ends the
-	 * application.
+	 * Opens the session and the main window, on the JavaFX thread. Closing the
+	 * window ends the application. If the session can't be opened, shows the
+	 * reason and ends the application.
 	 *
 	 * @param stage The main window, given by JavaFX.
 	 */
 	@Override
 	public void start(Stage stage) {
+		String error;
+		try {
+			error = openSession();
+		} catch (IOException | SQLException exc) {
+			StringBuilder msg = new StringBuilder();
+			msg.append(exc.getClass().getSimpleName());
+			msg.append(": ");
+			msg.append(exc.getMessage());
+			error = msg.toString();
+		}
+		if (error != null) {
+			Alert alert = new Alert(Alert.AlertType.ERROR);
+			alert.setTitle(TITLE);
+			alert.setHeaderText("The application can't start");
+			alert.setContentText(error);
+			alert.showAndWait();
+			Platform.exit();
+			return;
+		}
+
 		BorderPane root = new BorderPane();
 		Scene scene = new Scene(root, WIDTH, HEIGHT);
 		stage.setTitle(TITLE);
 		stage.setScene(scene);
 		stage.show();
+	}
+
+	/**
+	 * Closes the session when the application ends: the engines and their
+	 * connection pools.
+	 */
+	@Override
+	public void stop() {
+		SESSION.close();
+	}
+
+	/**
+	 * Opens the session: reads the connection file, creates each engine with its
+	 * schemas and catalog provider, checks that the schemas exist, and adds the
+	 * engine to the session.
+	 *
+	 * @return Null if the session is open, or the reason why it can't be.
+	 * @throws IOException  If the connection file can't be read, or an entry is
+	 *                      missing or of a wrong type.
+	 * @throws SQLException If the schemas of an engine can't be read.
+	 */
+	private String openSession() throws IOException, SQLException {
+		Path path = Path.of(CONNECTIONS);
+		JSONObject file;
+		try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+			file = JSONObject.parse(reader);
+		}
+		JSONArray connections = getArray(file, "connections");
+		for (JSONEntry entry : connections) {
+			if (!entry.isObject()) {
+				throw new IOException("Connection file: every connection must be an object");
+			}
+			JSONObject cn = entry.getObject();
+			String alias = getString(cn, "alias");
+			String adapter = getString(cn, "adapter");
+			DBEngine db = createEngine(adapter);
+			String cnString = getString(cn, "connection");
+			String user = getString(cn, "user");
+			String password = getString(cn, "password");
+			db.connectTo(cnString, user, password);
+			JSONArray schemas = getArray(cn, "schemas");
+			for (JSONEntry schema : schemas) {
+				db.addSchema(schema.getString());
+			}
+			CatalogProvider provider = createProvider(alias);
+			db.getCatalog().addProvider(provider);
+			SESSION.addDBEngine(alias, db);
+
+			List<String> missing = db.getMissingSchemas();
+			if (!missing.isEmpty()) {
+				StringBuilder msg = new StringBuilder();
+				msg.append("Database ");
+				msg.append(alias);
+				msg.append(", missing schemas: ");
+				msg.append(String.join(", ", missing));
+				return msg.toString();
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Creates the engine of an adapter.
+	 *
+	 * @param name The name of the adapter, a constant of
+	 *             {@link DBEngine.Adapter}.
+	 * @return The engine, not connected yet.
+	 * @throws IOException If the name is not an adapter.
+	 */
+	private DBEngine createEngine(String name) throws IOException {
+		DBEngine.Adapter adapter = null;
+		for (DBEngine.Adapter a : DBEngine.Adapter.values()) {
+			if (a.name().equals(name)) {
+				adapter = a;
+			}
+		}
+		if (adapter == null) {
+			StringBuilder msg = new StringBuilder();
+			msg.append("Connection file: unknown adapter ");
+			msg.append(name);
+			throw new IOException(msg.toString());
+		}
+		DBEngine db = switch (adapter) {
+			case ORACLE:
+				yield new DBEngineOracle();
+			case SQLSERVER:
+				yield new DBEngineSQLServer();
+		};
+		return db;
+	}
+
+	/**
+	 * Creates the catalog provider of the engine of an alias.
+	 *
+	 * @param alias The alias of the engine.
+	 * @return The provider.
+	 * @throws IOException If the alias is not one of the application.
+	 */
+	private CatalogProvider createProvider(String alias) throws IOException {
+		if (alias.equalsIgnoreCase(DB_MSFX)) {
+			return new CatalogProviderTRX();
+		}
+		if (alias.equalsIgnoreCase(DB_CMA)) {
+			return new CatalogProviderCMA();
+		}
+		StringBuilder msg = new StringBuilder();
+		msg.append("Connection file: unknown alias ");
+		msg.append(alias);
+		throw new IOException(msg.toString());
+	}
+
+	/**
+	 * Returns a string entry of the connection file.
+	 *
+	 * @param obj The object that holds the entry.
+	 * @param key The key of the entry.
+	 * @return The string.
+	 * @throws IOException If the entry is missing or not a string.
+	 */
+	private String getString(JSONObject obj, String key) throws IOException {
+		JSONEntry entry = obj.get(key);
+		if (entry == null || !entry.isString()) {
+			StringBuilder msg = new StringBuilder();
+			msg.append("Connection file: ");
+			msg.append(key);
+			msg.append(" missing or not a string");
+			throw new IOException(msg.toString());
+		}
+		return entry.getString();
+	}
+
+	/**
+	 * Returns an array entry of the connection file.
+	 *
+	 * @param obj The object that holds the entry.
+	 * @param key The key of the entry.
+	 * @return The array.
+	 * @throws IOException If the entry is missing or not an array.
+	 */
+	private JSONArray getArray(JSONObject obj, String key) throws IOException {
+		JSONEntry entry = obj.get(key);
+		if (entry == null || !entry.isArray()) {
+			StringBuilder msg = new StringBuilder();
+			msg.append("Connection file: ");
+			msg.append(key);
+			msg.append(" missing or not an array");
+			throw new IOException(msg.toString());
+		}
+		return entry.getArray();
 	}
 }

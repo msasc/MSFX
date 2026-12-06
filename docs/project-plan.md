@@ -521,11 +521,24 @@ list of schemas. Preferred over the XML format of earlier developments: a list
 of schemas fits a JSON array, the reader already exists, and tablespaces and
 byte counts are not used. Only the two local databases are in it.
 
-Session (2026-12-06): written in `msfx.lib.app`, under review. Engines added
-by alias (ignoring case, duplicates rejected), read without locks once
-built, closed together by `close()`. The static single instance belongs to
-the application. Test `test.claude.app.TestSession`; RunAll with the
-database: 699 passed, 0 failed.
+Session (2026-12-06): `msfx.lib.app.Session`. Engines added by alias
+(ignoring case, duplicates rejected), read without locks once built, closed
+together by `close()`. The static single instance belongs to the
+application.
+
+Catalog providers (author, 2026-12-06): a `DBEngine` needs at least one
+catalog provider. In `msfx.app.trx.md`: `CatalogProviderTRX`, empty at this
+first stage, and `CatalogProviderCMA`, a copy of `test.db.CatalogCMA`.
+
+Done (2026-12-06): when TRXApp starts, it reads the connection file, creates
+each engine (exhaustive switch over the adapter), connects it, adds its
+schemas and its catalog provider (by alias), adds it to the static session,
+and checks its schemas with the new `DBEngine.getMissingSchemas()`, read from
+the database metadata. If the file can't be read, the server is down or a
+schema is missing, an error dialog tells why and the application ends.
+`stop()` closes the session. Checked: the window opens with one connection to
+each database. Tests: `TestSession`, missing schemas in `TestDB`; RunAll with
+the database: 701 passed, 0 failed.
 
 ## 6. Change log
 
@@ -575,3 +588,5 @@ database: 699 passed, 0 failed.
 - 2026-12-06: schemas TRX_DAT, TRX_SYS, TRX_TMP, checked at startup;
   Session written, under review.
 - 2026-12-06: connection file in JSON at `java/res/trx/cn`.
+- 2026-12-06: step 2 done: the session opened at startup, catalog providers,
+  schemas checked.

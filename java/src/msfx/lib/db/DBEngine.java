@@ -28,13 +28,17 @@ import msfx.lib.util.Properties;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.sql.ResultSet;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
@@ -234,6 +238,40 @@ public abstract class DBEngine {
 		} finally {
 			lockSchemas.unlock();
 		}
+	}
+
+	/**
+	 * Returns the schemas added to the engine that don't exist in the database,
+	 * read from the metadata of the database and compared ignoring case. The
+	 * library never creates schemas: on Oracle the administrator creates them,
+	 * so an application checks them when it starts.
+	 *
+	 * @return The missing schemas, in the order they were added, or an empty
+	 *         list.
+	 * @throws SQLException          If an error occurs while reading the
+	 *                               metadata.
+	 * @throws IllegalStateException If connectTo has not been called, or the
+	 *                               engine is closed.
+	 */
+	public final List<String> getMissingSchemas() throws SQLException {
+		Set<String> existing = new HashSet<>();
+		try (DBConnection cn = getConnection()) {
+			DatabaseMetaData md = cn.getMetaData();
+			try (ResultSet rs = md.getSchemas()) {
+				while (rs.next()) {
+					String schema = rs.getString("TABLE_SCHEM");
+					existing.add(schema.toUpperCase());
+				}
+			}
+		}
+		List<String> missing = new ArrayList<>();
+		List<String> added = getSchemas();
+		for (String schema : added) {
+			if (!existing.contains(schema.toUpperCase())) {
+				missing.add(schema);
+			}
+		}
+		return missing;
 	}
 
 	/**
