@@ -78,7 +78,29 @@ Collected on 2026-12-06 from the code and earlier sessions. Not ordered.
 
 ## 4. Plan
 
-To be built in the coming conversations.
+How the goal is to be reached, as stated by the author, step by step.
+
+### 4.1 A forecast system of short-term moves
+
+Stated (2026-12-06):
+
+- First, develop a system that forecasts new short-term moves from the past
+  moves.
+- The instruments have a long history, so fragments of the past are taken to
+  train it to forecast the next short-term moves.
+
+Open, from the first comments:
+
+- The terms of a fragment: the period of the bars (minutes, hours, days), how
+  many past bars it holds, and how many bars ahead "short term" means.
+- What is forecast: the direction, the size of the move, or both; a single
+  value or a probability.
+- How prices from different epochs and instruments are made comparable:
+  relative changes instead of price levels.
+- How a forecast is judged: against simple forecasts (no change, the last
+  move goes on), on data later in time than the training data.
+- Whether one model learns from one instrument or from many.
+- Whether a fragment reaches the model as numbers or as a chart image.
 
 ## 5. Change log
 
@@ -86,3 +108,5 @@ To be built in the coming conversations.
 - 2026-12-06: main goal stated; open points on the series used, the success
   criterion and the scope of the trading system.
 - 2026-12-06: only prices; volume left out.
+- 2026-12-06: plan, first step: a forecast system of short-term moves trained
+  on fragments of the past.
