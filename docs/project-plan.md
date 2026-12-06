@@ -362,6 +362,27 @@ Comment on the chart view (2026-12-06): it is the screen side of the charting
 module of 4.3, which also renders the images for the training off screen; both
 are to be designed together, from the same chart definition (4.3, point 1).
 
+4. **A table view**, to display and edit table data; the different types of
+   table data come later. Layout:
+   - the table takes most of the space;
+   - at the bottom, a status and progress bar, and a bar of action buttons;
+   - optionally, at the top, a form that shows information which may or may
+     not change while the table is scrolled.
+
+   More functions are defined as they are needed.
+
+Comments on the table view (2026-12-06):
+
+- The bottom bar of buttons is the place for the view's own actions, the
+  question left by the layout rules (5.1).
+- The status and progress bar is where a task's `Execution.getSnapshot()`
+  shows, and where the read progress and cancel of `QSelect.readList`
+  (section 3) find their place.
+- The top form fits the forms built from metadata: a `Record` shown as a
+  form, either fixed (heading information) or following the current row.
+- The tables may be long and, as with selects, may have hundreds of columns;
+  JavaFX tables draw only the visible rows, which keeps long tables fast.
+
 Comments on the console (2026-12-06), for when it is built:
 
 - Messages come from any thread, but the screen is updated only on the JavaFX
@@ -405,3 +426,5 @@ Comments on the console (2026-12-06), for when it is built:
 - 2026-12-06: views listed by the author; security and log-in postponed; the
   application starts with the tree menu and a console.
 - 2026-12-06: the chart view.
+- 2026-12-06: the table view: table, bottom status/progress and action bars,
+  optional top form.
