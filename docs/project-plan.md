@@ -238,34 +238,45 @@ Points to review when the charting module is designed (2026-12-06),
 deferred:
 
 1. **One module, two readers.** The same charts serve the person in the
-   desktop and the model in the training, so what is seen is what the model
-   learns from; but the two need different images. For a person: axes,
-   labels, grid, colors. For a model: a fixed size, a fixed width per bar, no
-   text, and nothing that doesn't carry information.
-2. **Layers, to explore.** Each part (candles, each indicator, supports and
-   resistances) is a layer that can be switched on and off, so every
-   combination gives its own dataset and the trainings can be compared. Each
-   dataset records which layers and settings produced it, so it can be built
-   again.
-3. **A channel per layer.** An image has channels (red, green, blue). Instead
-   of drawing all the layers in colors over each other, each layer can go in
-   its own channel, or channels: the model sees them apart, and leaving out a
-   layer is leaving out a channel.
-4. **Scale.** Each image spans the price range of its own fragment, top to
-   bottom. That makes fragments of any epoch and instrument comparable by
-   construction (point 3 of 4.1).
-5. **No future in the layers.** Indicators, supports and resistances must be
-   computed with the bars up to the last bar of the fragment only. Supports
-   and resistances are usually confirmed by bars after them, so the most
-   recent ones are not yet known at the end of a fragment, and the image must
-   not show them.
-6. **Images and numbers.** The same layers can also be sent as numbers
-   (series of values). Training on both forms, with the same layers, shows
-   whether the image itself adds something to the model (point 6 of 4.1).
-7. **Volume of images.** Millions of fragments mean millions of images.
-   Rendering them off screen, in parallel with the task package, and storing
-   or streaming them, sets requirements on the module that drawing on screen
-   doesn't.
+   desktop and the model in the training. That is a real advantage: the
+   person can look at exactly what the model learns from. But the two need
+   different images. For a person: axes, labels, grid, colors. For a model: a
+   fixed size, a fixed width per bar, no text, and nothing that doesn't carry
+   information. The module draws both from the same chart definition.
+2. **Layers, and reproducible datasets.** Exploring by layers turns "which
+   information matters?" into an experiment. Each part (candles, each
+   indicator, supports and resistances) is a layer that can be switched on and
+   off, so every combination gives its own dataset and the trainings can be
+   compared: quotes only, then quotes and indicators, and so on. Each dataset
+   records which layers and settings produced it, so any result can be traced
+   back and the dataset built again.
+3. **A channel per layer** (Claude's main suggestion). An image has channels,
+   like red, green and blue. Instead of drawing all the layers in colors over
+   each other, each layer goes in its own channel: the model sees the layers
+   apart, with no overlap hiding one under another, and leaving a layer out of
+   an experiment is just dropping a channel. There is no limit of three: a
+   tensor for PyTorch can have as many channels as there are layers.
+4. **Comparable by construction.** Each image spans the price range of its
+   own fragment, top to bottom. Fragments of any epoch and instrument then
+   look alike in scale, which answers point 3 of 4.1 for the images with no
+   extra work.
+5. **No future in the layers.** The leak to watch here. Indicators are fine:
+   they are computed from past bars only. Supports and resistances usually
+   aren't: a peak is confirmed as a resistance only once later bars fall away
+   from it, so at the last bar of a fragment the most recent ones are not yet
+   known. Everything drawn must be computed with the bars up to the last bar
+   of the fragment only. If the image shows a level confirmed later, the
+   model sees the future and its results look far better than they are.
+6. **Images and numbers, side by side.** Every layer can also be sent as
+   plain numbers (series of values). Training both forms on the same layers
+   answers a key question: does the picture itself add something, or only the
+   information in it? It settles point 6 of 4.1 with evidence instead of a
+   guess.
+7. **Volume of images.** Training needs millions of fragments, so millions of
+   images. That means rendering off screen, in parallel (the task package
+   fits here), fast, and storing or streaming the results: a different
+   requirement from drawing one chart on screen, to be known from the start
+   of the design.
 
 ## 5. Change log
 
@@ -286,4 +297,5 @@ deferred:
 - 2026-12-06: a more powerful machine is possible if training shows it is
   worth it.
 - 2026-12-06: plan, 4.3: chart images rendered by a Java charting module and
-  sent with the series; points to review noted.
+  sent with the series; points to review noted, then completed with the full
+  comments.
