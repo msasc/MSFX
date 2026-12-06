@@ -461,6 +461,47 @@ launched from the module path by the TRXApp launch configuration (with
 the unsigned native files of the JavaFX SDK (`glass.dll`); the author turned
 it off.
 
+**Step 2: the databases the application connects to.**
+
+Stated (2026-12-06):
+
+- The application connects to the local SQL Server, to two databases:
+  `msfx`, the main database of the application, and `sql_cma_qlt`, for
+  optional tests of processes on huge tables before the MSFX tables are
+  filled.
+- Before implementing: where the two engines live, and where the connection
+  information lives.
+- Engines: a `Session` class holds all the session information (user,
+  locale, a map of engines by alias, whatever is needed). A desktop
+  application has one static session; a web application would keep it in the
+  server's session, but no effort goes in that direction.
+- Connection information: a connection file in a sub-folder of `res`,
+  committed to Git at this stage, since everything is local and the
+  environment must stay portable. A production application with production
+  servers and live trades will need a change.
+
+Comments (2026-12-06):
+
+- `Session` is not specific to the desktop, so it belongs in the library;
+  the single static instance belongs to the desktop application. That keeps
+  the web case open at no cost.
+- Only what this step needs: the engines by alias. User and locale come with
+  log-in and localized messages, both postponed.
+- The engines are registered at startup, before any other thread uses them,
+  and the map does not change afterwards, so it needs no locks.
+- Closing the session closes the engines and their pools: it is the exit
+  sequence of step 1.
+- The file in JSON, read with `util.json`: per engine, the alias, the
+  adapter, the connection string, user, password and schemas. The engine is
+  created from the adapter with an exhaustive switch over
+  `DBEngine.Adapter`, so a new adapter makes the compiler point at it.
+- The password of the local server is already committed in the tests; they
+  could read the same file later, so the connection lives in one place.
+- For production, the code reads a file path, so another file can replace it
+  without changing the code.
+- To check: whether the `msfx` database exists; creating it is DDL, run only
+  with permission.
+
 ## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -504,3 +545,5 @@ it off.
   automatic layout and foreign key lookups.
 - 2026-12-06: development steps, step 1: an empty JavaFX window.
 - 2026-12-06: step 1 done: TRXApp.
+- 2026-12-06: step 2 proposed: the databases, a Session with the engines by
+  alias, a connection file in `res`.
