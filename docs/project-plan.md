@@ -94,6 +94,11 @@ Boundary between the modules (2026-12-06):
    CUDA 12.8 or later; and a laptop may slow down under long, sustained loads
    if it runs hot.
 
+   Agreed (2026-12-06): if at the training step the project looks able to
+   reach its goals and needs a more powerful machine, the author can afford
+   one. Renting cloud GPUs for a few runs first would show what size is worth
+   buying.
+
 ## 3. Pending in the library
 
 Collected on 2026-12-06 from the code and earlier sessions. Not ordered.
@@ -229,3 +234,5 @@ Strategies that may follow, suggested by Claude (2026-12-06), only as ideas:
   PyTorch; points to review for the boundary between them noted.
 - 2026-12-06: data goes from Java to Python; models and results deferred;
   hardware of the development computer recorded.
+- 2026-12-06: a more powerful machine is possible if training shows it is
+  worth it.
