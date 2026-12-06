@@ -502,8 +502,22 @@ Comments (2026-12-06):
 - Checked (2026-12-06): `msfx` exists on the local SQL Server 2025, with the
   same user and password as `sql_cma_qlt`. It is empty but for one table,
   `guest.ARTICLES` (created 2026-08-22). `sql_cma_qlt` holds the CMA tables in
-  schema `EXPLMARG_QLT` (353 tables). The schema of the MSFX tables is to be
-  decided.
+  schema `EXPLMARG_QLT` (353 tables).
+
+Decided (2026-12-06):
+
+- `guest.ARTICLES` removed by the author; `msfx` is empty.
+- The application has its own schemas in `msfx`: `TRX_DAT`, `TRX_SYS` and
+  `TRX_TMP`, created by the author (as on Oracle, where the administrator
+  creates them). The application checks that they exist when it starts.
+- Order of work: the `Session` class in `msfx.lib.app` first, then, in
+  `msfx.app.trx`, the providers of the code catalogs of each engine.
+
+Session (2026-12-06): written in `msfx.lib.app`, under review. Engines added
+by alias (ignoring case, duplicates rejected), read without locks once
+built, closed together by `close()`. The static single instance belongs to
+the application. Test `test.claude.app.TestSession`; RunAll with the
+database: 699 passed, 0 failed.
 
 ## 6. Change log
 
@@ -550,3 +564,5 @@ Comments (2026-12-06):
 - 2026-12-06: step 1 done: TRXApp.
 - 2026-12-06: step 2 proposed: the databases, a Session with the engines by
   alias, a connection file in `res`.
+- 2026-12-06: schemas TRX_DAT, TRX_SYS, TRX_TMP, checked at startup;
+  Session written, under review.
