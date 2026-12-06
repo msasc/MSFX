@@ -26,9 +26,9 @@ away from the computer, which earlier developments needed too.
 | 2026-12-04, from 19:42, and 2026-12-05 | 1.5 h | task package: Progress, design and review |
 | 2026-12-05, from 07:48 | 1.75 h | task package: groups only, counting phase, Progress in two phases, Snapshot, key and title; Javadoc regenerated |
 | 2026-12-05, from 11:22 | 1.25 h | task package: cancel from the execution, ExecutionState and final messages, TaskState, nested waiting guard, failure cause |
-| 2026-12-06, from 06:07 | 1.25 h | review of the next steps, project plan: main goal, forecast system, reinforcement learning |
+| 2026-12-06, from 06:07 | 1.5 h | review of the next steps, project plan: main goal, forecast system, reinforcement learning, development environment |
 
-**Total: 50.75 h.**
+**Total: 51 h.**
 
 ## Size of the code
 

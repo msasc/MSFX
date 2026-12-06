@@ -41,19 +41,43 @@ Open:
 - How the CMA work (the CMA catalog, 310 tables, used as test data) relates to
   the project.
 
-## 2. Components
+## 2. Development environment
 
-| Component | Language | State |
+Stated (2026-12-06), two modules:
+
+- **Java module**: prepares the data, analyzes and shows the results, and
+  communicates with the data and trading providers (Interactive Brokers,
+  Dukascopy and others). `msfx.lib` is its base.
+- **Python module**, with PyTorch: builds and runs the training of the
+  forecast models (4.1) and the agent (4.2). Not configured yet.
+
+| Component | Module | State |
 |---|---|---|
 | `util`, `md`, `db`, `db.query`, `db.query.sa` | Java 25 | Built |
 | `task` (concurrency, progress) | Java 25 | Built |
 | `desktop`: menus, forms, tables, drill-in and drill-out navigation, simplified layouts | Java 25, JavaFX | Next |
 | Financial charts in `desktop`: quotes, indicators, supports and resistances | Java 25, JavaFX | After `desktop` |
-| Neural networks: definition, training, use; chart images as input | Python | Later |
+| Providers: Interactive Brokers, Dukascopy and others; history, quotes, orders | Java 25 | Later |
+| Training: forecast models and agent | Python, PyTorch | Later |
 
 Databases: SQL Server is the development and test target, Oracle is kept
 correct for portability, and PostgreSQL or MariaDB may come if licensing costs
 demand it.
+
+Points to review when the Python module is set up (2026-12-06), deferred:
+
+1. **Data from Java to Python.** How the prepared series and fragments reach
+   the training: Python reading the same database, or files written by Java
+   in a format both read well.
+2. **Models from Python to Java.** Where a trained model runs when it is
+   used: exported from PyTorch to a portable format (such as ONNX) and run
+   inside Java, next to the provider connections; or kept in Python and called
+   by Java as a service. Live trading needs the forecast and the agent close
+   to the orders, so this matters most for 4.2.
+3. **Results back to Java.** Training runs, their settings and their
+   evaluation results stored where the Java module can analyze and show them.
+4. **Hardware.** Whether a GPU is available for PyTorch; it sets how large the
+   models and how long the training runs can be.
 
 ## 3. Pending in the library
 
@@ -147,9 +171,11 @@ of 4.1:
 3. **The history as environment.** Replaying the history assumes the agent's
    trades don't move prices, which holds for small sizes. It makes the
    environment cheap: no simulator to build.
-4. **Forecasts without leaks.** The forecasts given to the agent while it
-   learns must be ones the forecast model made on data it did not train on.
-   Otherwise the agent learns to trust a forecast far better than the real one.
+4. **Forecasts without leaks.** The most important point, and easy to miss.
+   The forecasts given to the agent while it learns must be ones the forecast
+   model made on data it did not train on. Otherwise the agent learns to trust
+   a forecast far better than the real one, and that trust fails in live
+   trading.
 5. **Overfitting.** Reinforcement learning memorizes a history easily. The
    rules of 4.1 apply: evaluation on later data only, and several training
    runs, since results vary from one run to another.
@@ -163,10 +189,12 @@ Strategies that may follow, suggested by Claude (2026-12-06), only as ideas:
   series), as a reference forecast or a starting point for 4.1.
 - Probabilistic forecasts with a measured uncertainty, to size positions.
 - Detection of market regimes (trending, ranging, volatile), so models or
-  agents are chosen or weighted by regime.
-- Ensembles of models and agents, for more stable results.
+  agents are chosen or weighted by regime; it also answers the changing
+  markets of 4.1, point 7.
+- Ensembles of models and agents: combined, they usually give steadier results
+  than the best single one.
 - Synthetic price series from generative models, to train and test the agent
-  on more situations than the history holds.
+  on more situations than the history holds, rare ones like crashes included.
 - Several instruments at once: allocation across a portfolio instead of one
   instrument at a time.
 
@@ -182,3 +210,5 @@ Strategies that may follow, suggested by Claude (2026-12-06), only as ideas:
   it is designed.
 - 2026-12-06: plan, second step: reinforcement learning on the history and its
   forecast; points to review and possible later strategies noted.
+- 2026-12-06: development environment: a Java module and a Python module with
+  PyTorch; points to review for the boundary between them noted.
