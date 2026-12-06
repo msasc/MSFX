@@ -278,7 +278,27 @@ deferred:
    requirement from drawing one chart on screen, to be known from the start
    of the design.
 
-## 5. Change log
+## 5. Java development
+
+Next items, stated (2026-12-06):
+
+1. **A skeleton of the final desktop application** comes first.
+2. **The desktop components** (layouts, menus, auto-forms and tables built
+   from metadata, charts and so on) are developed in a `lib.desktop`
+   package, and tested in the application.
+3. **The application's metadata** (definitions of tables such as servers,
+   instruments, quotes): the most appropriate location is to be discussed.
+4. **First of all, the layout design and the parts of the application** are
+   discussed, because they guide which desktop components are developed.
+
+Comment (2026-12-06): the application drives the library, as with QSelect,
+so `lib.desktop` gets only what the application needs. The library must not
+depend on the application, so the application lives apart from `msfx.lib`
+(its own source folder or module). A useful test for the metadata question:
+what is generic to any application goes in the library, what is specific to
+trading (servers, instruments, quotes) goes in the application.
+
+## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
 - 2026-12-06: main goal stated; open points on the series used, the success
@@ -299,3 +319,6 @@ deferred:
 - 2026-12-06: plan, 4.3: chart images rendered by a Java charting module and
   sent with the series; points to review noted, then completed with the full
   comments.
+- 2026-12-06: Java development: a desktop application skeleton first,
+  `lib.desktop` components tested in it, layout and parts of the application
+  discussed first.
