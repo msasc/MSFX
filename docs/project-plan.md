@@ -8,20 +8,32 @@ Started 2026-12-06.
 
 ## 1. Target
 
-Stated earlier (2026-11-10 and 2026-11-13), to be confirmed and completed:
+Agreed (2026-12-06):
+
+- **Main goal: explore the possibility of building a trading system based only
+  on the time series of financial instruments.**
+
+Stated earlier (2026-11-10 and 2026-11-13), as background:
 
 - `msfx.lib` is the base of a large internal application. It is not a public
   library; it may be shared openly later, with no responsibility toward
   outside users.
-- An analysis, forecast and trading system for market instruments, with
-  several training parts, built on financial charts and neural networks.
+- Financial charts (quotes, indicators, supports and resistances) are drawn
+  by the desktop package; their images feed neural networks in Python, toward
+  an analysis, forecast and trading system with several training parts.
 
 Open:
 
-- What the application is: its domain, its users, and whether the trading
-  system is the application or one part of it.
+- Which series "only the time series" includes: the instrument's own quotes
+  (open, high, low, close, volume), or also the series of other instruments
+  and indices. News and fundamentals are taken as excluded.
+- What answer the exploration must give: a criterion that says the system is
+  possible, or not, such as a positive result after trading costs on data
+  not used to build it.
+- What the trading system does: signals for a person to act on, or orders
+  sent by itself.
 - How the CMA work (the CMA catalog, 310 tables, used as test data) relates to
-  the application.
+  the project.
 
 ## 2. Components
 
@@ -65,3 +77,5 @@ To be built in the coming conversations.
 ## 5. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
+- 2026-12-06: main goal stated; open points on the series used, the success
+  criterion and the scope of the trading system.
