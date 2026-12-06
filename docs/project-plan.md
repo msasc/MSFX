@@ -499,8 +499,11 @@ Comments (2026-12-06):
   could read the same file later, so the connection lives in one place.
 - For production, the code reads a file path, so another file can replace it
   without changing the code.
-- To check: whether the `msfx` database exists; creating it is DDL, run only
-  with permission.
+- Checked (2026-12-06): `msfx` exists on the local SQL Server 2025, with the
+  same user and password as `sql_cma_qlt`. It is empty but for one table,
+  `guest.ARTICLES` (created 2026-08-22). `sql_cma_qlt` holds the CMA tables in
+  schema `EXPLMARG_QLT` (353 tables). The schema of the MSFX tables is to be
+  decided.
 
 ## 6. Change log
 
