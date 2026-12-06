@@ -89,18 +89,39 @@ Stated (2026-12-06):
 - The instruments have a long history, so fragments of the past are taken to
   train it to forecast the next short-term moves.
 
-Open, from the first comments:
+Points to review when the forecast system is designed (2026-12-06). The
+author has them in mind; they are noted here so they are not lost, and are
+not to be settled before then.
 
-- The terms of a fragment: the period of the bars (minutes, hours, days), how
-  many past bars it holds, and how many bars ahead "short term" means.
-- What is forecast: the direction, the size of the move, or both; a single
-  value or a probability.
-- How prices from different epochs and instruments are made comparable:
-  relative changes instead of price levels.
-- How a forecast is judged: against simple forecasts (no change, the last
-  move goes on), on data later in time than the training data.
-- Whether one model learns from one instrument or from many.
-- Whether a fragment reaches the model as numbers or as a chart image.
+1. **The terms of a fragment.** The period of the bars (minutes, hours,
+   days), how many past bars a fragment holds, and how many bars ahead "short
+   term" means. They interact: five bars ahead means something very different
+   on one-minute bars than on daily bars, and trading costs weigh more on
+   small moves, so a very short horizon can be accurate and still lose money.
+2. **What is forecast.** The direction, the size of the move, or both; a
+   single value or a probability. A probability lets the system act only when
+   it is confident. The choice shapes the model and how it is judged.
+3. **Comparable fragments.** Price levels can't be compared across epochs and
+   instruments. Relative changes (percent change from bar to bar, or prices
+   divided by the last price of the fragment) let the model learn shapes of
+   movement, not levels.
+4. **Honest evaluation.** The fragments used to judge a model must be later
+   in time than all the fragments it learned from; a random split leaks the
+   future, because neighbouring fragments overlap and look alike. A model is
+   worth something only if it beats simple forecasts (no change, the last move
+   goes on) on that later data. This is where the success criterion of the
+   goal takes shape.
+5. **One instrument or many.** A model per instrument sees less data and may
+   learn its quirks; one model over many instruments sees far more fragments
+   and must learn patterns that hold everywhere, which fits the choice of
+   prices only.
+6. **Numbers or images.** A fragment can reach the model as a sequence of
+   numbers or as a chart image. Numbers are direct and cheaper to train on;
+   images can carry what a chart shows at a glance (supports, resistances,
+   indicators).
+7. **Changing markets.** A long history is valuable but not uniform: patterns
+   learned from old years may no longer hold. The evaluation by time will show
+   it.
 
 ## 5. Change log
 
@@ -110,3 +131,5 @@ Open, from the first comments:
 - 2026-12-06: only prices; volume left out.
 - 2026-12-06: plan, first step: a forecast system of short-term moves trained
   on fragments of the past.
+- 2026-12-06: points to review for the forecast system noted, deferred until
+  it is designed.
