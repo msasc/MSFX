@@ -344,6 +344,25 @@ Comments on rules 1 and 2 (2026-12-06):
   place for its own actions: a small bar of its own, context menus, keyboard
   shortcuts.
 
+### 5.2 Views
+
+The author lists the views; the list grows as they are enumerated. Security
+and log-in are postponed (2026-12-06).
+
+The application starts with two views in the tabbed pane:
+
+1. **The tree menu.**
+2. **A console** where any thread can write messages.
+
+Comments on the console (2026-12-06), for when it is built:
+
+- Messages come from any thread, but the screen is updated only on the JavaFX
+  thread: the console queues them and shows them in batches, so many threads
+  writing at once don't flood the screen.
+- It keeps a bounded number of lines, so a long run doesn't fill the memory.
+- It is a natural first output for the pending logger (section 3) and for the
+  messages of the tasks.
+
 ## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -375,3 +394,5 @@ Comments on rules 1 and 2 (2026-12-06):
   detached.
 - 2026-12-06: the menu can't be lost, total control of the views; next, an
   initial list of views, then their behaviour rules.
+- 2026-12-06: views listed by the author; security and log-in postponed; the
+  application starts with the tree menu and a console.
