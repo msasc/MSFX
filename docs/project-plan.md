@@ -455,6 +455,12 @@ Comments (2026-12-06):
   close what it opened (task pool, connection pool): an exit sequence, empty
   in this step but with its place.
 
+Done (2026-12-06): `msfx.app.trx.TRXApp` opens an empty window titled "TRX",
+launched from the module path by the TRXApp launch configuration (with
+`--enable-native-access=javafx.graphics`). Windows Smart App Control blocked
+the unsigned native files of the JavaFX SDK (`glass.dll`); the author turned
+it off.
+
 ## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -497,3 +503,4 @@ Comments (2026-12-06):
 - 2026-12-06: the form view, and the record form built from md metadata with
   automatic layout and foreign key lookups.
 - 2026-12-06: development steps, step 1: an empty JavaFX window.
+- 2026-12-06: step 1 done: TRXApp.

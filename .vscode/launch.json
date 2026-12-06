@@ -38,6 +38,21 @@
         },
         {
             "type": "java",
+            "name": "TRXApp",
+            "request": "launch",
+            "mainClass": "msfx.app.trx.TRXApp",
+            "projectName": "msfx_2198cc6b",
+            "vmArgs": [
+                "--module-path",
+                "${workspaceFolder}/java/lib/javafx/lib",
+                "--add-modules",
+                "javafx.controls",
+                "--enable-native-access=javafx.graphics"
+            ],
+            "cwd": "${workspaceFolder}/java"
+        },
+        {
+            "type": "java",
             "name": "HelloFx",
             "request": "launch",
             "mainClass": "test.HelloFx",
