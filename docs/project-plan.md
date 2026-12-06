@@ -513,6 +513,14 @@ Decided (2026-12-06):
 - Order of work: the `Session` class in `msfx.lib.app` first, then, in
   `msfx.app.trx`, the providers of the code catalogs of each engine.
 
+Connection file (agreed 2026-12-06): JSON, at
+`java/res/trx/cn/connections.json`, read by TRXApp with `msfx.lib.util.json`.
+One entry per engine: alias (the name in the session), description, adapter
+(a `DBEngine.Adapter` constant), connection string, user, password and the
+list of schemas. Preferred over the XML format of earlier developments: a list
+of schemas fits a JSON array, the reader already exists, and tablespaces and
+byte counts are not used. Only the two local databases are in it.
+
 Session (2026-12-06): written in `msfx.lib.app`, under review. Engines added
 by alias (ignoring case, duplicates rejected), read without locks once
 built, closed together by `close()`. The static single instance belongs to
@@ -566,3 +574,4 @@ database: 699 passed, 0 failed.
   alias, a connection file in `res`.
 - 2026-12-06: schemas TRX_DAT, TRX_SYS, TRX_TMP, checked at startup;
   Session written, under review.
+- 2026-12-06: connection file in JSON at `java/res/trx/cn`.
