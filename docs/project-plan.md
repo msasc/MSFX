@@ -392,6 +392,35 @@ Comments on the table view (2026-12-06):
    and reopened later to see its state.
 
    Note: the task package has no pause yet; it will be added with this view.
+6. **A form view**, modal or modeless, that can contain anything.
+
+   A special kind, proven very practical in earlier developments and covering
+   most cases, even with a kind of automatic layout: **the record form**, to
+   view and edit an `md.Record`.
+   - The record holds the values, and its `ColumnList` the metadata of each
+     one: the label, the possible values, and any validation or editing
+     information that is added to `Column`.
+   - When the record belongs to a table, the column holds the table
+     definition; when the table has foreign keys, a lookup to peek the foreign
+     values can be added automatically.
+
+   All the required functions are built here: no external libraries constrain
+   them, and the library can be changed as best suits.
+
+Comments on the form view (2026-12-06):
+
+- It fits the md design as it is: label, header, description and possible
+  values are already in `Column`; validation and editing information goes in
+  its properties as it is needed.
+- The editor of each value is chosen by its data type (text with a length
+  limit, decimals, date, boolean, a list for possible values), with an
+  exhaustive switch over `Types`: a new type makes the compiler point at the
+  form.
+- The lookup of a foreign key has what it needs in `ForeignKey`: the
+  referenced table and the pairs of columns give a `QSelect` built
+  automatically, shown in a table view (view 4) in a modal form.
+- The record form is also the optional top form of the table view, following
+  the current row: one component, two uses.
 
 Comments on the console (2026-12-06), for when it is built:
 
@@ -441,3 +470,5 @@ Comments on the console (2026-12-06), for when it is built:
 - 2026-12-06: the table view's progress bar is for short executions; long
   ones get a view of their own.
 - 2026-12-06: the processes view.
+- 2026-12-06: the form view, and the record form built from md metadata with
+  automatic layout and foreign key lookups.
