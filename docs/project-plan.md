@@ -70,13 +70,15 @@ Boundary between the modules (2026-12-06):
    Preparing it is far more complex than reading a database: besides the time
    series, Java renders chart images for the training (see 4.3). The format
    is still to be chosen.
-2. **Models from Python to Java.** Deferred to the proper moment. Where a trained model runs when it is
-   used: exported from PyTorch to a portable format (such as ONNX) and run
-   inside Java, next to the provider connections; or kept in Python and called
-   by Java as a service. Live trading needs the forecast and the agent close
-   to the orders, so this matters most for 4.2.
-3. **Results back to Java.** Deferred to the proper moment. Training runs, their settings and their
-   evaluation results stored where the Java module can analyze and show them.
+2. **Models from Python to Java.** Deferred to the proper moment. Where a
+   trained model runs when it is used: exported from PyTorch to a portable
+   format (such as ONNX) and run inside Java, next to the provider
+   connections; or kept in Python and called by Java as a service. Live
+   trading needs the forecast and the agent close to the orders, so this
+   matters most for 4.2.
+3. **Results back to Java.** Deferred to the proper moment. Training runs,
+   their settings and their evaluation results stored where the Java module
+   can analyze and show them.
 4. **Hardware.** Read from the development computer on 2026-12-06:
 
    | Part | Detail |
