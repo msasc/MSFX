@@ -738,6 +738,58 @@ run by hand (it drives the real mouse with the AWT robot, its window kept
 on top): split, return by the header, split, return by the centre, detach,
 return the free window by its title; 8 checks pass.
 
+**Localized strings (author, 2026-12-09), agreed design, not implemented.**
+
+Goal: the first version of each string is created while the code is
+written, without duplicating the work in a file; the strings live in a
+system table of the library, not in external files.
+
+- The session has a working locale; the default locale is always English.
+- `Session.getString(key, def)`: if the key has no English row, `def` is
+  inserted as English; if the English row is a placeholder (its text equals
+  the key) and `def` differs, it is replaced by `def`; any other English text
+  is kept. Then the text is resolved.
+- `Session.getString(key)`: if the key has no English row, the key itself is
+  inserted as the English placeholder and returned; otherwise the text is
+  resolved. The default is written once, at one call; the others pass only
+  the key. Until the call with the default has run in a database, the key
+  shows on screen, which makes the gap visible; a typo in a key shows too.
+- Resolution: the working locale (`es-ES`), its language (`es`), English.
+  Locales as language tags.
+- The database owns the text: a default changed in the code later does not
+  change the stored English. A system utility, an option of a system menu,
+  edits the strings in the database.
+- Cached with concurrent access: English and the working locale loaded at
+  startup in one select; new keys and replaced placeholders go to the cache
+  at once (atomic per key) and to the database through a background writer
+  (MERGE, so another process creating the same key is not a failure),
+  flushed when the session closes; a failed write is printed and marked
+  `// TODO Use Logger`.
+- Without the database (before the session opens, or when it can't), the
+  default, or the key, is returned.
+- `msfx.lib.app.Session` implements the service. It needs to know the
+  engine and the schema of the system tables (`MSFX`, `TRX_SYS`).
+- Keys share one namespace among the library and the applications: a prefix
+  convention, like `ui.dock.` for the library and `trx.` for TRX.
+- Later: a translator fills the locales from the English rows, skipping the
+  placeholders; messages with arguments (`MessageFormat`); changing the
+  locale while running (a restart is enough for now); a list of the
+  undefined keys (English text equal to the key).
+
+Comments (Claude, 2026-12-09), open:
+
+- Library components (`lib.ui`) must reach the session without importing
+  the application: either a current session held in `lib.app` (set by the
+  application at startup), or the session passed to the components when
+  created.
+- The strings table is the first table of `CatalogProviderSYS`, so it needs
+  step 3 (tables created at startup when missing, with the reverse
+  metadata) first, or at the same time.
+- The table needs only the key and the locale (primary key) and the text;
+  the translator will add its status when it comes. Key and locale lengths
+  to set; the text within `NVARCHAR2`'s 2000 characters keeps Oracle off
+  `CLOB`.
+
 ## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -806,3 +858,5 @@ return the free window by its title; 8 checks pass.
   its own bar: title, maximize/restore, close.
 - 2026-12-09: the tab header joins the dock; detaching no longer depends on
   other applications; TestDocks.
+- 2026-12-09: localized strings in a system table, created from the code
+  with `Session.getString(key, def)` and `getString(key)`; design agreed.
