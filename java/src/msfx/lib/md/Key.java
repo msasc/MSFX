@@ -15,16 +15,15 @@
  */
 package msfx.lib.md;
 
-import msfx.lib.util.Copier;
-
 /**
  * A key of one or more values, to map or sort records by several columns,
  * like the values of a primary key.
  * <p>
- * A key is immutable: values are mutable, and a key whose values changed
- * after being put in a hash map would be lost in it. So the key keeps copies
- * of the values it is given, and returns copies. It is never empty and holds
- * no null references; null values ({@link Value#isNull()}) are accepted.
+ * Keys are used in loops over many records, so the values are kept as they
+ * are given, not copied, and the array of values is used as is. The hash code
+ * is computed once: changing a value of a key, or the array given, is an error
+ * of the caller. A key is never empty and holds no null references; null
+ * values ({@link Value#isNull()}) are accepted.
  * <p>
  * Keys are equal when they have the same number of values and each value
  * equals the one in the same position, see {@link Value#equals(Object)}.
@@ -36,18 +35,19 @@ import msfx.lib.util.Copier;
 public final class Key implements Comparable<Key> {
 
 	/**
-	 * The values, copies of the ones given.
+	 * The values, used as given.
 	 */
 	private final Value[] values;
 	/**
-	 * The hash code, computed once since the key is immutable.
+	 * The hash code, computed once.
 	 */
 	private final int hash;
 
 	/**
-	 * Creates a key with copies of the values.
+	 * Creates a key with the values, not copied.
 	 *
-	 * @param values The values, in the order of the key.
+	 * @param values The values, in the order of the key. The array is used as
+	 *               is.
 	 * @throws IllegalArgumentException If there are no values or a value is a
 	 *                                  null reference.
 	 */
@@ -55,8 +55,6 @@ public final class Key implements Comparable<Key> {
 		if (values == null || values.length == 0) {
 			throw new IllegalArgumentException("A key needs at least one value");
 		}
-		this.values = new Value[values.length];
-		Copier copier = new Copier();
 		int h = 1;
 		for (int i = 0; i < values.length; i++) {
 			Value value = values[i];
@@ -67,16 +65,15 @@ public final class Key implements Comparable<Key> {
 				msg.append(" of the key is a null reference");
 				throw new IllegalArgumentException(msg.toString());
 			}
-			Value copy = value.copy(copier);
-			this.values[i] = copy;
-			h = 31 * h + copy.hashCode();
+			h = 31 * h + value.hashCode();
 		}
+		this.values = values;
 		hash = h;
 	}
 
 	/**
-	 * Creates a key with copies of values of a record. When building many keys,
-	 * get the indexes once, with {@link ColumnList#indexOf(String)}.
+	 * Creates a key with values of a record, not copied. When building many
+	 * keys, get the indexes once, with {@link ColumnList#indexOf(String)}.
 	 *
 	 * @param record  The record.
 	 * @param indexes The indexes of the values in the record, in the order of
@@ -91,7 +88,7 @@ public final class Key implements Comparable<Key> {
 	/**
 	 * @param record  The record.
 	 * @param indexes The indexes of the values.
-	 * @return The values of the record at the indexes, not copied.
+	 * @return The values of the record at the indexes.
 	 */
 	private static Value[] getValues(Record record, int[] indexes) {
 		if (indexes == null) {
@@ -113,12 +110,11 @@ public final class Key implements Comparable<Key> {
 
 	/**
 	 * @param index The index of the value.
-	 * @return A copy of the value, so the key can not be changed through it.
+	 * @return The value, not to be changed.
 	 * @throws IndexOutOfBoundsException If the index is out of the key.
 	 */
 	public Value getValue(int index) {
-		Value value = values[index];
-		return value.copy();
+		return values[index];
 	}
 
 	/**

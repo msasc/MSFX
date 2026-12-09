@@ -121,6 +121,10 @@ Collected on 2026-12-06 from the code and earlier sessions. Not ordered.
 - Read progress and cancel for `QSelect.readList`, left for the user interface
   design.
 - PostgreSQL adapter, tested by moving data from SQL Server.
+- Immutability of `Value` (author, 2026-12-09): to discuss before using its
+  setters further; the author has many doubts on it. Meanwhile `md.Key`
+  keeps its values as given, for performance in loops: changing them is an
+  error of the caller, as with `Record`.
 
 ## 4. Plan
 

@@ -352,7 +352,7 @@ public class TestMetadata {
 	}
 
 	/**
-	 * Checks keys: equality and hash, order, immutability and validation.
+	 * Checks keys: equality and hash, order, a key of a record and validation.
 	 */
 	private static void keys() {
 		section("Keys");
@@ -374,15 +374,9 @@ public class TestMetadata {
 		Collections.sort(sorted);
 		equal("Sorted value by value, the shorter first", sorted.toString(), "[[1], [1, 3], [1, 5], [2]]");
 
-		Value code = new Value("A");
-		Key codeKey = new Key(code);
 		Map<Key, String> map = new HashMap<>();
-		map.put(codeKey, "found");
-		code.setString("B");
-		equal("A changed value does not change the key", map.get(new Key(new Value("A"))), "found");
-		Value read = codeKey.getValue(0);
-		read.setString("C");
-		equal("A value read can not change the key", codeKey.toString(), "[A]");
+		map.put(intKey, "found");
+		equal("Found in a hash map by an equal key", map.get(longKey), "found");
 
 		ColumnList columns = new ColumnList();
 		columns.add(new Column("CODE", Types.STRING, 10, -1));
