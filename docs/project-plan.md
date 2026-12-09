@@ -783,8 +783,17 @@ system table of the library, not in external files.
 Comments (Claude, 2026-12-09), open:
 
 - The lazy cache is the same for every kind of information: map lookup,
-  read or create on a miss, keep. If a second cache appears, the pattern
-  can go to a utility class; not before.
+  read or create on a miss, keep. Proposed after the author's reference
+  `MapLazy` (2026-12-09): `msfx.lib.util.LazyMap<K, V, E extends Exception>`
+  with the loader (`V load(K key) throws E`) fixed in the constructor;
+  `get(key) throws E` (null results not kept), `update(key, function)`
+  atomic per key (to replace a cached placeholder), `remove(key)` (the
+  strings editor refreshes a key) and `clear()`. Concurrency per key: an
+  entry with its own lock per key, so a slow load never blocks other keys.
+  For strings, the value of a key is its texts by locale, one select per
+  key, the fallback resolved in memory; creation from the default is done by
+  the service under the key's lock. Open: a size limit with eviction now or
+  when a large record cache needs it; the name and place.
 - Library components (`lib.ui`) must reach the session without importing
   the application: either a current session held in `lib.app` (set by the
   application at startup), or the session passed to the components when

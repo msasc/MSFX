@@ -18,15 +18,23 @@ package test.claude.md;
 
 import static test.claude.Check.*;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.adapters.DBEngineOracle;
 import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.md.Column;
+import msfx.lib.md.ColumnList;
 import msfx.lib.md.DataType;
 import msfx.lib.md.Domain;
+import msfx.lib.md.Key;
+import msfx.lib.md.Record;
 import msfx.lib.md.Table;
 import msfx.lib.md.Types;
 import msfx.lib.md.Value;
@@ -37,8 +45,9 @@ import test.db.CatalogCMA;
 /**
  * Tests the metadata objects themselves, built by hand on purpose: the
  * equality by value of data types, domains, columns and tables, the database
- * keys read by the adapters, the domain of a column, and the lookup of a
- * column list. Nothing is executed: connectTo only keeps the settings.
+ * keys read by the adapters, the domain of a column, the lookup of a column
+ * list, and keys of values. Nothing is executed: connectTo only keeps the
+ * settings.
  *
  * @author Miquel Sas
  */
@@ -343,6 +352,52 @@ public class TestMetadata {
 	}
 
 	/**
+	 * Checks keys: equality and hash, order, immutability and validation.
+	 */
+	private static void keys() {
+		section("Keys");
+		Key intKey = new Key(new Value(1), new Value("A"));
+		Key longKey = new Key(new Value(1L), new Value("A"));
+		check("Equal values of different number types", intKey.equals(longKey), true);
+		check("Same hash code", intKey.hashCode() == longKey.hashCode(), true);
+		Key swapped = new Key(new Value("A"), new Value(1));
+		check("Different shapes are not equal, and do not fail", intKey.equals(swapped), false);
+		Key oneTwo = new Key(new Value(1), new Value(2));
+		Key twoOne = new Key(new Value(2), new Value(1));
+		check("The order of the values matters", oneTwo.equals(twoOne), false);
+
+		List<Key> sorted = new ArrayList<>();
+		sorted.add(new Key(new Value(2)));
+		sorted.add(new Key(new Value(1), new Value(5)));
+		sorted.add(new Key(new Value(1)));
+		sorted.add(new Key(new Value(1), new Value(3)));
+		Collections.sort(sorted);
+		equal("Sorted value by value, the shorter first", sorted.toString(), "[[1], [1, 3], [1, 5], [2]]");
+
+		Value code = new Value("A");
+		Key codeKey = new Key(code);
+		Map<Key, String> map = new HashMap<>();
+		map.put(codeKey, "found");
+		code.setString("B");
+		equal("A changed value does not change the key", map.get(new Key(new Value("A"))), "found");
+		Value read = codeKey.getValue(0);
+		read.setString("C");
+		equal("A value read can not change the key", codeKey.toString(), "[A]");
+
+		ColumnList columns = new ColumnList();
+		columns.add(new Column("CODE", Types.STRING, 10, -1));
+		columns.add(new Column("NAME", Types.STRING, 40, -1));
+		columns.add(new Column("YEAR", Types.INTEGER, -1, -1));
+		Value[] values = { new Value("X1"), new Value("Name"), new Value(2026) };
+		Record record = new Record(columns, values);
+		Key recordKey = new Key(record, 2, 0);
+		equal("Key of a record by indexes", recordKey.toString(), "[2026, X1]");
+
+		error("No values", IllegalArgumentException.class, () -> new Key());
+		error("A null reference", IllegalArgumentException.class, () -> new Key(new Value(1), null));
+	}
+
+	/**
 	 * Runs the checks.
 	 */
 	public static void run() {
@@ -351,6 +406,7 @@ public class TestMetadata {
 		tables();
 		domains();
 		columnList();
+		keys();
 	}
 
 	/**
