@@ -26,17 +26,23 @@ import java.util.List;
 
 import javafx.application.Application;
 import javafx.application.Platform;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
-import javafx.scene.layout.BorderPane;
+import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import msfx.app.trx.md.CatalogProviderCMA;
 import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.app.Session;
+import msfx.lib.app.md.CatalogProviderSYS;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.adapters.DBEngineOracle;
 import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.md.CatalogProvider;
+import msfx.lib.ui.DockManager;
+import msfx.lib.ui.View;
 import msfx.lib.util.Files;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONEntry;
@@ -45,8 +51,9 @@ import msfx.lib.util.json.JSONObject;
 /**
  * The trading application. When it starts, it opens the session: it reads the
  * connection file, creates the database engines with their catalog providers,
- * and checks that their schemas exist. Then it opens the main window, empty
- * for now. If the session can't be opened, it shows the reason and ends.
+ * and checks that their schemas exist. Then it opens the main window, with the
+ * docks of the views, empty for now: Ctrl+N adds sample views to try them. If
+ * the session can't be opened, it shows the reason and ends.
  * <p>
  * JavaFX is launched from the module path: the launch configuration runs it
  * with <code>--module-path java/lib/javafx/lib --add-modules
@@ -68,6 +75,11 @@ public class TRXApp extends Application {
 	 * huge tables.
 	 */
 	public static final String DB_CMA = "CMA";
+	/**
+	 * The schema of the application database that holds the system tables of
+	 * the library.
+	 */
+	public static final String SCHEMA_SYS = "TRX_SYS";
 
 	/**
 	 * The title of the main window.
@@ -91,6 +103,15 @@ public class TRXApp extends Application {
 	 * The single session of the application.
 	 */
 	private static final Session SESSION = new Session();
+
+	/**
+	 * The manager of the docks of the main window and the detached windows.
+	 */
+	private DockManager docks;
+	/**
+	 * The number of sample views added, to title them.
+	 */
+	private int viewCount;
 
 	/**
 	 * Launches the application.
@@ -144,11 +165,30 @@ public class TRXApp extends Application {
 			return;
 		}
 
-		BorderPane root = new BorderPane();
-		Scene scene = new Scene(root, WIDTH, HEIGHT);
 		stage.setTitle(TITLE);
-		stage.setScene(scene);
+		docks = new DockManager(stage, WIDTH, HEIGHT);
+		KeyCombination newViewKeys = new KeyCodeCombination(KeyCode.N, KeyCombination.SHORTCUT_DOWN);
+		Runnable newViewAction = () -> addSampleView();
+		docks.addAccelerator(newViewKeys, newViewAction);
 		stage.show();
+	}
+
+	/**
+	 * Adds an empty view titled View-nn to the active dock, to try the docks.
+	 * Sample of the first stage, bound to Ctrl+N.
+	 */
+	private void addSampleView() {
+		viewCount++;
+		StringBuilder title = new StringBuilder();
+		title.append("View-");
+		if (viewCount < 10) {
+			title.append("0");
+		}
+		title.append(viewCount);
+		Label label = new Label(title.toString());
+		StackPane content = new StackPane(label);
+		View view = new View(title.toString(), content);
+		docks.addView(view);
 	}
 
 	/**
@@ -162,7 +202,7 @@ public class TRXApp extends Application {
 
 	/**
 	 * Opens the session: reads the connection file, creates each engine with its
-	 * schemas and catalog provider, checks that the schemas exist, and adds the
+	 * schemas and catalog providers, checks that the schemas exist, and adds the
 	 * engine to the session.
 	 *
 	 * @return Null if the session is open, or the reason why it can't be.
@@ -193,8 +233,10 @@ public class TRXApp extends Application {
 			for (JSONEntry schema : schemas) {
 				db.addSchema(schema.getString());
 			}
-			CatalogProvider provider = createProvider(alias);
-			db.getCatalog().addProvider(provider);
+			List<CatalogProvider> providers = createProviders(alias);
+			for (CatalogProvider provider : providers) {
+				db.getCatalog().addProvider(provider);
+			}
 			SESSION.addDBEngine(alias, db);
 
 			List<String> missing = db.getMissingSchemas();
@@ -241,18 +283,24 @@ public class TRXApp extends Application {
 	}
 
 	/**
-	 * Creates the catalog provider of the engine of an alias.
+	 * Creates the catalog providers of the engine of an alias. The application
+	 * database gets the provider of the TRX tables and the provider of the
+	 * system tables of the library, in the schema TRX_SYS; the CMA database
+	 * gets only the provider of the CMA tables.
 	 *
 	 * @param alias The alias of the engine.
-	 * @return The provider.
+	 * @return The providers, in the order the catalog asks them.
 	 * @throws IOException If the alias is not one of the application.
 	 */
-	private CatalogProvider createProvider(String alias) throws IOException {
+	private List<CatalogProvider> createProviders(String alias) throws IOException {
 		if (alias.equalsIgnoreCase(DB_MSFX)) {
-			return new CatalogProviderTRX();
+			CatalogProvider trx = new CatalogProviderTRX();
+			CatalogProvider sys = new CatalogProviderSYS(SCHEMA_SYS);
+			return List.of(trx, sys);
 		}
 		if (alias.equalsIgnoreCase(DB_CMA)) {
-			return new CatalogProviderCMA();
+			CatalogProvider cma = new CatalogProviderCMA();
+			return List.of(cma);
 		}
 		StringBuilder msg = new StringBuilder();
 		msg.append("Connection file: unknown alias ");

@@ -662,6 +662,48 @@ Comments (Claude, 2026-12-09), not yet agreed:
   `db` today, so the trace may be written from outside it, by an observer of
   the execution). The tables themselves are listed by the author.
 
+Done (2026-12-09): `msfx.lib.app.md.CatalogProviderSYS`, empty, takes its
+schema in the constructor. TRXApp installs it in the `MSFX` engine after
+`CatalogProviderTRX`, for `TRX_SYS` (constant `SCHEMA_SYS`); `CMA` gets only
+its own provider. `createProvider(alias)` became `createProviders(alias)`,
+a list per alias.
+
+**Docking, in the fashion of VS Code (author, 2026-12-09).** Docks with
+tabbed views, placed and split along the main window; views detached to
+windows and moved between docks. It changes the layout rule "views start in
+a tabbed pane and can be detached", which becomes one dock at startup. The
+desktop components go in `msfx.lib.ui` (the plan said `lib.desktop`).
+
+Open points, answered by trying the sample: fixed areas or free splits;
+detached windows owned by the main window or independent; saving the layout
+(a registry of view types to recreate them); the menu movable but not
+closable; the active view.
+
+Sample, first stage (2026-12-09), with the defaults free splits, independent
+windows, no saved layout: `View` (title and content, shown as a tab),
+`Dock` (a tab pane, drop indicator for the centre and the four edges),
+`DockPane` (the split tree of a window) and `DockManager` (the main and
+detached windows, the active dock, every move). TRXApp's main window is a
+dock pane with one empty dock; Ctrl+N adds empty views View-01, View-02...
+Dragging a tab label to a dock centre adds it there, to an edge splits the
+dock; dropping outside every window detaches it; empty docks are removed,
+an empty detached window closes, closing one returns its views, closing the
+main window closes them all.
+
+Change (author, 2026-12-09): a detached view becomes a full window, out of
+any tab pane; only one framework, the frame (the main window), has docks;
+a free window returns to any dock of the frame. JavaFX gets no events while
+a window is moved by its system title bar, so two ways were weighed: a drag
+strip inside the free window, using the same drag and drop as the tabs and
+keeping the native border (move, resize, Windows snap), or an undecorated
+window with our own title bar (dragging the window itself docks it, as in
+IDEs, but title bar, resizing and snap to be built). The author chose the
+strip. Done: `ViewWindow`, the free window of one view: system title bar, a
+strip with a grip, the title and a "Return to frame" button (to the active
+dock), and the content. Dragging the strip to a dock of the frame places
+the view there (centre or edge). Closing a free window closes its view.
+Checked: TRXApp opens with the frame; the drags are tried by the author.
+
 ## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -719,3 +761,8 @@ Comments (Claude, 2026-12-09), not yet agreed:
   tables not yet listed.
 - 2026-12-09: system tables (process trace, logger) shared by all
   applications, with their catalog provider in the library; comments written.
+- 2026-12-09: `CatalogProviderSYS` written, empty, installed in `MSFX`.
+- 2026-12-09: docking in the fashion of VS Code; components in `lib.ui`;
+  first-stage sample in TRXApp.
+- 2026-12-09: detached views as free windows out of any tab pane, docks only
+  in the frame, returned with a drag strip.

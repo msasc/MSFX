@@ -17,6 +17,10 @@ desktop and task concurrency packages) must be as well defined as possible.
   (Token), Parser (Node), Validator (Clause, Analysis) and Writer, with the
   vocabulary in Keyword, Operator and Function.
 - `java/src/msfx/lib/app`: `Session`, the database engines by alias.
+  `app.md`: `CatalogProviderSYS`, the system tables shared by every
+  application, in the schema each application gives it.
+- `java/src/msfx/lib/ui`: the JavaFX desktop components, tested in TRXApp.
+  First the docks: `View`, `Dock`, `DockPane`, `DockManager`, `ViewWindow`.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
   the library. The library never imports from `msfx.app`. Its catalog
   providers are in `app.trx.md`; its connection file is
