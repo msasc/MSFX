@@ -759,14 +759,18 @@ system table of the library, not in external files.
 - The database owns the text: a default changed in the code later does not
   change the stored English. A system utility, an option of a system menu,
   edits the strings in the database.
-- Cached with concurrent access: English and the working locale loaded at
-  startup in one select; new keys and replaced placeholders go to the cache
-  at once (atomic per key) and to the database through a background writer
-  (MERGE, so another process creating the same key is not a failure),
-  flushed when the session closes; a failed write is printed and marked
-  `// TODO Use Logger`.
+- Lazy cache with concurrent access (author, 2026-12-09), the pattern for
+  the other information to cache as the development grows: a lookup checks
+  the internal map first; if the key is not there, it is read from the
+  table, created or its placeholder replaced in the table if required, and
+  loaded into the map. Nothing is loaded at startup. The work on a missing
+  key is done once per key even with concurrent callers (atomic per key),
+  and the database write is a MERGE, so another process creating the same
+  key is not a failure. The first lookup of each key costs a round trip to
+  the database; the following ones are in memory.
 - Without the database (before the session opens, or when it can't), the
-  default, or the key, is returned.
+  default, or the key, is returned and not kept in the map, so the string is
+  read once the database is there.
 - `msfx.lib.app.Session` implements the service. It needs to know the
   engine and the schema of the system tables (`MSFX`, `TRX_SYS`).
 - Keys share one namespace among the library and the applications: a prefix
@@ -778,6 +782,9 @@ system table of the library, not in external files.
 
 Comments (Claude, 2026-12-09), open:
 
+- The lazy cache is the same for every kind of information: map lookup,
+  read or create on a miss, keep. If a second cache appears, the pattern
+  can go to a utility class; not before.
 - Library components (`lib.ui`) must reach the session without importing
   the application: either a current session held in `lib.app` (set by the
   application at startup), or the session passed to the components when
@@ -860,3 +867,5 @@ Comments (Claude, 2026-12-09), open:
   other applications; TestDocks.
 - 2026-12-09: localized strings in a system table, created from the code
   with `Session.getString(key, def)` and `getString(key)`; design agreed.
+- 2026-12-09: localized strings: a lazy cache instead of loading at startup
+  and a background writer.
