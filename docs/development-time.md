@@ -27,8 +27,9 @@ away from the computer, which earlier developments needed too.
 | 2026-12-05, from 07:48 | 1.75 h | task package: groups only, counting phase, Progress in two phases, Snapshot, key and title; Javadoc regenerated |
 | 2026-12-05, from 11:22 | 1.25 h | task package: cancel from the execution, ExecutionState and final messages, TaskState, nested waiting guard, failure cause |
 | 2026-12-06, from 06:07 | 4.75 h | review of the next steps, project plan: main goal, forecast system, reinforcement learning, development environment, hardware, chart images, Java development, layout rules and views; TRXApp, an empty JavaFX window; Session, connection file, catalog providers, schema check at startup; files found in the class path; analysis of the reverse metadata |
+| 2026-12-09, from 18:07 | 0.25 h | project plan: library system tables and their catalog provider |
 
-**Total: 54.25 h.**
+**Total: 54.5 h.**
 
 ## Size of the code
 

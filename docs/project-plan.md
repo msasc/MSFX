@@ -632,6 +632,36 @@ Questions left to the author (2026-12-06):
 
 Then the author lists the first TRX tables, and implementation starts.
 
+Library system tables (author, 2026-12-09): besides `CatalogProviderCMA`
+(CMA tables for tests) and `CatalogProviderTRX` (the metadata of the TRX
+application), there will be system tables, like the trace of batch processes
+or a logger table. Their catalog provider is defined in the library, since
+the definitions are shared by any application built on it.
+
+Comments (Claude, 2026-12-09), not yet agreed:
+
+- Schema: the library can't know the schema names of each application
+  (`TRX_SYS` here). The provider takes its schema in the constructor and
+  defines its tables only for that schema; TRXApp installs it for `TRX_SYS`.
+- Package: not `md`, which knows no concrete tables. A proposal:
+  `msfx.lib.app.md.CatalogProviderSYS`, beside `Session`, mirroring
+  `app.trx.md`; or its own package if the system tables grow.
+- One engine, several providers: the `MSFX` engine gets the TRX provider and
+  the system provider, so `TRXApp.createProvider(alias)` becomes a list of
+  providers per alias. Never installed on `CMA`.
+- Name clashes with the TRX tables in the same schema are already caught: the
+  catalog rejects a table defined by two providers.
+- The startup step of step 3 goes through the catalog, so the system tables
+  are created in any application that installs the provider, with no extra
+  code.
+- Changes to a system table reach the databases of every application, so
+  detecting tables that differ from their definition (question 3 of step 3)
+  weighs more.
+- Deferred to the design of the trace and the logger: how library code finds
+  the engine and the table it writes to (the task package does not depend on
+  `db` today, so the trace may be written from outside it, by an observer of
+  the execution). The tables themselves are listed by the author.
+
 ## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -687,3 +717,5 @@ Then the author lists the first TRX tables, and implementation starts.
 - 2026-12-06: step 3 stated: TRX tables created at startup when missing, with
   the reverse metadata developed now; analysis written, three questions open,
   tables not yet listed.
+- 2026-12-09: system tables (process trace, logger) shared by all
+  applications, with their catalog provider in the library; comments written.
