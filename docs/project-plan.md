@@ -704,6 +704,40 @@ dock), and the content. Dragging the strip to a dock of the frame places
 the view there (centre or edge). Closing a free window closes its view.
 Checked: TRXApp opens with the frame; the drags are tried by the author.
 
+Change (author, 2026-12-09): detaching is meant to give the view the most
+space, so the strip and the return button go; the free window itself is
+dragged into a dock of the frame. Done with the extended stage style of
+JavaFX 26 (`StageStyle.EXTENDED` and `HeaderBar`, preview features, enabled
+by TRXApp with the system property `javafx.enablePreview`): a single bar,
+the system title bar, with the system buttons and native resizing, and the
+title area in it handled by the window itself (`HeaderDragType.NONE`). The
+window follows the mouse; over a dock of the frame, the dock shows the
+zone and the window turns translucent; released there, the view goes to
+the dock (centre or edge), anywhere else the window stays. A double click
+on the title maximizes or restores. Dragging by the title loses Windows
+snap; Win+arrow and maximize remain. If the extended style misbehaves, the
+fallback is an undecorated window with a bar of our own.
+
+Correction (author, 2026-12-09): the extended style failed (the preview
+property set in `main` was not taken), and the author dropped it: just a
+window that can be maximized or not. Done: the free window is undecorated,
+with a thin bar of its own: the title (dragged to move the window or to dock
+it, double click to maximize or restore), a maximize/restore button and a
+close button. Maximized, it covers the visual bounds of its screen, leaving
+the task bar. No resizing by the edges for now.
+
+Fix (2026-12-09, reported by the author: a tab moved to a new dock could
+not be returned): the header of the tabs lay in the top edge zone, so a tab
+dropped on it split the dock instead of joining its views, and the near
+edge of the origin dock split it again; either way nothing seemed to
+change. Now the header of the tabs is always the centre, as in VS Code, and
+the edges are measured on the area below it. Also, a tab dropped over
+another application that accepts drops was not detached: detaching now
+depends only on whether a dock took the view. Test `test.claude.ui.TestDocks`,
+run by hand (it drives the real mouse with the AWT robot, its window kept
+on top): split, return by the header, split, return by the centre, detach,
+return the free window by its title; 8 checks pass.
+
 ## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -766,3 +800,9 @@ Checked: TRXApp opens with the frame; the drags are tried by the author.
   first-stage sample in TRXApp.
 - 2026-12-09: detached views as free windows out of any tab pane, docks only
   in the frame, returned with a drag strip.
+- 2026-12-09: strip and return button removed; the free window, with the
+  extended stage style, is dragged by its title into a dock of the frame.
+- 2026-12-09: extended style dropped; the free window is undecorated, with
+  its own bar: title, maximize/restore, close.
+- 2026-12-09: the tab header joins the dock; detaching no longer depends on
+  other applications; TestDocks.

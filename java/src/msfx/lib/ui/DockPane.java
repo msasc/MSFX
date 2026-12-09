@@ -15,6 +15,9 @@
  */
 package msfx.lib.ui;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.SplitPane;
@@ -73,6 +76,15 @@ public class DockPane extends StackPane {
 			node = split.getItems().get(0);
 		}
 		return (Dock) node;
+	}
+
+	/**
+	 * @return The docks of the tree, depth first.
+	 */
+	List<Dock> getDocks() {
+		List<Dock> docks = new ArrayList<>();
+		collectDocks(root, docks);
+		return docks;
 	}
 
 	/**
@@ -164,5 +176,19 @@ public class DockPane extends StackPane {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * @param node  The node where the search starts.
+	 * @param docks The list where the docks are added, depth first.
+	 */
+	private static void collectDocks(Node node, List<Dock> docks) {
+		if (node instanceof SplitPane split) {
+			for (Node item : split.getItems()) {
+				collectDocks(item, docks);
+			}
+		} else {
+			docks.add((Dock) node);
+		}
 	}
 }

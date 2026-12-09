@@ -36,7 +36,6 @@ import javafx.scene.input.Dragboard;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TransferMode;
-import javafx.scene.layout.HBox;
 import javafx.scene.robot.Robot;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
@@ -50,8 +49,8 @@ import javafx.stage.WindowEvent;
  * edge, it splits the dock.</li>
  * <li>A tab dropped outside the frame is detached to a free window of its own,
  * out of any tab pane.</li>
- * <li>A free window returns to the frame by dragging its strip to a dock, or
- * with its return button, to the active dock. Closing it closes the
+ * <li>A free window returns to the frame when it is moved by its title and
+ * released over a dock, in the centre or at an edge. Closing it closes the
  * view.</li>
  * <li>A dock left empty is removed; the frame keeps at least one dock.</li>
  * <li>Closing the frame closes the free windows.</li>
@@ -74,6 +73,10 @@ public class DockManager {
 	 * Minimum height of a free window.
 	 */
 	private static final double MIN_HEIGHT = 200;
+	/**
+	 * Opacity of a free window moved over a dock of the frame.
+	 */
+	private static final double HOVER_OPACITY = 0.6;
 
 	/**
 	 * The frame.
@@ -99,6 +102,19 @@ public class DockManager {
 	 * The view being dragged, or null.
 	 */
 	private View dragged;
+	/**
+	 * Whether the view being dragged was dropped on a dock.
+	 */
+	private boolean dropped;
+	/**
+	 * The dock of the frame under the mouse while a free window is moved, or
+	 * null.
+	 */
+	private Dock hovered;
+	/**
+	 * The zone of the hovered dock, or null.
+	 */
+	private Dock.Zone hoveredZone;
 
 	/**
 	 * Creates the manager and sets the scene of the frame, with a dock pane
@@ -168,9 +184,87 @@ public class DockManager {
 	 */
 	void drop(Dock target, Dock.Zone zone) {
 		View view = dragged;
-		// The drop may close the window where the drag started, so the end of
-		// the drag may never arrive there.
 		dragged = null;
+		dropped = true;
+		place(view, target, zone);
+	}
+
+	/**
+	 * Called while a free window is moved: shows the zone of the dock of the
+	 * frame under the mouse, if any, and makes the window translucent over it.
+	 *
+	 * @param window  The free window.
+	 * @param screenX The x coordinate of the mouse, on the screen.
+	 * @param screenY The y coordinate of the mouse, on the screen.
+	 */
+	void windowMoved(ViewWindow window, double screenX, double screenY) {
+		Dock dock = null;
+		Dock.Zone zone = null;
+		if (!frame.isIconified()) {
+			for (Dock candidate : pane.getDocks()) {
+				zone = candidate.getZoneAtScreen(screenX, screenY);
+				if (zone != null) {
+					dock = candidate;
+					break;
+				}
+			}
+		}
+		if (hovered != null && hovered != dock) {
+			hovered.hideIndicator();
+		}
+		hovered = dock;
+		hoveredZone = zone;
+		if (dock != null) {
+			dock.showIndicator(zone);
+		}
+		double opacity = (dock != null ? HOVER_OPACITY : 1.0);
+		window.getStage().setOpacity(opacity);
+	}
+
+	/**
+	 * Called when the move of a free window ends: if the mouse is over a dock
+	 * of the frame, the view is placed there and the window closes.
+	 *
+	 * @param window  The free window.
+	 * @param screenX The x coordinate of the mouse, on the screen.
+	 * @param screenY The y coordinate of the mouse, on the screen.
+	 */
+	void windowReleased(ViewWindow window, double screenX, double screenY) {
+		windowMoved(window, screenX, screenY);
+		Dock dock = hovered;
+		Dock.Zone zone = hoveredZone;
+		if (dock != null) {
+			dock.hideIndicator();
+		}
+		hovered = null;
+		hoveredZone = null;
+		window.getStage().setOpacity(1.0);
+		if (dock == null) {
+			return;
+		}
+		place(window.getView(), dock, zone);
+		frame.toFront();
+	}
+
+	/**
+	 * Closes a free window and its view, from its close button.
+	 *
+	 * @param window The free window.
+	 */
+	void windowClosed(ViewWindow window) {
+		windows.remove(window.getView());
+		window.getStage().close();
+	}
+
+	/**
+	 * Places a view in a zone of a dock: as a tab in the centre, or in a new
+	 * dock that splits it at an edge.
+	 *
+	 * @param view   The view.
+	 * @param target The dock.
+	 * @param zone   The zone.
+	 */
+	private void place(View view, Dock target, Dock.Zone zone) {
 		Dock source = getDock(view);
 		if (zone == Dock.Zone.CENTER) {
 			if (source != target) {
@@ -185,17 +279,6 @@ public class DockManager {
 		Dock added = new Dock(this);
 		pane.split(target, added, zone);
 		move(view, added);
-	}
-
-	/**
-	 * Returns a free view to the active dock of the frame.
-	 *
-	 * @param view The view.
-	 */
-	void returnToFrame(View view) {
-		Dock dock = getTargetDock();
-		move(view, dock);
-		frame.toFront();
 	}
 
 	/**
@@ -276,12 +359,14 @@ public class DockManager {
 		WritableImage image = view.getLabel().snapshot(null, null);
 		board.setDragView(image);
 		dragged = view;
+		dropped = false;
 		event.consume();
 	}
 
 	/**
 	 * Ends the drag of a tab. If no dock took it and the mouse is outside the
-	 * frame, the view is detached to a free window there.
+	 * frame, the view is detached to a free window there. The transfer mode is
+	 * not looked at: another application under the mouse may accept the drop.
 	 *
 	 * @param view  The view.
 	 * @param event The drag event.
@@ -289,7 +374,7 @@ public class DockManager {
 	private void tabDragDone(View view, DragEvent event) {
 		dragged = null;
 		event.consume();
-		if (event.getTransferMode() != null) {
+		if (dropped) {
 			return;
 		}
 		Robot robot = new Robot();
@@ -300,17 +385,6 @@ public class DockManager {
 			return;
 		}
 		detach(view, mouse);
-	}
-
-	/**
-	 * Ends the drag of the strip of a free window: a dock took it or not, the
-	 * window is not moved.
-	 *
-	 * @param event The drag event.
-	 */
-	private void stripDragDone(DragEvent event) {
-		dragged = null;
-		event.consume();
 	}
 
 	/**
@@ -329,11 +403,6 @@ public class DockManager {
 		stage.getScene().getAccelerators().putAll(accelerators);
 		stage.setX(location.getX());
 		stage.setY(location.getY());
-		HBox strip = window.getStrip();
-		EventHandler<MouseEvent> detected = event -> dragDetected(view, strip, event);
-		strip.setOnDragDetected(detected);
-		EventHandler<DragEvent> done = event -> stripDragDone(event);
-		strip.setOnDragDone(done);
 		EventHandler<WindowEvent> closing = event -> windows.remove(view);
 		stage.setOnCloseRequest(closing);
 		windows.put(view, window);

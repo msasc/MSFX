@@ -15,38 +15,68 @@
  */
 package msfx.lib.ui;
 
+import java.util.List;
+
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 /**
- * The window of a detached view: the system title bar, a strip with the title
- * and a button to return the view to the frame, and the content of the view.
- * The strip is dragged to a dock of the frame to place the view there, since
- * JavaFX gets no events while a window is moved by its system title bar.
- * First stage, a sample.
+ * The free window of a detached view, out of any tab pane: an undecorated
+ * window with a thin bar of its own, the title, a button to maximize or
+ * restore and a button to close, and the content of the view below.
+ * <p>
+ * The window moves itself when its title is dragged, so the manager follows
+ * the mouse and the release. Released over a dock of the frame, the view
+ * returns there; anywhere else, the window stays where it was moved. A double
+ * click on the title maximizes or restores it. Maximized, it covers the
+ * visual bounds of its screen, without the task bar. First stage, a sample.
  *
  * @author Miquel Sas
  */
 class ViewWindow {
 
 	/**
-	 * Style of the strip.
+	 * Style of the root, a thin border around the window.
 	 */
-	private static final String STRIP_STYLE =
-			"-fx-background-color: derive(-fx-base, -8%); -fx-border-color: derive(-fx-base, -25%); -fx-border-width: 0 0 1 0;";
+	private static final String ROOT_STYLE = "-fx-border-color: derive(-fx-base, -35%); -fx-border-width: 1;";
+	/**
+	 * Style of the bar.
+	 */
+	private static final String BAR_STYLE = "-fx-background-color: derive(-fx-base, -8%);";
+	/**
+	 * Style of the buttons of the bar.
+	 */
+	private static final String BUTTON_STYLE = "-fx-background-color: transparent; -fx-padding: 2 8 2 8;";
+	/**
+	 * Text of the maximize button.
+	 */
+	private static final String MAXIMIZE = "□";
+	/**
+	 * Text of the restore button.
+	 */
+	private static final String RESTORE = "❐";
 
+	/**
+	 * The manager of the docks.
+	 */
+	private final DockManager manager;
 	/**
 	 * The view.
 	 */
@@ -54,15 +84,33 @@ class ViewWindow {
 	/**
 	 * The window.
 	 */
-	private final Stage stage = new Stage();
+	private final Stage stage = new Stage(StageStyle.UNDECORATED);
 	/**
-	 * The root of the scene: the strip and the content of the view.
+	 * The root of the scene: the bar and the content of the view.
 	 */
 	private final VBox root = new VBox();
 	/**
-	 * The strip, where a drag of the view starts.
+	 * The button to maximize or restore.
 	 */
-	private final HBox strip = new HBox();
+	private final Button maximize = new Button(MAXIMIZE);
+	/**
+	 * Whether the window is maximized.
+	 */
+	private boolean maximized;
+	/**
+	 * The bounds to restore, while maximized.
+	 */
+	private Rectangle2D restoreBounds;
+	/**
+	 * Horizontal distance from the left of the window to the mouse when the
+	 * move started.
+	 */
+	private double offsetX;
+	/**
+	 * Vertical distance from the top of the window to the mouse when the move
+	 * started.
+	 */
+	private double offsetY;
 
 	/**
 	 * Creates the window and moves the content of the view into it.
@@ -73,25 +121,41 @@ class ViewWindow {
 	 * @param height  The height of the scene.
 	 */
 	ViewWindow(DockManager manager, View view, double width, double height) {
+		this.manager = manager;
 		this.view = view;
-		Label grip = new Label("☰");
 		Label title = new Label(view.getTitle());
-		Region filler = new Region();
-		HBox.setHgrow(filler, Priority.ALWAYS);
-		Button back = new Button("Return to frame");
-		back.setFocusTraversable(false);
-		EventHandler<ActionEvent> backAction = event -> manager.returnToFrame(view);
-		back.setOnAction(backAction);
-		strip.getChildren().addAll(grip, title, filler, back);
-		strip.setAlignment(Pos.CENTER_LEFT);
-		strip.setSpacing(6);
-		strip.setPadding(new Insets(2, 4, 2, 6));
-		strip.setStyle(STRIP_STYLE);
+		StackPane titleArea = new StackPane(title);
+		titleArea.setAlignment(Pos.CENTER_LEFT);
+		titleArea.setPadding(new Insets(3, 8, 3, 8));
+		HBox.setHgrow(titleArea, Priority.ALWAYS);
+		EventHandler<MouseEvent> pressed = event -> mousePressed(event);
+		titleArea.setOnMousePressed(pressed);
+		EventHandler<MouseEvent> dragged = event -> mouseDragged(event);
+		titleArea.setOnMouseDragged(dragged);
+		EventHandler<MouseEvent> released = event -> mouseReleased(event);
+		titleArea.setOnMouseReleased(released);
+		EventHandler<MouseEvent> clicked = event -> mouseClicked(event);
+		titleArea.setOnMouseClicked(clicked);
+
+		maximize.setStyle(BUTTON_STYLE);
+		maximize.setFocusTraversable(false);
+		EventHandler<ActionEvent> maximizeAction = event -> toggleMaximized();
+		maximize.setOnAction(maximizeAction);
+		Button close = new Button("✕");
+		close.setStyle(BUTTON_STYLE);
+		close.setFocusTraversable(false);
+		EventHandler<ActionEvent> closeAction = event -> manager.windowClosed(this);
+		close.setOnAction(closeAction);
+
+		HBox bar = new HBox(titleArea, maximize, close);
+		bar.setAlignment(Pos.CENTER_LEFT);
+		bar.setStyle(BAR_STYLE);
 
 		Node content = view.getContent();
 		view.getTab().setContent(null);
 		VBox.setVgrow(content, Priority.ALWAYS);
-		root.getChildren().addAll(strip, content);
+		root.getChildren().addAll(bar, content);
+		root.setStyle(ROOT_STYLE);
 		Scene scene = new Scene(root, width, height);
 		stage.setTitle(view.getTitle());
 		stage.setScene(scene);
@@ -105,17 +169,16 @@ class ViewWindow {
 	}
 
 	/**
-	 * @return The strip, where a drag of the view starts.
+	 * @return The view.
 	 */
-	HBox getStrip() {
-		return strip;
+	View getView() {
+		return view;
 	}
 
 	/**
-	 * Returns the content to the tab of the view and closes the window, without
-	 * the close request that closes the view. The window is closed once the
-	 * current event has ended, since it may be the drop of a drag started in
-	 * this window.
+	 * Returns the content to the tab of the view and closes the window. The
+	 * window is closed once the current event has ended, since it may be the
+	 * release of its own move.
 	 */
 	void release() {
 		Node content = view.getContent();
@@ -123,5 +186,97 @@ class ViewWindow {
 		view.getTab().setContent(content);
 		Runnable close = () -> stage.close();
 		Platform.runLater(close);
+	}
+
+	/**
+	 * Maximizes the window to the visual bounds of its screen, or restores its
+	 * bounds.
+	 */
+	private void toggleMaximized() {
+		if (maximized) {
+			stage.setX(restoreBounds.getMinX());
+			stage.setY(restoreBounds.getMinY());
+			stage.setWidth(restoreBounds.getWidth());
+			stage.setHeight(restoreBounds.getHeight());
+			maximized = false;
+			maximize.setText(MAXIMIZE);
+			return;
+		}
+		restoreBounds = new Rectangle2D(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
+		List<Screen> screens = Screen.getScreensForRectangle(restoreBounds);
+		Screen screen = screens.isEmpty() ? Screen.getPrimary() : screens.get(0);
+		Rectangle2D bounds = screen.getVisualBounds();
+		stage.setX(bounds.getMinX());
+		stage.setY(bounds.getMinY());
+		stage.setWidth(bounds.getWidth());
+		stage.setHeight(bounds.getHeight());
+		maximized = true;
+		maximize.setText(RESTORE);
+	}
+
+	/**
+	 * Starts a move of the window.
+	 *
+	 * @param event The mouse event.
+	 */
+	private void mousePressed(MouseEvent event) {
+		if (event.getButton() != MouseButton.PRIMARY) {
+			return;
+		}
+		offsetX = event.getScreenX() - stage.getX();
+		offsetY = event.getScreenY() - stage.getY();
+		event.consume();
+	}
+
+	/**
+	 * Moves the window with the mouse, restoring it first if it is maximized,
+	 * and tells the manager where the mouse is.
+	 *
+	 * @param event The mouse event.
+	 */
+	private void mouseDragged(MouseEvent event) {
+		if (event.getButton() != MouseButton.PRIMARY) {
+			return;
+		}
+		if (maximized) {
+			double ratio = offsetX / stage.getWidth();
+			toggleMaximized();
+			offsetX = stage.getWidth() * ratio;
+		}
+		double screenX = event.getScreenX();
+		double screenY = event.getScreenY();
+		stage.setX(screenX - offsetX);
+		stage.setY(screenY - offsetY);
+		manager.windowMoved(this, screenX, screenY);
+		event.consume();
+	}
+
+	/**
+	 * Ends a move of the window: the manager places the view in the dock under
+	 * the mouse, if any.
+	 *
+	 * @param event The mouse event.
+	 */
+	private void mouseReleased(MouseEvent event) {
+		if (event.getButton() != MouseButton.PRIMARY || event.isStillSincePress()) {
+			return;
+		}
+		double screenX = event.getScreenX();
+		double screenY = event.getScreenY();
+		manager.windowReleased(this, screenX, screenY);
+		event.consume();
+	}
+
+	/**
+	 * Maximizes or restores the window on a double click.
+	 *
+	 * @param event The mouse event.
+	 */
+	private void mouseClicked(MouseEvent event) {
+		if (event.getButton() != MouseButton.PRIMARY || event.getClickCount() != 2 || !event.isStillSincePress()) {
+			return;
+		}
+		toggleMaximized();
+		event.consume();
 	}
 }

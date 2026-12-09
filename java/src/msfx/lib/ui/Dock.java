@@ -19,6 +19,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javafx.collections.ListChangeListener;
+import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
 import javafx.event.EventHandler;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -94,7 +97,7 @@ public class Dock extends StackPane {
 		addEventFilter(MouseEvent.MOUSE_PRESSED, pressed);
 		EventHandler<DragEvent> over = event -> dragOver(event);
 		setOnDragOver(over);
-		EventHandler<DragEvent> exited = event -> indicator.setVisible(false);
+		EventHandler<DragEvent> exited = event -> hideIndicator();
 		setOnDragExited(exited);
 		EventHandler<DragEvent> dropped = event -> dragDropped(event);
 		setOnDragDropped(dropped);
@@ -158,6 +161,16 @@ public class Dock extends StackPane {
 		}
 		event.acceptTransferModes(TransferMode.MOVE);
 		Zone zone = getZone(event.getX(), event.getY());
+		showIndicator(zone);
+		event.consume();
+	}
+
+	/**
+	 * Shows where a view dropped in a zone would go.
+	 *
+	 * @param zone The zone.
+	 */
+	void showIndicator(Zone zone) {
 		double w = getWidth();
 		double h = getHeight();
 		switch (zone) {
@@ -178,7 +191,32 @@ public class Dock extends StackPane {
 				break;
 		}
 		indicator.setVisible(true);
-		event.consume();
+	}
+
+	/**
+	 * Hides the indicator of the drop zone.
+	 */
+	void hideIndicator() {
+		indicator.setVisible(false);
+	}
+
+	/**
+	 * @param screenX The x coordinate, on the screen.
+	 * @param screenY The y coordinate, on the screen.
+	 * @return The zone of the point, or null if it is outside the dock.
+	 */
+	Zone getZoneAtScreen(double screenX, double screenY) {
+		Point2D point = screenToLocal(screenX, screenY);
+		if (point == null) {
+			return null;
+		}
+		double x = point.getX();
+		double y = point.getY();
+		if (x < 0 || y < 0 || x >= getWidth() || y >= getHeight()) {
+			return null;
+		}
+		Zone zone = getZone(x, y);
+		return zone;
 	}
 
 	/**
@@ -187,7 +225,7 @@ public class Dock extends StackPane {
 	 * @param event The drag event.
 	 */
 	private void dragDropped(DragEvent event) {
-		indicator.setVisible(false);
+		hideIndicator();
 		if (!manager.isDragging()) {
 			return;
 		}
@@ -198,25 +236,48 @@ public class Dock extends StackPane {
 	}
 
 	/**
+	 * Returns the zone of a point. The header of the tabs is always the centre,
+	 * to join the views of the dock, and the edges are measured on the area
+	 * below it.
+	 *
 	 * @param x The x coordinate, in the dock.
 	 * @param y The y coordinate, in the dock.
 	 * @return The zone of the point.
 	 */
 	private Zone getZone(double x, double y) {
+		double top = getHeaderBottom();
+		if (y < top) {
+			return Zone.CENTER;
+		}
 		double w = getWidth();
-		double h = getHeight();
+		double h = getHeight() - top;
+		double below = y - top;
 		if (x < w * EDGE) {
 			return Zone.LEFT;
 		}
 		if (x > w * (1 - EDGE)) {
 			return Zone.RIGHT;
 		}
-		if (y < h * EDGE) {
+		if (below < h * EDGE) {
 			return Zone.TOP;
 		}
-		if (y > h * (1 - EDGE)) {
+		if (below > h * (1 - EDGE)) {
 			return Zone.BOTTOM;
 		}
 		return Zone.CENTER;
+	}
+
+	/**
+	 * @return The bottom of the header of the tabs, in the dock, or zero if the
+	 *         tab pane has no header yet.
+	 */
+	private double getHeaderBottom() {
+		Node header = tabPane.lookup(".tab-header-area");
+		if (header == null) {
+			return 0;
+		}
+		Bounds inScene = header.localToScene(header.getBoundsInLocal());
+		Bounds inDock = sceneToLocal(inScene);
+		return inDock.getMaxY();
 	}
 }
