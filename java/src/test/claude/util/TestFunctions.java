@@ -21,7 +21,9 @@ import static test.claude.Check.*;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import msfx.lib.util.LazyMap;
 import msfx.lib.util.function.Consumer;
 import msfx.lib.util.function.Function;
 import test.claude.Check;
@@ -31,7 +33,8 @@ import test.claude.Check;
  * inferred as RuntimeException when the lambda throws no checked exception, so
  * the caller has nothing to catch, and as the checked exception thrown
  * otherwise. That this class compiles is part of the test: the calls without
- * a checked exception have no try block.
+ * a checked exception have no try block. Also {@link LazyMap}, whose loader
+ * and updates are these functions.
  *
  * @author Miquel Sas
  */
@@ -134,6 +137,129 @@ public class TestFunctions {
 			result = exc.getMessage();
 		}
 		report(result.equals("Failed"), "Consumer.P0 in a variable, E given as IOException", result, "Failed");
+
+		lazyMap();
+	}
+
+	/**
+	 * Checks {@link LazyMap}: a value loaded once and kept, a null not kept,
+	 * updates, removals, the exception of the loader, and the loads of
+	 * concurrent callers: one per key, the keys loaded in parallel.
+	 */
+	private static void lazyMap() {
+		section("Lazy map");
+		AtomicInteger loads = new AtomicInteger();
+		Function.P1<String, String, IOException> loader = key -> {
+			loads.incrementAndGet();
+			if (key.equals("none")) {
+				return null;
+			}
+			if (key.equals("fail")) {
+				throw new IOException("Load failed");
+			}
+			return key.toUpperCase();
+		};
+		LazyMap<String, String, IOException> map = new LazyMap<>(loader);
+		StringBuilder b = new StringBuilder();
+		try {
+			b.append(map.get("a"));
+			b.append(map.get("a"));
+			b.append(" ");
+			b.append(loads.get());
+			equal("Loaded once and kept", b.toString(), "AA 1");
+
+			b.setLength(0);
+			b.append(map.get("none"));
+			b.append(map.get("none"));
+			b.append(" ");
+			b.append(loads.get());
+			equal("A null is not kept", b.toString(), "nullnull 3");
+
+			Function.P1<String, String, IOException> append = value -> value.concat("+");
+			b.setLength(0);
+			b.append(map.update("a", append));
+			b.append(" ");
+			b.append(map.get("a"));
+			b.append(" ");
+			b.append(map.update("b", append));
+			b.append(" ");
+			b.append(loads.get());
+			equal("Update of a kept value, and of one loaded first", b.toString(), "A+ A+ B+ 4");
+
+			Function.P1<String, String, IOException> keep = value -> null;
+			equal("An update that returns null keeps the value", map.update("a", keep), "A+");
+
+			map.remove("a");
+			b.setLength(0);
+			b.append(map.get("a"));
+			b.append(" ");
+			b.append(loads.get());
+			map.clear();
+			b.append(" ");
+			b.append(map.get("b"));
+			b.append(" ");
+			b.append(loads.get());
+			equal("Removed and cleared: loaded again", b.toString(), "A 5 B 6");
+		} catch (IOException exc) {
+			report(false, "Lazy map", exc.getMessage(), "no error");
+		}
+		error("The exception of the loader", IOException.class, () -> map.get("fail"));
+
+		AtomicInteger slowLoads = new AtomicInteger();
+		AtomicInteger running = new AtomicInteger();
+		AtomicInteger maxRunning = new AtomicInteger();
+		Function.P1<String, String, RuntimeException> slow = key -> {
+			slowLoads.incrementAndGet();
+			int now = running.incrementAndGet();
+			maxRunning.accumulateAndGet(now, Math::max);
+			try {
+				Thread.sleep(200);
+			} catch (InterruptedException exc) {
+				Thread.currentThread().interrupt();
+			}
+			running.decrementAndGet();
+			return key;
+		};
+		LazyMap<String, String, RuntimeException> slowMap = new LazyMap<>(slow);
+		List<Thread> threads = new ArrayList<>();
+		for (int i = 0; i < 8; i++) {
+			Runnable same = () -> slowMap.get("same");
+			threads.add(new Thread(same));
+		}
+		runAll(threads);
+		equal("Eight callers of a key: one load", String.valueOf(slowLoads.get()), "1");
+		threads.clear();
+		slowLoads.set(0);
+		maxRunning.set(0);
+		for (int i = 0; i < 4; i++) {
+			String key = String.valueOf(i);
+			Runnable other = () -> slowMap.get(key);
+			threads.add(new Thread(other));
+		}
+		runAll(threads);
+		StringBuilder parallel = new StringBuilder();
+		parallel.append(slowLoads.get());
+		parallel.append(" loads, ");
+		parallel.append(maxRunning.get() > 1 ? "in parallel" : "one after another");
+		equal("Four keys loaded by four callers", parallel.toString(), "4 loads, in parallel");
+	}
+
+	/**
+	 * Starts the threads and waits for them all.
+	 *
+	 * @param threads The threads.
+	 */
+	private static void runAll(List<Thread> threads) {
+		for (Thread thread : threads) {
+			thread.start();
+		}
+		for (Thread thread : threads) {
+			try {
+				thread.join();
+			} catch (InterruptedException exc) {
+				Thread.currentThread().interrupt();
+			}
+		}
 	}
 
 	/**

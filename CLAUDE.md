@@ -7,7 +7,8 @@ desktop and task concurrency packages) must be as well defined as possible.
 
 ## Layout
 
-- `java/src/msfx/lib/util`: Properties, JSON, Copier and other utilities.
+- `java/src/msfx/lib/util`: Properties, JSON, Copier, LazyMap (the lazy cache
+  with a lock per key) and other utilities.
 - `java/src/msfx/lib/md`: metadata. Types, Value, Column, ColumnList, Domain,
   Table, Index, ForeignKey, Record, Key, Catalog, CatalogProvider.
 - `java/src/msfx/lib/db`: DBEngine, connections, statements, result sets,
@@ -17,7 +18,9 @@ desktop and task concurrency packages) must be as well defined as possible.
   `db.query.sa`: the syntax analyzer of hand-written expressions. Lexer
   (Token), Parser (Node), Validator (Clause, Analysis) and Writer, with the
   vocabulary in Keyword, Operator and Function.
-- `java/src/msfx/lib/app`: `Session`, the database engines by alias.
+- `java/src/msfx/lib/app`: `Session`: the database engines by alias, the
+  working locale and the localized strings (`getString`); a desktop
+  application installs its single session with `Session.install`.
   `app.md`: `CatalogProviderSYS`, the system tables shared by every
   application, in the schema each application gives it.
 - `java/src/msfx/lib/ui`: the JavaFX desktop components, tested in TRXApp.

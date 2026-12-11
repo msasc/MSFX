@@ -15,14 +15,29 @@
  */
 package msfx.lib.app;
 
+import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
+import msfx.lib.app.md.CatalogProviderSYS;
 import msfx.lib.db.DBEngine;
+import msfx.lib.db.query.QSaveBatch;
+import msfx.lib.db.query.QSelect;
+import msfx.lib.md.Column;
+import msfx.lib.md.ColumnList;
+import msfx.lib.md.Record;
+import msfx.lib.md.Table;
+import msfx.lib.md.Value;
+import msfx.lib.util.LazyMap;
+import msfx.lib.util.function.Function;
 
 /**
- * The information of a session of the application: for now, the database
- * engines it works with, by alias.
+ * The information of a session of the application: the database engines it
+ * works with, by alias, the working locale, and the localized strings.
  * <p>
  * A desktop application has a single session: it creates it and installs it
  * once, when it starts, with {@link #install(Session)}, and the desktop
@@ -30,16 +45,33 @@ import msfx.lib.db.DBEngine;
  * application would keep one per connection, in the session of the web
  * server, and install none.
  * <p>
- * <b>Building.</b> The engines are added at startup, before any other thread
- * uses the session, and are not changed afterwards, so the session can then
- * be read concurrently without locks. This is not validated.
+ * <b>Building.</b> The engines, the system tables and the locale are set at
+ * startup, before any other thread uses the session, and are not changed
+ * afterwards, so the session can then be read concurrently without locks.
+ * This is not validated.
+ * <p>
+ * <b>Localized strings.</b> The strings live in the system table
+ * {@link CatalogProviderSYS#STRINGS}, of the engine and schema given with
+ * {@link #setSystemTables(String, String)}, one row per key and language.
+ * They are created from the code: {@link #getString(String, String)} defines
+ * the English text of a key the first time it runs, and
+ * {@link #getString(String)} uses the key itself as an English placeholder
+ * until the default is given. The text of the working language is returned,
+ * or else the English one. The database owns the texts: a default changed in
+ * the code later does not change the stored text. The strings of a key are
+ * read when first requested and kept, see {@link LazyMap}.
  * <p>
  * <b>Closing.</b> When the application ends, {@link #close()} closes the
  * engines and their connection pools.
  *
  * @author Miquel Sas
  */
-public class Session {
+public final class Session {
+
+	/**
+	 * The language of the default texts, always present.
+	 */
+	public static final String ENGLISH = "en";
 
 	/**
 	 * The session of the desktop application, installed once when it starts,
@@ -81,11 +113,256 @@ public class Session {
 	 * The engines, by alias in upper case, in the order they were added.
 	 */
 	private final Map<String, DBEngine> engines = new LinkedHashMap<>();
+	/**
+	 * The texts of each key by language, read when first requested.
+	 */
+	private final LazyMap<String, Map<String, String>, SQLException> strings;
+	/**
+	 * The working locale, English by default.
+	 */
+	private volatile Locale locale = Locale.ENGLISH;
+	/**
+	 * The engine of the system tables, or null while not set.
+	 */
+	private volatile DBEngine systemDB;
+	/**
+	 * The table of the localized strings, or null while not set.
+	 */
+	private volatile Table stringsTable;
 
 	/**
 	 * Creates an empty session.
 	 */
 	public Session() {
+		Function.P1<String, Map<String, String>, SQLException> loader = key -> loadTexts(key);
+		strings = new LazyMap<>(loader);
+	}
+
+	/**
+	 * Sets the working locale. Only its language is used, like es.
+	 *
+	 * @param locale The locale.
+	 * @throws NullPointerException If the locale is null.
+	 */
+	public void setLocale(Locale locale) {
+		this.locale = Objects.requireNonNull(locale, "Locale can not be null");
+	}
+
+	/**
+	 * @return The working locale, English by default.
+	 */
+	public Locale getLocale() {
+		return locale;
+	}
+
+	/**
+	 * Sets where the system tables of the library are: an engine of the
+	 * session, whose catalog has {@link CatalogProviderSYS} installed for the
+	 * schema.
+	 *
+	 * @param alias  The alias of the engine.
+	 * @param schema The schema of the system tables.
+	 * @throws IllegalArgumentException If no engine was added with the alias,
+	 *                                  or its catalog has no table of strings in
+	 *                                  the schema.
+	 * @throws NullPointerException     If the schema is null.
+	 */
+	public void setSystemTables(String alias, String schema) {
+		Objects.requireNonNull(schema, "Schema can not be null");
+		DBEngine db = getDBEngine(alias);
+		Table table = db.getCatalog().getTable(schema, CatalogProviderSYS.STRINGS);
+		if (table == null) {
+			StringBuilder msg = new StringBuilder();
+			msg.append("No table ");
+			msg.append(CatalogProviderSYS.STRINGS);
+			msg.append(" in schema ");
+			msg.append(schema);
+			msg.append(" of engine ");
+			msg.append(alias);
+			msg.append(": install CatalogProviderSYS");
+			throw new IllegalArgumentException(msg.toString());
+		}
+		systemDB = db;
+		stringsTable = table;
+	}
+
+	/**
+	 * Returns the text of a key in the working language, or else in English.
+	 * If the key has no English text, the key itself is stored as an English
+	 * placeholder, until a call with the default defines it.
+	 *
+	 * @param key The key, like ui.dock.detach_view.
+	 * @return The text, or the key if it has no text yet, or if the strings can
+	 *         not be read.
+	 * @throws NullPointerException If the key is null.
+	 */
+	public String getString(String key) {
+		return getText(key, null);
+	}
+
+	/**
+	 * Returns the text of a key in the working language, or else in English.
+	 * If the key has no English text, the default is stored as its English
+	 * text; if its English text is the placeholder, the key itself, it is
+	 * replaced by the default. Any other English text is kept.
+	 *
+	 * @param key The key, like ui.dock.detach_view.
+	 * @param def The default English text.
+	 * @return The text, or the default if the strings can not be read.
+	 * @throws NullPointerException If the key or the default is null.
+	 */
+	public String getString(String key, String def) {
+		Objects.requireNonNull(def, "Default can not be null");
+		return getText(key, def);
+	}
+
+	/**
+	 * Returns the text of a key, defining its English text if needed. Without
+	 * system tables, or when the database fails, the default, or the key, is
+	 * returned and nothing is kept, so the texts are read once the database is
+	 * there; a failure is printed.
+	 *
+	 * @param key The key.
+	 * @param def The default English text, or null.
+	 * @return The text.
+	 */
+	private String getText(String key, String def) {
+		Objects.requireNonNull(key, "Key can not be null");
+		String fallback = (def != null ? def : key);
+		try {
+			Map<String, String> texts = strings.get(key);
+			if (texts == null) {
+				return fallback;
+			}
+			String english = texts.get(ENGLISH);
+			if (english == null || isReplaced(key, def, english)) {
+				Function.P1<Map<String, String>, Map<String, String>, SQLException> definer;
+				definer = current -> define(key, def, current);
+				texts = strings.update(key, definer);
+			}
+			String language = locale.getLanguage();
+			String text = texts.get(language);
+			if (text == null) {
+				text = texts.get(ENGLISH);
+			}
+			return text != null ? text : fallback;
+		} catch (SQLException exc) {
+			// TODO Use Logger
+			exc.printStackTrace();
+			return fallback;
+		}
+	}
+
+	/**
+	 * @param key     The key.
+	 * @param def     The default English text, or null.
+	 * @param english The current English text.
+	 * @return Whether the English text is the placeholder and the default
+	 *         replaces it.
+	 */
+	private static boolean isReplaced(String key, String def, String english) {
+		return def != null && english.equals(key) && !def.equals(key);
+	}
+
+	/**
+	 * Defines the English text of a key, under its lock, if it is still
+	 * missing or the placeholder: stores it and returns the new texts.
+	 *
+	 * @param key     The key.
+	 * @param def     The default English text, or null for the placeholder.
+	 * @param current The current texts, by language.
+	 * @return The new texts, or null if nothing changed.
+	 * @throws SQLException If the text can not be stored.
+	 */
+	private Map<String, String> define(String key, String def, Map<String, String> current) throws SQLException {
+		String english = current.get(ENGLISH);
+		String text;
+		if (english == null) {
+			text = (def != null ? def : key);
+		} else if (isReplaced(key, def, english)) {
+			text = def;
+		} else {
+			return null;
+		}
+		save(key, ENGLISH, text);
+		Map<String, String> texts = new HashMap<>(current);
+		texts.put(ENGLISH, text);
+		Map<String, String> copy = Map.copyOf(texts);
+		return copy;
+	}
+
+	/**
+	 * Reads the texts of a key, by language.
+	 *
+	 * @param key The key.
+	 * @return The texts, an immutable map, empty if the key has none, or null if
+	 *         the system tables are not set.
+	 * @throws SQLException If the texts can not be read.
+	 */
+	private Map<String, String> loadTexts(String key) throws SQLException {
+		DBEngine db = systemDB;
+		Table table = stringsTable;
+		if (db == null || table == null) {
+			return null;
+		}
+		Column language = table.columns().get(CatalogProviderSYS.STRINGS_LANGUAGE);
+		Column text = table.columns().get(CatalogProviderSYS.STRINGS_STRING_TEXT);
+		QSelect select = new QSelect(db);
+		select.from(table, "S");
+		String languageExpr = qualify(CatalogProviderSYS.STRINGS_LANGUAGE);
+		select.addColumn(languageExpr, CatalogProviderSYS.STRINGS_LANGUAGE, language);
+		String textExpr = qualify(CatalogProviderSYS.STRINGS_STRING_TEXT);
+		select.addColumn(textExpr, CatalogProviderSYS.STRINGS_STRING_TEXT, text);
+		StringBuilder cond = new StringBuilder();
+		cond.append(qualify(CatalogProviderSYS.STRINGS_STRING_KEY));
+		cond.append(" = ?");
+		Value keyValue = new Value(key);
+		select.getWhere().cond(cond.toString(), keyValue);
+		List<Record> records = select.readList();
+		Map<String, String> texts = new HashMap<>();
+		for (Record record : records) {
+			String recordLanguage = record.getValue(0).getString();
+			String recordText = record.getValue(1).getString();
+			texts.put(recordLanguage, recordText);
+		}
+		Map<String, String> copy = Map.copyOf(texts);
+		return copy;
+	}
+
+	/**
+	 * @param column The name of a column of the table of strings.
+	 * @return The column qualified with the alias of the table in the select,
+	 *         S.
+	 */
+	private static String qualify(String column) {
+		StringBuilder expr = new StringBuilder();
+		expr.append("S.");
+		expr.append(column);
+		return expr.toString();
+	}
+
+	/**
+	 * Stores the text of a key in a language, inserted or updated.
+	 *
+	 * @param key      The key.
+	 * @param language The language.
+	 * @param text     The text.
+	 * @throws SQLException If the text can not be stored.
+	 */
+	private void save(String key, String language, String text) throws SQLException {
+		Table table = stringsTable;
+		ColumnList columns = table.columns();
+		Value[] values = new Value[columns.size()];
+		int keyIndex = columns.indexOf(CatalogProviderSYS.STRINGS_STRING_KEY);
+		values[keyIndex] = new Value(key);
+		int languageIndex = columns.indexOf(CatalogProviderSYS.STRINGS_LANGUAGE);
+		values[languageIndex] = new Value(language);
+		int textIndex = columns.indexOf(CatalogProviderSYS.STRINGS_STRING_TEXT);
+		values[textIndex] = new Value(text);
+		Record record = new Record(columns, values);
+		try (QSaveBatch batch = new QSaveBatch(systemDB)) {
+			batch.add(record);
+		}
 	}
 
 	/**

@@ -68,7 +68,7 @@ public class RunAll {
 		TestQDML.run(db);
 		TestQBatch.run(db);
 		TestDB.run(db);
-		TestSession.run();
+		TestSession.run(db);
 
 		long elapsed = System.currentTimeMillis() - start;
 		Check.summary();

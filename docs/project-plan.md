@@ -855,6 +855,20 @@ Comments (Claude, 2026-12-09), open:
   Done: the static session moved from TRXApp to `Session`. The `STRINGS`
   table was created in `TRX_SYS` by TRXApp at its startup (the author ran
   it), checked in the database.
+- Done (2026-12-11), as agreed: `Session.setLocale(Locale)` (English by
+  default, only the language used), `setSystemTables(alias, schema)` (the
+  engine must have `CatalogProviderSYS` for the schema; TRXApp sets `MSFX`,
+  `TRX_SYS`), `getString(key, def)` and `getString(key)` with the
+  placeholder rule. The cache is `msfx.lib.util.LazyMap<K, V, E>` (no size
+  limit for now), with a lock per key and the loader and updates as
+  `Function.P1` of `util.function`: the texts of a key by language, read in
+  one select, written with `QSaveBatch` (MERGE). Without system tables or on
+  a database failure, the default or the key is returned and nothing is
+  kept; a failure is printed. TRXApp's startup error dialog uses the first
+  string, `trx.app.cant_start`. Tests: `LazyMap` in `TestFunctions` (one
+  load per key under eight callers, keys loaded in parallel); the strings in
+  `TestSession`, without database and on `msfx` with `test.` keys deleted
+  before and after. RunAll with the database: 757 passed.
 - (Earlier open point, now decided above.) Library components (`lib.ui`) must reach the session without importing
   the application: either a current session held in `lib.app` (set by the
   application at startup), or the session passed to the components when
@@ -944,3 +958,4 @@ Comments (Claude, 2026-12-09), open:
 - 2026-12-11: the `STRINGS` table defined in `CatalogProviderSYS`.
 - 2026-12-11: the desktop session installed in `Session`; `STRINGS` created
   in `TRX_SYS`.
+- 2026-12-11: localized strings in `Session`, with `LazyMap`.

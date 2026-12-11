@@ -149,7 +149,8 @@ public class TRXApp extends Application {
 		if (error != null) {
 			Alert alert = new Alert(Alert.AlertType.ERROR);
 			alert.setTitle(TITLE);
-			alert.setHeaderText("The application can't start");
+			String header = session.getString("trx.app.cant_start", "The application can't start");
+			alert.setHeaderText(header);
 			alert.setContentText(error);
 			alert.showAndWait();
 			Platform.exit();
@@ -196,7 +197,8 @@ public class TRXApp extends Application {
 	 * Opens the session: reads the connection file, creates each engine with its
 	 * schemas and catalog providers, checks that the schemas exist, and adds the
 	 * engine to the session. In the application database, the tables of the
-	 * catalogs that don't exist are created.
+	 * catalogs that don't exist are created. Then the session gets the system
+	 * tables, in the schema TRX_SYS of the application database.
 	 *
 	 * @return Null if the session is open, or the reason why it can't be.
 	 * @throws IOException  If the connection file can't be read, or an entry is
@@ -249,6 +251,7 @@ public class TRXApp extends Application {
 				db.createMissingTables();
 			}
 		}
+		session.setSystemTables(DB_MSFX, SCHEMA_SYS);
 		return null;
 	}
 
