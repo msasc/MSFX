@@ -70,6 +70,15 @@ public class TestSession {
 		closing.close();
 		report(true, "Closing twice has no effect", "no error", "no error");
 
+		section("Session of a desktop application");
+		error("None installed", IllegalStateException.class, () -> Session.getSession());
+		error("Installing null", IllegalArgumentException.class, () -> Session.install(null));
+		Session desktop = new Session();
+		Session.install(desktop);
+		report(Session.getSession() == desktop, "Installed and got", String.valueOf(Session.getSession() == desktop),
+				"true");
+		error("Installing a second one", IllegalStateException.class, () -> Session.install(new Session()));
+
 		section("System tables");
 		Catalog catalog = new Catalog();
 		catalog.addProvider(new CatalogProviderSYS("TRX_SYS"));

@@ -24,9 +24,11 @@ import msfx.lib.db.DBEngine;
  * The information of a session of the application: for now, the database
  * engines it works with, by alias.
  * <p>
- * A desktop application has a single session, which it keeps in a static
- * member; a web application would keep one per connection, in the session of
- * the web server. The session itself does not choose: it is a plain object.
+ * A desktop application has a single session: it creates it and installs it
+ * once, when it starts, with {@link #install(Session)}, and the desktop
+ * components of the library get it with {@link #getSession()}. A web
+ * application would keep one per connection, in the session of the web
+ * server, and install none.
  * <p>
  * <b>Building.</b> The engines are added at startup, before any other thread
  * uses the session, and are not changed afterwards, so the session can then
@@ -38,6 +40,42 @@ import msfx.lib.db.DBEngine;
  * @author Miquel Sas
  */
 public class Session {
+
+	/**
+	 * The session of the desktop application, installed once when it starts,
+	 * or null.
+	 */
+	private static volatile Session session;
+
+	/**
+	 * Installs the single session of a desktop application, once, when it
+	 * starts.
+	 *
+	 * @param session The session.
+	 * @throws IllegalArgumentException If the session is null.
+	 * @throws IllegalStateException    If a session is already installed.
+	 */
+	public static synchronized void install(Session session) {
+		if (session == null) {
+			throw new IllegalArgumentException("The session is null");
+		}
+		if (Session.session != null) {
+			throw new IllegalStateException("A session is already installed");
+		}
+		Session.session = session;
+	}
+
+	/**
+	 * @return The session installed by the desktop application.
+	 * @throws IllegalStateException If no session is installed.
+	 */
+	public static Session getSession() {
+		Session installed = session;
+		if (installed == null) {
+			throw new IllegalStateException("No session installed");
+		}
+		return installed;
+	}
 
 	/**
 	 * The engines, by alias in upper case, in the order they were added.

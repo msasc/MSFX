@@ -849,7 +849,13 @@ Comments (Claude, 2026-12-09), open:
   key, the fallback resolved in memory; creation from the default is done by
   the service under the key's lock. Open: a size limit with eviction now or
   when a large record cache needs it; the name and place.
-- Library components (`lib.ui`) must reach the session without importing
+- Decided (author, 2026-12-11): `lib.ui` components are desktop components
+  and get the session from a static one: `Session.install(session)`, once,
+  by each desktop application when it starts, and `Session.getSession()`.
+  Done: the static session moved from TRXApp to `Session`. The `STRINGS`
+  table was created in `TRX_SYS` by TRXApp at its startup (the author ran
+  it), checked in the database.
+- (Earlier open point, now decided above.) Library components (`lib.ui`) must reach the session without importing
   the application: either a current session held in `lib.app` (set by the
   application at startup), or the session passed to the components when
   created.
@@ -936,3 +942,5 @@ Comments (Claude, 2026-12-09), open:
 - 2026-12-11: `DBMetadata` (database metadata as records) and
   `DBEngine.createMissingTables()`, called by TRXApp for `MSFX`.
 - 2026-12-11: the `STRINGS` table defined in `CatalogProviderSYS`.
+- 2026-12-11: the desktop session installed in `Session`; `STRINGS` created
+  in `TRX_SYS`.

@@ -100,11 +100,6 @@ public class TRXApp extends Application {
 	private static final String CONNECTIONS = "trx/cn/connections.json";
 
 	/**
-	 * The single session of the application.
-	 */
-	private static final Session SESSION = new Session();
-
-	/**
 	 * The manager of the docks of the main window and the detached windows.
 	 */
 	private DockManager docks;
@@ -123,13 +118,6 @@ public class TRXApp extends Application {
 	}
 
 	/**
-	 * @return The single session of the application.
-	 */
-	public static Session getSession() {
-		return SESSION;
-	}
-
-	/**
 	 * Creates the application, as JavaFX requires: a public constructor with
 	 * no arguments.
 	 */
@@ -137,14 +125,17 @@ public class TRXApp extends Application {
 	}
 
 	/**
-	 * Opens the session and the main window, on the JavaFX thread. Closing the
-	 * window ends the application. If the session can't be opened, shows the
-	 * reason and ends the application.
+	 * Installs the single session of the application in {@link Session}, opens
+	 * it and opens the main window, on the JavaFX thread. Closing the window ends
+	 * the application. If the session can't be opened, shows the reason and ends
+	 * the application.
 	 *
 	 * @param stage The main window, given by JavaFX.
 	 */
 	@Override
 	public void start(Stage stage) {
+		Session session = new Session();
+		Session.install(session);
 		String error;
 		try {
 			error = openSession();
@@ -197,7 +188,8 @@ public class TRXApp extends Application {
 	 */
 	@Override
 	public void stop() {
-		SESSION.close();
+		Session session = Session.getSession();
+		session.close();
 	}
 
 	/**
@@ -213,6 +205,7 @@ public class TRXApp extends Application {
 	 *                      read, or a missing table can't be created.
 	 */
 	private String openSession() throws IOException, SQLException {
+		Session session = Session.getSession();
 		File connectionFile = Files.findFileFromClassPath(CONNECTIONS);
 		JSONObject file;
 		try (Reader reader = new BufferedReader(new FileReader(connectionFile, StandardCharsets.UTF_8))) {
@@ -239,7 +232,7 @@ public class TRXApp extends Application {
 			for (CatalogProvider provider : providers) {
 				db.getCatalog().addProvider(provider);
 			}
-			SESSION.addDBEngine(alias, db);
+			session.addDBEngine(alias, db);
 
 			List<String> missing = db.getMissingSchemas();
 			if (!missing.isEmpty()) {
