@@ -19,12 +19,18 @@ package test.claude.app;
 import static test.claude.Check.*;
 
 import msfx.lib.app.Session;
+import msfx.lib.app.md.CatalogProviderSYS;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.adapters.DBEngineSQLServer;
+import msfx.lib.db.query.QCreateTable;
+import msfx.lib.md.Catalog;
+import msfx.lib.md.Table;
 import test.claude.Check;
+import test.claude.Fixture;
 
 /**
- * Tests {@link Session}: engines by alias, ignoring case, and closing.
+ * Tests {@link Session}: engines by alias, ignoring case, and closing; and the
+ * system tables of {@link CatalogProviderSYS}, written but not executed.
  *
  * @author Miquel Sas
  */
@@ -63,6 +69,29 @@ public class TestSession {
 		error("A closed engine gives no connections", IllegalStateException.class, () -> db.getConnection());
 		closing.close();
 		report(true, "Closing twice has no effect", "no error", "no error");
+
+		section("System tables");
+		Catalog catalog = new Catalog();
+		catalog.addProvider(new CatalogProviderSYS("TRX_SYS"));
+		equal("Tables of the system schema", catalog.getAllTableNames("trx_sys").toString(), "[STRINGS]");
+		equal("None in another schema", catalog.getAllTableNames("TRX_DAT").toString(), "[]");
+		Table strings = catalog.getTable("TRX_SYS", CatalogProviderSYS.STRINGS);
+		QCreateTable sqlServer = new QCreateTable(Fixture.SQLSERVER, strings);
+		StringBuilder sqlServerDDL = new StringBuilder();
+		sqlServerDDL.append("CREATE TABLE [TRX_SYS].[STRINGS] (");
+		sqlServerDDL.append("[STRING_KEY] NVARCHAR(100) CONSTRAINT [DF_STRINGS_STRING_KEY] DEFAULT N'' NOT NULL, ");
+		sqlServerDDL.append("[LANGUAGE] NVARCHAR(3) CONSTRAINT [DF_STRINGS_LANGUAGE] DEFAULT N'' NOT NULL, ");
+		sqlServerDDL.append("[STRING_TEXT] NVARCHAR(2000) CONSTRAINT [DF_STRINGS_STRING_TEXT] DEFAULT N'' NOT NULL);\n");
+		sqlServerDDL.append("ALTER TABLE [TRX_SYS].[STRINGS] ADD CONSTRAINT [STRINGS_PK] PRIMARY KEY CLUSTERED ");
+		sqlServerDDL.append("([STRING_KEY], [LANGUAGE]);\n");
+		equal("Strings table, SQL Server", sqlServer.toString(), sqlServerDDL.toString());
+		QCreateTable oracle = new QCreateTable(Fixture.ORACLE, strings);
+		StringBuilder oracleDDL = new StringBuilder();
+		oracleDDL.append("CREATE TABLE \"TRX_SYS\".\"STRINGS\" (\"STRING_KEY\" NVARCHAR2(100), ");
+		oracleDDL.append("\"LANGUAGE\" NVARCHAR2(3), \"STRING_TEXT\" NVARCHAR2(2000));\n");
+		oracleDDL.append("ALTER TABLE \"TRX_SYS\".\"STRINGS\" ADD CONSTRAINT \"STRINGS_PK\" PRIMARY KEY ");
+		oracleDDL.append("(\"STRING_KEY\", \"LANGUAGE\");\n");
+		equal("Strings table, Oracle", oracle.toString(), oracleDDL.toString());
 	}
 
 	/**

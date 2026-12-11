@@ -19,24 +19,53 @@ import java.util.List;
 import java.util.Objects;
 
 import msfx.lib.md.CatalogProvider;
+import msfx.lib.md.Column;
 import msfx.lib.md.Domain;
+import msfx.lib.md.Index;
 import msfx.lib.md.Table;
+import msfx.lib.md.Types;
 
 /**
- * Catalog provider of the system tables of the library, like the trace of
- * batch processes or a logger table, shared by every application built on it.
- * The library does not know the schemas of each application, so the provider
- * defines its tables only in the schema given when it is created. Empty at
- * this first stage: the tables are defined as the library needs them.
+ * Catalog provider of the system tables of the library, shared by every
+ * application built on it. The library does not know the schemas of each
+ * application, so the provider defines its tables only in the schema given
+ * when it is created.
+ * <p>
+ * Tables:
+ * <ul>
+ * <li>{@link #STRINGS}: the localized strings, by key and language.</li>
+ * </ul>
  *
  * @author Miquel Sas
  */
 public class CatalogProviderSYS implements CatalogProvider {
 
 	/**
+	 * Table of the localized strings: one row per key and language, the
+	 * languages at the first level only, like en or es.
+	 */
+	public static final String STRINGS = "STRINGS";
+	/**
+	 * Column of {@link #STRINGS}: the key, like ui.dock.detach_view.
+	 */
+	public static final String STRINGS_STRING_KEY = "STRING_KEY";
+	/**
+	 * Column of {@link #STRINGS}: the language code in lower case, like en.
+	 */
+	public static final String STRINGS_LANGUAGE = "LANGUAGE";
+	/**
+	 * Column of {@link #STRINGS}: the text.
+	 */
+	public static final String STRINGS_STRING_TEXT = "STRING_TEXT";
+
+	/**
 	 * The schema of the system tables in the application database.
 	 */
 	private final String schema;
+	/**
+	 * The design of the table of the localized strings.
+	 */
+	private final Table strings;
 
 	/**
 	 * Creates the provider.
@@ -47,6 +76,21 @@ public class CatalogProviderSYS implements CatalogProvider {
 	 */
 	public CatalogProviderSYS(String schema) {
 		this.schema = Objects.requireNonNull(schema, "Schema can not be null");
+		strings = createStrings();
+	}
+
+	/**
+	 * @return The design of the table of the localized strings.
+	 */
+	private static Table createStrings() {
+		Table table = new Table(STRINGS);
+		table.columns().add(new Column(STRINGS_STRING_KEY, Types.STRING, 100, -1));
+		table.columns().add(new Column(STRINGS_LANGUAGE, Types.STRING, 3, -1));
+		table.columns().add(new Column(STRINGS_STRING_TEXT, Types.STRING, 2000, -1));
+		Index primaryKey = new Index(table);
+		primaryKey.addColumns(STRINGS_STRING_KEY, STRINGS_LANGUAGE);
+		table.setPrimaryKey(primaryKey);
+		return table;
 	}
 
 	/**
@@ -61,10 +105,17 @@ public class CatalogProviderSYS implements CatalogProvider {
 	/**
 	 * @param schema The schema.
 	 * @param name   The table name.
-	 * @return Null: no tables are defined yet.
+	 * @return The design of the table, or null if it is not a system table or
+	 *         the schema is not the one of the provider.
 	 */
 	@Override
 	public Table getTable(String schema, String name) {
+		if (!this.schema.equalsIgnoreCase(schema)) {
+			return null;
+		}
+		if (STRINGS.equalsIgnoreCase(name)) {
+			return strings;
+		}
 		return null;
 	}
 
@@ -78,12 +129,15 @@ public class CatalogProviderSYS implements CatalogProvider {
 
 	/**
 	 * @param schema The schema.
-	 * @return An empty list: no tables are defined yet, in the schema of the
-	 *         provider or any other.
+	 * @return The names of the system tables if the schema is the one of the
+	 *         provider, otherwise an empty list.
 	 */
 	@Override
 	public List<String> getAllTableNames(String schema) {
-		return List.of();
+		if (!this.schema.equalsIgnoreCase(schema)) {
+			return List.of();
+		}
+		return List.of(STRINGS);
 	}
 
 	/**

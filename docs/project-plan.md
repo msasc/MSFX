@@ -826,6 +826,15 @@ system table of the library, not in external files.
   locale while running (a restart is enough for now); a list of the
   undefined keys (English text equal to the key).
 
+Table (agreed 2026-12-11), defined in `CatalogProviderSYS`: `STRINGS`, in
+the system schema, with STRING_KEY (STRING 100), LANGUAGE (STRING 3, the
+language code in lower case, first level only: en, es; no regions) and
+STRING_TEXT (STRING 2000, the most `NVARCHAR2` holds), primary key
+(STRING_KEY, LANGUAGE), no secondary index. Resolution: the working
+language, then en. No status nor timestamps until the translator needs
+them. Names and lengths are constants of the provider. Created in
+`TRX_SYS` by `createMissingTables` at the next startup of TRXApp.
+
 Comments (Claude, 2026-12-09), open:
 
 - The lazy cache is the same for every kind of information: map lookup,
@@ -926,3 +935,4 @@ Comments (Claude, 2026-12-09), open:
   and a background writer.
 - 2026-12-11: `DBMetadata` (database metadata as records) and
   `DBEngine.createMissingTables()`, called by TRXApp for `MSFX`.
+- 2026-12-11: the `STRINGS` table defined in `CatalogProviderSYS`.
