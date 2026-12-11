@@ -28,17 +28,18 @@ away from the computer, which earlier developments needed too.
 | 2026-12-05, from 11:22 | 1.25 h | task package: cancel from the execution, ExecutionState and final messages, TaskState, nested waiting guard, failure cause |
 | 2026-12-06, from 06:07 | 4.75 h | review of the next steps, project plan: main goal, forecast system, reinforcement learning, development environment, hardware, chart images, Java development, layout rules and views; TRXApp, an empty JavaFX window; Session, connection file, catalog providers, schema check at startup; files found in the class path; analysis of the reverse metadata |
 | 2026-12-09, from 18:07 | 1.75 h | project plan: library system tables and their catalog provider; CatalogProviderSYS; docking sample in lib.ui: docks in the frame, free windows of detached views, undecorated with their own bar; TestDocks; localized strings and the lazy map, design; md.Key |
+| 2026-12-10 and 2026-12-11, from 18:12 | 0.5 h | project summary; reverse metadata: DBMetadata, the database metadata as records; missing tables created at startup |
 
-**Total: 56 h.**
+**Total: 56.5 h.**
 
 ## Size of the code
 
-At the last update, 2026-12-09:
+At the last update, 2026-12-11:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 104 | 26,700 |
-| Tests, `java/src/test/claude` | 18 | 7,250 |
+| Library and application, `java/src/msfx` | 105 | 27,100 |
+| Tests, `java/src/test/claude` | 18 | 7,550 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is
 generated and not counted, neither in the tests nor in its copy in the

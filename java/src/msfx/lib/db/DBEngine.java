@@ -17,10 +17,13 @@
 package msfx.lib.db;
 
 import msfx.lib.db.pool.ConnectionPool;
+import msfx.lib.db.query.QCreateTable;
 import msfx.lib.db.query.sa.Function;
 import msfx.lib.md.Catalog;
 import msfx.lib.md.Column;
 import msfx.lib.md.DataType;
+import msfx.lib.md.Record;
+import msfx.lib.md.Table;
 import msfx.lib.md.Types;
 import msfx.lib.md.Value;
 import msfx.lib.util.Numbers;
@@ -272,6 +275,54 @@ public abstract class DBEngine {
 			}
 		}
 		return missing;
+	}
+
+	/**
+	 * Creates the tables of the catalog that don't exist in the database, so a
+	 * table defined by the application is created when it starts. For each
+	 * schema added to the engine, the names of the tables of the catalog are
+	 * compared, ignoring case, with the tables the database has, read with
+	 * {@link DBMetadata#getTables(String)}, and each one missing is created with
+	 * its primary key and indexes.
+	 * <p>
+	 * Existing tables are not compared with their definition. Call it only on
+	 * the engines of databases the application owns: on any other, the tables
+	 * of its catalog would be created there.
+	 *
+	 * @return The tables created, in the order of the schemas and the catalog,
+	 *         or an empty list.
+	 * @throws SQLException          If an error occurs while reading the
+	 *                               metadata or creating a table. The tables
+	 *                               created before remain.
+	 * @throws IllegalStateException If connectTo has not been called, or the
+	 *                               engine is closed.
+	 */
+	public final List<Table> createMissingTables() throws SQLException {
+		DBMetadata metadata = new DBMetadata(this);
+		List<Table> created = new ArrayList<>();
+		for (String schema : getSchemas()) {
+			List<String> names = catalog.getAllTableNames(schema);
+			if (names.isEmpty()) {
+				continue;
+			}
+			Set<String> existing = new HashSet<>();
+			List<Record> tables = metadata.getTables(schema);
+			for (Record record : tables) {
+				Value value = record.getValue(DBMetadata.TABLE_NAME);
+				String name = value.getString();
+				existing.add(name.toUpperCase());
+			}
+			for (String name : names) {
+				if (existing.contains(name.toUpperCase())) {
+					continue;
+				}
+				Table table = catalog.getTable(schema, name);
+				QCreateTable create = new QCreateTable(this, table);
+				create.execute();
+				created.add(table);
+			}
+		}
+		return created;
 	}
 
 	/**

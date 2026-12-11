@@ -203,12 +203,14 @@ public class TRXApp extends Application {
 	/**
 	 * Opens the session: reads the connection file, creates each engine with its
 	 * schemas and catalog providers, checks that the schemas exist, and adds the
-	 * engine to the session.
+	 * engine to the session. In the application database, the tables of the
+	 * catalogs that don't exist are created.
 	 *
 	 * @return Null if the session is open, or the reason why it can't be.
 	 * @throws IOException  If the connection file can't be read, or an entry is
 	 *                      missing or of a wrong type.
-	 * @throws SQLException If the schemas of an engine can't be read.
+	 * @throws SQLException If the schemas or the tables of an engine can't be
+	 *                      read, or a missing table can't be created.
 	 */
 	private String openSession() throws IOException, SQLException {
 		File connectionFile = Files.findFileFromClassPath(CONNECTIONS);
@@ -247,6 +249,11 @@ public class TRXApp extends Application {
 				msg.append(", missing schemas: ");
 				msg.append(String.join(", ", missing));
 				return msg.toString();
+			}
+			// Only the application database: the CMA catalog must never create
+			// tables in the CMA database.
+			if (alias.equalsIgnoreCase(DB_MSFX)) {
+				db.createMissingTables();
 			}
 		}
 		return null;

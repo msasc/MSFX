@@ -636,6 +636,48 @@ Questions left to the author (2026-12-06):
 
 Then the author lists the first TRX tables, and implementation starts.
 
+Reverse metadata, first stage (author, 2026-12-11), done: no
+`ResultSetMetaData` (there is no execution of hand-written queries; every
+select comes from `QSelect` with its md columns). Instead
+`msfx.lib.db.DBMetadata` reads `DatabaseMetaData` as `List<Record>`, one
+method per kind of information, with the standard JDBC columns that describe
+what md defines, fixed types, the same on every database:
+
+- `getTables(schema)`: TABLE_SCHEM, TABLE_NAME, TABLE_TYPE (tables only).
+- `getColumns(schema, table)`: TABLE_SCHEM, TABLE_NAME, COLUMN_NAME,
+  ORDINAL_POSITION, DATA_TYPE, TYPE_NAME, COLUMN_SIZE, DECIMAL_DIGITS,
+  NULLABLE, COLUMN_DEF.
+- `getPrimaryKey(schema, table)`: TABLE_SCHEM, TABLE_NAME, COLUMN_NAME,
+  KEY_SEQ (the order of the key: JDBC orders the rows by column name),
+  PK_NAME.
+- `getIndexes(schema, table)`: TABLE_SCHEM, TABLE_NAME, INDEX_NAME,
+  NON_UNIQUE, ORDINAL_POSITION, COLUMN_NAME; the primary key's index
+  included, the statistics rows left out.
+- `getForeignKeys(schema, table)`: FKTABLE_SCHEM, FKTABLE_NAME, FK_NAME,
+  KEY_SEQ, FKCOLUMN_NAME, PKTABLE_SCHEM, PKTABLE_NAME, PKCOLUMN_NAME.
+
+Column names are constants of `DBMetadata`; null strings read as empty,
+null numbers as zero; names are exact (wildcards escaped). Left out, to add
+when needed: remarks, identity and computed columns, physical index options,
+foreign key rules, views. Building md tables from the records (with the type
+mapping per adapter) is a later layer.
+
+`DBEngine.createMissingTables()` (2026-12-11), done: for each schema of the
+engine, the catalog tables whose names are not among `DBMetadata.getTables`
+(ignoring case) are created with `QCreateTable`; existing tables are not
+compared. TRXApp calls it for `MSFX` only, after the schema check; the TRX
+and system catalogs are still empty. Tests in `TestDB`: the CMA copy read
+against the catalog (353 tables, the 310 of the catalog among them; columns
+and primary keys; the copy has 56 columns not in the catalog, 11 tables
+without their primary key and no declared foreign keys), and two test
+tables created, read back (columns, primary key, indexes, a foreign key
+added) and dropped. RunAll with the database: 726 passed.
+
+The three questions above are answered or deferred by this design: the
+records describe whatever the database has, so nothing is rejected at this
+level; foreign keys are read; differences between existing tables and
+their definition are left for later.
+
 Library system tables (author, 2026-12-09): besides `CatalogProviderCMA`
 (CMA tables for tests) and `CatalogProviderTRX` (the metadata of the TRX
 application), there will be system tables, like the trace of batch processes
@@ -882,3 +924,5 @@ Comments (Claude, 2026-12-09), open:
   with `Session.getString(key, def)` and `getString(key)`; design agreed.
 - 2026-12-09: localized strings: a lazy cache instead of loading at startup
   and a background writer.
+- 2026-12-11: `DBMetadata` (database metadata as records) and
+  `DBEngine.createMissingTables()`, called by TRXApp for `MSFX`.

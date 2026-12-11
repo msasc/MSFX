@@ -10,8 +10,9 @@ desktop and task concurrency packages) must be as well defined as possible.
 - `java/src/msfx/lib/util`: Properties, JSON, Copier and other utilities.
 - `java/src/msfx/lib/md`: metadata. Types, Value, Column, ColumnList, Domain,
   Table, Index, ForeignKey, Record, Key, Catalog, CatalogProvider.
-- `java/src/msfx/lib/db`: DBEngine, connections, statements, result sets, the
-  connection pool (`db.pool`) and the adapters (`db.adapters`).
+- `java/src/msfx/lib/db`: DBEngine, connections, statements, result sets,
+  `DBMetadata` (the database metadata as records), the connection pool
+  (`db.pool`) and the adapters (`db.adapters`).
 - `java/src/msfx/lib/db/query`: the query generator, one class per statement.
   `db.query.sa`: the syntax analyzer of hand-written expressions. Lexer
   (Token), Parser (Node), Validator (Clause, Analysis) and Writer, with the
