@@ -113,7 +113,7 @@ public class TestSession {
 		section("System tables");
 		Catalog catalog = new Catalog();
 		catalog.addProvider(new CatalogProviderSYS("TRX_SYS"));
-		equal("Tables of the system schema", catalog.getAllTableNames("trx_sys").toString(), "[STRINGS]");
+		equal("Tables of the system schema", catalog.getAllTableNames("trx_sys").toString(), "[STRINGS, USERS]");
 		equal("None in another schema", catalog.getAllTableNames("TRX_DAT").toString(), "[]");
 		Table strings = catalog.getTable("TRX_SYS", CatalogProviderSYS.STRINGS);
 		QCreateTable sqlServer = new QCreateTable(Fixture.SQLSERVER, strings);
@@ -145,7 +145,10 @@ public class TestSession {
 		error("System tables without the provider", IllegalArgumentException.class,
 				() -> plain.setSystemTables("MSFX", "TRX_SYS"));
 
+		error("A user without system tables", IllegalStateException.class, () -> plain.setUser(Session.ADMIN));
+
 		if (database) {
+			users();
 			strings();
 		}
 	}
@@ -217,6 +220,60 @@ public class TestSession {
 			b.append(record.getValue(2));
 		}
 		return b.toString();
+	}
+
+	/**
+	 * Checks the users on the msfx database: ADMIN found or created, another
+	 * user with its language as the working locale, and an unknown user
+	 * rejected. The test user is deleted before and after.
+	 */
+	private static void users() {
+		section("Users in the database");
+		Session session = stringsSession("en");
+		DBEngine db = session.getDBEngine("MSFX");
+		Table table = db.getCatalog().getTable("TRX_SYS", CatalogProviderSYS.USERS);
+		try {
+			deleteTestUser(db, table);
+			session.setUser("admin");
+			equal("ADMIN, given in lower case, found or created", session.getUserId(), "ADMIN");
+			equal("Its name", session.getUser().getValue(CatalogProviderSYS.USERS_USER_NAME).getString(), "Administrator");
+			equal("Its language as the working locale", session.getLocale().getLanguage(), "en");
+
+			Value[] values = { new Value("TEST_USER"), new Value("Test user"), new Value("es") };
+			Record record = new Record(table.columns(), values);
+			QInsert insert = new QInsert(db);
+			insert.execute(record);
+			session.setUser("test_user");
+			StringBuilder result = new StringBuilder();
+			result.append(session.getUserId());
+			result.append(" ");
+			result.append(session.getLocale().getLanguage());
+			equal("Another user, with its language", result.toString(), "TEST_USER es");
+			error("Unknown user", IllegalArgumentException.class, () -> session.setUser("TEST_UNKNOWN"));
+		} catch (SQLException exc) {
+			report(false, "Users in the database", exc.getMessage(), "no error");
+		} finally {
+			try {
+				deleteTestUser(db, table);
+			} catch (SQLException exc) {
+				report(false, "Test user deleted", exc.getMessage(), "no error");
+			}
+			session.close();
+		}
+	}
+
+	/**
+	 * Deletes the test user, TEST_USER.
+	 *
+	 * @param db    The engine of the msfx database.
+	 * @param table The table of the users.
+	 * @throws SQLException If a database access error occurs.
+	 */
+	private static void deleteTestUser(DBEngine db, Table table) throws SQLException {
+		QDelete delete = new QDelete(db);
+		delete.from(table, "U");
+		delete.getWhere().cond("U.USER_ID = ?", new Value("TEST_USER"));
+		delete.execute();
 	}
 
 	/**

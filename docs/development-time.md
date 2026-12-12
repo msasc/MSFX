@@ -29,9 +29,9 @@ away from the computer, which earlier developments needed too.
 | 2026-12-06, from 06:07 | 4.75 h | review of the next steps, project plan: main goal, forecast system, reinforcement learning, development environment, hardware, chart images, Java development, layout rules and views; TRXApp, an empty JavaFX window; Session, connection file, catalog providers, schema check at startup; files found in the class path; analysis of the reverse metadata |
 | 2026-12-09, from 18:07 | 1.75 h | project plan: library system tables and their catalog provider; CatalogProviderSYS; docking sample in lib.ui: docks in the frame, free windows of detached views, undecorated with their own bar; TestDocks; localized strings and the lazy map, design; md.Key |
 | 2026-12-10 and 2026-12-11, from 18:12 | 1 h | project summary; reverse metadata: DBMetadata, the database metadata as records; missing tables created at startup; the STRINGS system table; the desktop session in Session; localized strings and LazyMap |
-| 2026-12-12, from 04:58 | 0.25 h | sessions for a server, nothing shared; registry of sessions, the desktop one as master |
+| 2026-12-12, from 04:58 | 0.75 h | sessions for a server, nothing shared; registry of sessions, the desktop one as master; logging table proposed; users: USERS table, Session.setUser, ADMIN |
 
-**Total: 57.25 h.**
+**Total: 57.75 h.**
 
 ## Size of the code
 

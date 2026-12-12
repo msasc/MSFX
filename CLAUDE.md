@@ -18,12 +18,13 @@ desktop and task concurrency packages) must be as well defined as possible.
   `db.query.sa`: the syntax analyzer of hand-written expressions. Lexer
   (Token), Parser (Node), Validator (Clause, Analysis) and Writer, with the
   vocabulary in Keyword, Operator and Function.
-- `java/src/msfx/lib/app`: `Session`: the database engines by alias, the
-  working locale and the localized strings (`getString`), and the static
+- `java/src/msfx/lib/app`: `Session`: the database engines by alias, the user
+  (`setUser`, ADMIN until there is a login), the working locale and the
+  localized strings (`getString`), and the static
   registry of sessions by identifier; a desktop application registers its
   session as `Session.MASTER` and gets it with `Session.getMaster()`.
   `app.md`: `CatalogProviderSYS`, the system tables shared by every
-  application, in the schema each application gives it.
+  application, in the schema each application gives it: `STRINGS`, `USERS`.
 - `java/src/msfx/lib/ui`: the JavaFX desktop components, tested in TRXApp.
   First the docks: `View`, `Dock`, `DockPane`, `DockManager`, `ViewWindow`.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on

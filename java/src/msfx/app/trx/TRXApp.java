@@ -252,6 +252,8 @@ public class TRXApp extends Application {
 			}
 		}
 		session.setSystemTables(DB_MSFX, SCHEMA_SYS);
+		// Until there is a login, the application runs with the administrator.
+		session.setUser(Session.ADMIN);
 		return null;
 	}
 

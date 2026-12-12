@@ -34,6 +34,7 @@ import msfx.lib.md.Types;
  * Tables:
  * <ul>
  * <li>{@link #STRINGS}: the localized strings, by key and language.</li>
+ * <li>{@link #USERS}: the users of the applications.</li>
  * </ul>
  *
  * @author Miquel Sas
@@ -59,6 +60,24 @@ public class CatalogProviderSYS implements CatalogProvider {
 	public static final String STRINGS_STRING_TEXT = "STRING_TEXT";
 
 	/**
+	 * Table of the users of the applications: one row per user.
+	 */
+	public static final String USERS = "USERS";
+	/**
+	 * Column of {@link #USERS}: the login code in upper case, like ADMIN.
+	 */
+	public static final String USERS_USER_ID = "USER_ID";
+	/**
+	 * Column of {@link #USERS}: the full name, for display.
+	 */
+	public static final String USERS_USER_NAME = "USER_NAME";
+	/**
+	 * Column of {@link #USERS}: the language of the user, like en, the working
+	 * language of its sessions.
+	 */
+	public static final String USERS_LANGUAGE = "LANGUAGE";
+
+	/**
 	 * The schema of the system tables in the application database.
 	 */
 	private final String schema;
@@ -66,6 +85,10 @@ public class CatalogProviderSYS implements CatalogProvider {
 	 * The design of the table of the localized strings.
 	 */
 	private final Table strings;
+	/**
+	 * The design of the table of the users.
+	 */
+	private final Table users;
 
 	/**
 	 * Creates the provider.
@@ -77,6 +100,7 @@ public class CatalogProviderSYS implements CatalogProvider {
 	public CatalogProviderSYS(String schema) {
 		this.schema = Objects.requireNonNull(schema, "Schema can not be null");
 		strings = createStrings();
+		users = createUsers();
 	}
 
 	/**
@@ -89,6 +113,20 @@ public class CatalogProviderSYS implements CatalogProvider {
 		table.columns().add(new Column(STRINGS_STRING_TEXT, Types.STRING, 2000, -1));
 		Index primaryKey = new Index(table);
 		primaryKey.addColumns(STRINGS_STRING_KEY, STRINGS_LANGUAGE);
+		table.setPrimaryKey(primaryKey);
+		return table;
+	}
+
+	/**
+	 * @return The design of the table of the users.
+	 */
+	private static Table createUsers() {
+		Table table = new Table(USERS);
+		table.columns().add(new Column(USERS_USER_ID, Types.STRING, 30, -1));
+		table.columns().add(new Column(USERS_USER_NAME, Types.STRING, 100, -1));
+		table.columns().add(new Column(USERS_LANGUAGE, Types.STRING, 3, -1));
+		Index primaryKey = new Index(table);
+		primaryKey.addColumns(USERS_USER_ID);
 		table.setPrimaryKey(primaryKey);
 		return table;
 	}
@@ -116,6 +154,9 @@ public class CatalogProviderSYS implements CatalogProvider {
 		if (STRINGS.equalsIgnoreCase(name)) {
 			return strings;
 		}
+		if (USERS.equalsIgnoreCase(name)) {
+			return users;
+		}
 		return null;
 	}
 
@@ -137,7 +178,7 @@ public class CatalogProviderSYS implements CatalogProvider {
 		if (!this.schema.equalsIgnoreCase(schema)) {
 			return List.of();
 		}
-		return List.of(STRINGS);
+		return List.of(STRINGS, USERS);
 	}
 
 	/**

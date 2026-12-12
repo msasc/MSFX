@@ -26,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import msfx.lib.app.md.CatalogProviderSYS;
 import msfx.lib.db.DBEngine;
+import msfx.lib.db.query.QInsert;
 import msfx.lib.db.query.QSaveBatch;
 import msfx.lib.db.query.QSelect;
 import msfx.lib.md.Column;
@@ -68,6 +69,12 @@ import msfx.lib.util.function.Function;
  * the code later does not change the stored text. The strings of a key are
  * read when first requested and kept, see {@link LazyMap}.
  * <p>
+ * <b>User.</b> The session works for a user of the system table
+ * {@link CatalogProviderSYS#USERS}, set with {@link #setUser(String)}, whose
+ * language becomes the working locale. The user {@link #ADMIN} is created if
+ * it is missing, so a new database can be used; access control will come
+ * later.
+ * <p>
  * <b>Closing.</b> When the session ends, {@link #close()} closes the engines
  * and their connection pools, and removes the session from the registry.
  *
@@ -83,6 +90,10 @@ public final class Session {
 	 * The identifier of the session of a desktop application.
 	 */
 	public static final String MASTER = "MASTER";
+	/**
+	 * The identifier of the administrator, the user created when missing.
+	 */
+	public static final String ADMIN = "ADMIN";
 
 	/**
 	 * The registered sessions, by identifier.
@@ -161,6 +172,14 @@ public final class Session {
 	 * The table of the localized strings, or null while not set.
 	 */
 	private volatile Table stringsTable;
+	/**
+	 * The table of the users, or null while not set.
+	 */
+	private volatile Table usersTable;
+	/**
+	 * The row of the user of the session, or null while not set.
+	 */
+	private volatile Record user;
 
 	/**
 	 * Creates an empty session, not registered.
@@ -214,11 +233,28 @@ public final class Session {
 	public void setSystemTables(String alias, String schema) {
 		Objects.requireNonNull(schema, "Schema can not be null");
 		DBEngine db = getDBEngine(alias);
-		Table table = db.getCatalog().getTable(schema, CatalogProviderSYS.STRINGS);
+		Table strings = getSystemTable(db, alias, schema, CatalogProviderSYS.STRINGS);
+		Table users = getSystemTable(db, alias, schema, CatalogProviderSYS.USERS);
+		systemDB = db;
+		stringsTable = strings;
+		usersTable = users;
+	}
+
+	/**
+	 * @param db     The engine.
+	 * @param alias  The alias of the engine, for the message.
+	 * @param schema The schema of the system tables.
+	 * @param name   The name of the system table.
+	 * @return The system table, from the catalog of the engine.
+	 * @throws IllegalArgumentException If the catalog has no such table in the
+	 *                                  schema.
+	 */
+	private static Table getSystemTable(DBEngine db, String alias, String schema, String name) {
+		Table table = db.getCatalog().getTable(schema, name);
 		if (table == null) {
 			StringBuilder msg = new StringBuilder();
 			msg.append("No table ");
-			msg.append(CatalogProviderSYS.STRINGS);
+			msg.append(name);
 			msg.append(" in schema ");
 			msg.append(schema);
 			msg.append(" of engine ");
@@ -226,8 +262,106 @@ public final class Session {
 			msg.append(": install CatalogProviderSYS");
 			throw new IllegalArgumentException(msg.toString());
 		}
-		systemDB = db;
-		stringsTable = table;
+		return table;
+	}
+
+	/**
+	 * Sets the user of the session, read from the system table of users, and
+	 * its language as the working locale. The user {@link #ADMIN} is created,
+	 * with the language English, if it is missing.
+	 *
+	 * @param userId The identifier of the user, compared in upper case.
+	 * @throws NullPointerException     If the identifier is null.
+	 * @throws IllegalStateException    If the system tables are not set.
+	 * @throws IllegalArgumentException If the user does not exist and is not
+	 *                                  ADMIN.
+	 * @throws SQLException             If the user can not be read or created.
+	 */
+	public void setUser(String userId) throws SQLException {
+		Objects.requireNonNull(userId, "User can not be null");
+		DBEngine db = systemDB;
+		Table table = usersTable;
+		if (db == null || table == null) {
+			throw new IllegalStateException("The system tables are not set");
+		}
+		String id = userId.toUpperCase();
+		Record record = readUser(db, table, id);
+		if (record == null) {
+			if (!id.equals(ADMIN)) {
+				StringBuilder msg = new StringBuilder();
+				msg.append("Unknown user ");
+				msg.append(id);
+				throw new IllegalArgumentException(msg.toString());
+			}
+			ColumnList columns = table.columns();
+			Value[] values = new Value[columns.size()];
+			int idIndex = columns.indexOf(CatalogProviderSYS.USERS_USER_ID);
+			values[idIndex] = new Value(ADMIN);
+			int nameIndex = columns.indexOf(CatalogProviderSYS.USERS_USER_NAME);
+			values[nameIndex] = new Value("Administrator");
+			int languageIndex = columns.indexOf(CatalogProviderSYS.USERS_LANGUAGE);
+			values[languageIndex] = new Value(ENGLISH);
+			record = new Record(columns, values);
+			QInsert insert = new QInsert(db);
+			insert.execute(record);
+		}
+		user = record;
+		Value languageValue = record.getValue(CatalogProviderSYS.USERS_LANGUAGE);
+		String language = languageValue.getString();
+		Locale userLocale = (language.isEmpty() ? Locale.ENGLISH : Locale.of(language));
+		setLocale(userLocale);
+	}
+
+	/**
+	 * Reads the row of a user.
+	 *
+	 * @param db     The engine of the system tables.
+	 * @param table  The table of the users.
+	 * @param userId The identifier, in upper case.
+	 * @return The row, with the columns of the table, or null if the user does
+	 *         not exist.
+	 * @throws SQLException If the user can not be read.
+	 */
+	private static Record readUser(DBEngine db, Table table, String userId) throws SQLException {
+		QSelect select = new QSelect(db);
+		select.from(table, "U");
+		for (Column column : table.columns()) {
+			StringBuilder expr = new StringBuilder();
+			expr.append("U.");
+			expr.append(column.getName());
+			select.addColumn(expr.toString(), column.getName(), column);
+		}
+		StringBuilder cond = new StringBuilder();
+		cond.append("U.");
+		cond.append(CatalogProviderSYS.USERS_USER_ID);
+		cond.append(" = ?");
+		Value idValue = new Value(userId);
+		select.getWhere().cond(cond.toString(), idValue);
+		List<Record> records = select.readList();
+		if (records.isEmpty()) {
+			return null;
+		}
+		return records.get(0);
+	}
+
+	/**
+	 * @return The row of the user of the session, with the columns of the table
+	 *         of users, or null if not set.
+	 */
+	public Record getUser() {
+		return user;
+	}
+
+	/**
+	 * @return The identifier of the user of the session, or null if not set.
+	 */
+	public String getUserId() {
+		Record record = user;
+		if (record == null) {
+			return null;
+		}
+		Value value = record.getValue(CatalogProviderSYS.USERS_USER_ID);
+		return value.getString();
 	}
 
 	/**

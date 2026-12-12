@@ -935,6 +935,15 @@ dialog, or the operating-system user mapped to an application user). The
 session's registry identifier stays MASTER; in `LOGS`, USER_ID is a column
 of its own (author's choice), replacing the operating-system USER_NAME.
 
+Done (2026-12-12): `USERS` in `CatalogProviderSYS`, created in `TRX_SYS` by
+TRXApp at startup (Claude ran it with the author's permission), with the row
+ADMIN, Administrator, en. `Session.setUser(userId)` (upper case; ADMIN
+created if missing; an unknown user rejected; the language as the working
+locale), `getUser()` (the row as a `Record`) and `getUserId()`; constant
+`Session.ADMIN`. TRXApp calls `setUser(Session.ADMIN)` after
+`setSystemTables`. Tests in `TestSession` on `msfx`, with a test user
+deleted before and after. RunAll with the database: 769 passed.
+
 Startup check (author, 2026-12-12): at startup only missing tables are
 created; an "Update database" process will come later to ensure the
 integrity of the tables (missing columns and the like), and the startup
@@ -1028,3 +1037,5 @@ table is created.
 - 2026-12-12: USERS table agreed (USER_ID, USER_NAME, LANGUAGE); USER_ID its
   own column in LOGS; startup only creates missing tables, an "Update
   database" process later.
+- 2026-12-12: users service, first stage: `USERS` created with ADMIN,
+  `Session.setUser`; TRXApp runs with ADMIN.
