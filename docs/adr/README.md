@@ -24,3 +24,5 @@ its file with the status "Superseded by NNNN".
 | [0016](0016-localized-texts-as-large-strings.md) | Localized texts as large strings in every engine | 2026-12-12 |
 | [0017](0017-keys-of-metadata-texts.md) | Keys of the metadata texts in STRINGS | 2026-12-12 |
 | [0018](0018-catalog-resolves-metadata-texts.md) | The catalog resolves the metadata texts lazily, one table per read | 2026-12-12 |
+| [0019](0019-desktop-actions-and-exception-reporting.md) | Desktop actions: an abstract `Action` that reports exceptions in one place | 2026-12-12 |
+| [0020](0020-charting-data-tables.md) | Charting data tables: servers, instruments, time frames and quotes | 2026-12-12 |

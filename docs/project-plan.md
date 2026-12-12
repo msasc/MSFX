@@ -16,6 +16,13 @@ Agreed (2026-12-06):
   inaccurate or doesn't exist. The series are the open, high, low and close
   of each period.
 
+Stated (2026-12-12):
+
+- **The final goal is to manage a portfolio in a mid-term time frame.** The
+  trading system is tested with intraday data too, but daily and weekly bars
+  are the ones that matter in the end.
+- The charting system comes first.
+
 Stated earlier (2026-11-10 and 2026-11-13), as background:
 
 - `msfx.lib` is the base of a large internal application. It is not a public
@@ -1121,3 +1128,29 @@ table is created.
   by their keys, missing English rows stored in one batch;
   `CatalogProvider.getNamespace()`. The system tables have their English
   texts in `STRINGS`.
+- 2026-12-12: desktop actions (ADR 0019): an abstract `Action` in `lib.ui`,
+  `perform` throws and the final `execute` logs and shows the exception; an
+  uncaught exception handler on the FX thread for the rest; long work through
+  `lib.task`. Next, the menu view.
+- 2026-12-12: skeleton of the desktop: `Desktop`, `Action`, `MenuOption` and
+  `MenuView` (texts through `getString`, Enter or double click executes,
+  not closable) and `ActionExit` in `lib.ui`; TRXApp opens the menu with a
+  sample message and the exit.
+- 2026-12-12: rule: keys of the localized strings always start with a
+  namespace. First charting tables: servers, instruments by server, time
+  frames (closed list: 1, 5, 15, 30 minutes, 1 and 4 hours, 1 day, 1 week),
+  quotes by server, instrument and time frame; only closed bars. IB and
+  Dukascopy interfaces analyzed (`docs/providers.md`). Quotes hold only open,
+  high, low and close, the mid point where a server distinguishes sides.
+- 2026-12-12: final goal stated: a portfolio managed in a mid-term time
+  frame; charting first. Daily bars are a session of the instrument, dated
+  the day it closes (forex at 17:00 New York), stored as the servers give
+  them. Tables agreed for the moment: SERVERS (connection information later),
+  INSTRUMENTS (SERVER_KEY, INSTRUMENT_TYPE, PRICE_DECIMALS, PIP_DECIMALS),
+  TIME_FRAMES (M01, M05, M15, M30, H01, H04, D01, W01; UNIT M, H, D, W;
+  SIZE; DESCRIPTION), QUOTES (key server, instrument, time frame, BAR_TIME in
+  UTC; OPEN, HIGH, LOW, CLOSE as DOUBLE), one QUOTES table.
+- 2026-12-12: units a closed list of possible values (program logic), not a
+  table. Tables defined in `CatalogProviderTRX` (ADR 0020), not created yet;
+  pending: permission to create them, and how the rows of TIME_FRAMES are
+  inserted.

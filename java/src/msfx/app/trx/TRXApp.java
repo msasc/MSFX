@@ -33,6 +33,7 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import msfx.app.trx.action.ActionSampleMessage;
 import msfx.app.trx.md.CatalogProviderCMA;
 import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.app.Session;
@@ -42,7 +43,12 @@ import msfx.lib.db.adapters.DBEngineOracle;
 import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.log.Log;
 import msfx.lib.md.CatalogProvider;
+import msfx.lib.ui.Action;
+import msfx.lib.ui.ActionExit;
+import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
+import msfx.lib.ui.MenuOption;
+import msfx.lib.ui.MenuView;
 import msfx.lib.ui.View;
 import msfx.lib.util.Files;
 import msfx.lib.util.json.JSONArray;
@@ -52,9 +58,10 @@ import msfx.lib.util.json.JSONObject;
 /**
  * The trading application. When it starts, it opens the session: it reads the
  * connection file, creates the database engines with their catalog providers,
- * and checks that their schemas exist. Then it opens the main window, with the
- * docks of the views, empty for now: Ctrl+N adds sample views to try them. If
- * the session can't be opened, it shows the reason and ends.
+ * and checks that their schemas exist. Then it opens the desktop, the main
+ * window with the docks of the views, and the tree menu in them; Ctrl+N adds
+ * sample views to try the docks. If the session can't be opened, it shows the
+ * reason and ends.
  * <p>
  * JavaFX is launched from the module path: the launch configuration runs it
  * with <code>--module-path java/lib/javafx/lib --add-modules
@@ -101,9 +108,9 @@ public class TRXApp extends Application {
 	private static final String CONNECTIONS = "trx/cn/connections.json";
 
 	/**
-	 * The manager of the docks of the main window and the detached windows.
+	 * The desktop: the main window with the docks of the views.
 	 */
-	private DockManager docks;
+	private Desktop desktop;
 	/**
 	 * The number of sample views added, to title them.
 	 */
@@ -161,11 +168,37 @@ public class TRXApp extends Application {
 		}
 
 		stage.setTitle(TITLE);
-		docks = new DockManager(stage, WIDTH, HEIGHT);
+		desktop = new Desktop(stage, WIDTH, HEIGHT);
+		DockManager docks = desktop.getDocks();
 		KeyCombination newViewKeys = new KeyCodeCombination(KeyCode.N, KeyCombination.SHORTCUT_DOWN);
 		Runnable newViewAction = () -> addSampleView();
 		docks.addAccelerator(newViewKeys, newViewAction);
+		MenuView menu = createMenu();
+		docks.addView(menu);
 		stage.show();
+	}
+
+	/**
+	 * Creates the tree menu of the application. First stage, a skeleton with a
+	 * folder of samples and the exit.
+	 *
+	 * @return The view of the menu.
+	 */
+	private MenuView createMenu() {
+		MenuOption root = new MenuOption("trx.menu", "TRX");
+
+		MenuOption samples = new MenuOption("trx.menu.samples", "Samples");
+		Action messageAction = new ActionSampleMessage(desktop);
+		MenuOption message = new MenuOption("trx.menu.samples.message", "Sample message", messageAction);
+		samples.add(message);
+		root.add(samples);
+
+		Action exitAction = new ActionExit(desktop);
+		MenuOption exit = new MenuOption("trx.menu.exit", "Exit", exitAction);
+		root.add(exit);
+
+		MenuView menu = new MenuView(root);
+		return menu;
 	}
 
 	/**
@@ -183,6 +216,7 @@ public class TRXApp extends Application {
 		Label label = new Label(title.toString());
 		StackPane content = new StackPane(label);
 		View view = new View(title.toString(), content);
+		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 	}
 

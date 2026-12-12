@@ -35,9 +35,14 @@ desktop and task concurrency packages) must be as well defined as possible.
   implementation writes to the system table `LOGS` in the background.
 - `java/src/msfx/lib/ui`: the JavaFX desktop components, tested in TRXApp.
   First the docks: `View`, `Dock`, `DockPane`, `DockManager`, `ViewWindow`.
+  `Desktop` (the frame and the reporting of exceptions), `Action` (the
+  abstract action), `MenuOption` and `MenuView` (the tree menu), `ActionExit`.
+  The actions of TRX are in `app.trx.action`.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
   the library. The library never imports from `msfx.app`. Its catalog
-  providers are in `app.trx.md`; its connection file is
+  providers are in `app.trx.md`: `CatalogProviderTRX` defines the charting
+  data in `TRX_DAT` (`SERVERS`, `INSTRUMENTS`, `TIME_FRAMES`, `QUOTES`); its
+  connection file is
   `java/res/trx/cn/connections.json` (local databases only).
 - Files the code reads are never named by a path relative to the working
   directory: their folder is added to the class path at startup, and they are
@@ -94,7 +99,17 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   ([0016](docs/adr/0016-localized-texts-as-large-strings.md)).
 - **Desktop.** A tree menu and views, no menu bar
   ([0003](docs/adr/0003-desktop-layout.md)); docks in one frame, detached views
-  as free windows ([0006](docs/adr/0006-docking.md)).
+  as free windows ([0006](docs/adr/0006-docking.md)). Functions launched by
+  an abstract `Action`, whose final `execute` logs and shows the exceptions
+  of `perform`, plus an uncaught exception handler on the FX thread; code
+  catches only where continuing makes sense; long work through `lib.task`
+  ([0019](docs/adr/0019-desktop-actions-and-exception-reporting.md)).
+- **Charting data.** Servers, instruments by server, a closed list of time
+  frames (M01 to W01, units M, H, D, W as possible values) and one QUOTES
+  table of closed bars, mid prices, the bar start in UTC, daily bars by the
+  instrument's session; aligned with the interfaces of IB and Dukascopy
+  ([0020](docs/adr/0020-charting-data-tables.md),
+  [providers](docs/providers.md)).
 - **Utilities.** `LazyMap`, a lazy cache with a lock per key
   ([0007](docs/adr/0007-lazy-map.md)); `md.Key` keeps values as given
   ([0008](docs/adr/0008-key-values-as-given.md)); files found in the class path
@@ -114,7 +129,9 @@ session identifiers, `getCurrent()` per request and session expiry; the
 `Copier` bug with unlabelled possible values; localized labels of possible
 values (TODO, keeping the strings in step with changes in the values); a
 utility to fill the English texts of every table before translating;
-`WITH (HOLDLOCK)` in the SQL Server `MERGE` of `QSaveBatch`.
+`WITH (HOLDLOCK)` in the SQL Server `MERGE` of `QSaveBatch`; logging the
+failures of tasks, kept in the task and the execution but not logged; how
+the fixed rows of `TIME_FRAMES` are inserted.
 
 ## Design rules
 
@@ -149,6 +166,9 @@ utility to fill the English texts of every table before translating;
   description. Providers set the English texts with `set…Default`; the
   `set…Locale` versions hold the language of the session, and the plain
   getters return the locale text if set, otherwise the default.
+- **Keys of the localized strings** always start with a namespace: `ui.` for
+  the library (`ui.menu.title`), the application's own for its strings
+  (`trx.menu.exit`), and `md.<ns>.` for the metadata texts, generated.
 - **md equality.** By value, never by reference: front and back ends may
   exchange metadata. Only the database structure is compared: a domain by name
   (ignoring case) and data type, a column by name, data type and table, a

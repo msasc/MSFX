@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.app.Session;
 import msfx.lib.app.md.CatalogProviderSYS;
 import msfx.lib.db.DBEngine;
@@ -49,7 +50,8 @@ import test.claude.Fixture;
 
 /**
  * Tests {@link Session}: engines by alias, ignoring case, and closing; the
- * system tables of {@link CatalogProviderSYS}, written but not executed; and
+ * system tables of {@link CatalogProviderSYS} and the tables of
+ * {@link CatalogProviderTRX}, written but not executed; and
  * the localized strings, the users and the log, without database and, with
  * it, on the msfx database, with the test rows deleted before and after.
  *
@@ -142,6 +144,41 @@ public class TestSession {
 		oracleDDL.append("ALTER TABLE \"TRX_SYS\".\"STRINGS\" ADD CONSTRAINT \"STRINGS_PK\" PRIMARY KEY ");
 		oracleDDL.append("(\"STRING_KEY\", \"LANGUAGE\");\n");
 		equal("Strings table, Oracle", oracle.toString(), oracleDDL.toString());
+
+		section("TRX tables");
+		Catalog trx = new Catalog();
+		trx.addProvider(new CatalogProviderTRX());
+		equal("Tables of the data schema", trx.getAllTableNames("TRX_DAT").toString(),
+				"[SERVERS, INSTRUMENTS, TIME_FRAMES, QUOTES]");
+		equal("None in the system schema", trx.getAllTableNames("TRX_SYS").toString(), "[]");
+		Table quotes = trx.getTable("TRX_DAT", CatalogProviderTRX.QUOTES);
+		QCreateTable quotesSQLServer = new QCreateTable(Fixture.SQLSERVER, quotes);
+		StringBuilder quotesSQLServerDDL = new StringBuilder();
+		quotesSQLServerDDL.append("CREATE TABLE [TRX_DAT].[QUOTES] (");
+		quotesSQLServerDDL.append("[SERVER_ID] NVARCHAR(20) CONSTRAINT [DF_QUOTES_SERVER_ID] DEFAULT N'' NOT NULL, ");
+		quotesSQLServerDDL.append("[INSTRUMENT_ID] NVARCHAR(40) CONSTRAINT [DF_QUOTES_INSTRUMENT_ID] DEFAULT N'' NOT NULL, ");
+		quotesSQLServerDDL.append("[TIME_FRAME_ID] NVARCHAR(3) CONSTRAINT [DF_QUOTES_TIME_FRAME_ID] DEFAULT N'' NOT NULL, ");
+		quotesSQLServerDDL.append("[BAR_TIME] DATETIME2(7) NOT NULL, ");
+		quotesSQLServerDDL.append("[OPEN] FLOAT(53) CONSTRAINT [DF_QUOTES_OPEN] DEFAULT 0.0 NOT NULL, ");
+		quotesSQLServerDDL.append("[HIGH] FLOAT(53) CONSTRAINT [DF_QUOTES_HIGH] DEFAULT 0.0 NOT NULL, ");
+		quotesSQLServerDDL.append("[LOW] FLOAT(53) CONSTRAINT [DF_QUOTES_LOW] DEFAULT 0.0 NOT NULL, ");
+		quotesSQLServerDDL.append("[CLOSE] FLOAT(53) CONSTRAINT [DF_QUOTES_CLOSE] DEFAULT 0.0 NOT NULL);\n");
+		quotesSQLServerDDL.append("ALTER TABLE [TRX_DAT].[QUOTES] ADD CONSTRAINT [QUOTES_PK] PRIMARY KEY CLUSTERED ");
+		quotesSQLServerDDL.append("([SERVER_ID], [INSTRUMENT_ID], [TIME_FRAME_ID], [BAR_TIME]);\n");
+		equal("Quotes table, SQL Server", quotesSQLServer.toString(), quotesSQLServerDDL.toString());
+		QCreateTable quotesOracle = new QCreateTable(Fixture.ORACLE, quotes);
+		StringBuilder quotesOracleDDL = new StringBuilder();
+		quotesOracleDDL.append("CREATE TABLE \"TRX_DAT\".\"QUOTES\" (\"SERVER_ID\" NVARCHAR2(20), ");
+		quotesOracleDDL.append("\"INSTRUMENT_ID\" NVARCHAR2(40), \"TIME_FRAME_ID\" NVARCHAR2(3), ");
+		quotesOracleDDL.append("\"BAR_TIME\" TIMESTAMP(7) NOT NULL, \"OPEN\" BINARY_DOUBLE DEFAULT 0.0 NOT NULL, ");
+		quotesOracleDDL.append("\"HIGH\" BINARY_DOUBLE DEFAULT 0.0 NOT NULL, \"LOW\" BINARY_DOUBLE DEFAULT 0.0 NOT NULL, ");
+		quotesOracleDDL.append("\"CLOSE\" BINARY_DOUBLE DEFAULT 0.0 NOT NULL);\n");
+		quotesOracleDDL.append("ALTER TABLE \"TRX_DAT\".\"QUOTES\" ADD CONSTRAINT \"QUOTES_PK\" PRIMARY KEY ");
+		quotesOracleDDL.append("(\"SERVER_ID\", \"INSTRUMENT_ID\", \"TIME_FRAME_ID\", \"BAR_TIME\");\n");
+		equal("Quotes table, Oracle", quotesOracle.toString(), quotesOracleDDL.toString());
+		Table timeFrames = trx.getTable("TRX_DAT", CatalogProviderTRX.TIME_FRAMES);
+		Column unit = timeFrames.columns().get(CatalogProviderTRX.TIME_FRAMES_UNIT);
+		equal("Units of the time frames", unit.getPossibleValues().keySet().toString(), "[M, H, D, W]");
 
 		section("Strings without system tables");
 		Session plain = new Session("test.plain");

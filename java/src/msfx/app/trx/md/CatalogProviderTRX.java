@@ -18,22 +18,432 @@ package msfx.app.trx.md;
 import java.util.List;
 
 import msfx.lib.md.CatalogProvider;
+import msfx.lib.md.Column;
 import msfx.lib.md.Domain;
+import msfx.lib.md.Index;
 import msfx.lib.md.Table;
+import msfx.lib.md.Types;
+import msfx.lib.md.Value;
 
 /**
  * Catalog provider of the domains and tables of the TRX application, in its
- * schemas TRX_DAT, TRX_SYS and TRX_TMP. Empty at this first stage: the tables
- * are defined as the application needs them.
+ * data schema TRX_DAT. First the tables of the charting data:
+ * <ul>
+ * <li>{@link #SERVERS}: the servers (brokers) the quotes come from.</li>
+ * <li>{@link #INSTRUMENTS}: the instruments of each server.</li>
+ * <li>{@link #TIME_FRAMES}: the periods of the bars, a closed list.</li>
+ * <li>{@link #QUOTES}: the closed bars of an instrument of a server in a time
+ * frame.</li>
+ * </ul>
+ * The key columns shared by the tables are defined by domains, so their texts
+ * are translated once.
  *
  * @author Miquel Sas
  */
 public class CatalogProviderTRX implements CatalogProvider {
 
 	/**
+	 * The data schema of the application.
+	 */
+	public static final String SCHEMA_DAT = "TRX_DAT";
+
+	/**
+	 * Domain of the code of a server.
+	 */
+	public static final String SERVER_ID = "SERVER_ID";
+	/**
+	 * Domain of the code of an instrument in the application.
+	 */
+	public static final String INSTRUMENT_ID = "INSTRUMENT_ID";
+	/**
+	 * Domain of the code of a time frame.
+	 */
+	public static final String TIME_FRAME_ID = "TIME_FRAME_ID";
+
+	/**
+	 * Table of the servers: one row per server, like IB, DUKASCOPY or TEST.
+	 */
+	public static final String SERVERS = "SERVERS";
+	/**
+	 * Column of {@link #SERVERS}: the description.
+	 */
+	public static final String SERVERS_DESCRIPTION = "DESCRIPTION";
+
+	/**
+	 * Table of the instruments: one row per instrument of a server.
+	 */
+	public static final String INSTRUMENTS = "INSTRUMENTS";
+	/**
+	 * Column of {@link #INSTRUMENTS}: the identifier of the instrument on the
+	 * server, like the contract identifier of IB or EUR/USD on Dukascopy.
+	 */
+	public static final String INSTRUMENTS_SERVER_KEY = "SERVER_KEY";
+	/**
+	 * Column of {@link #INSTRUMENTS}: the description.
+	 */
+	public static final String INSTRUMENTS_DESCRIPTION = "DESCRIPTION";
+	/**
+	 * Column of {@link #INSTRUMENTS}: the type, one of the instrument types.
+	 */
+	public static final String INSTRUMENTS_INSTRUMENT_TYPE = "INSTRUMENT_TYPE";
+	/**
+	 * Column of {@link #INSTRUMENTS}: the number of decimals of the prices.
+	 */
+	public static final String INSTRUMENTS_PRICE_DECIMALS = "PRICE_DECIMALS";
+	/**
+	 * Column of {@link #INSTRUMENTS}: the number of decimals of a pip, forex
+	 * only, zero for other instruments.
+	 */
+	public static final String INSTRUMENTS_PIP_DECIMALS = "PIP_DECIMALS";
+
+	/**
+	 * Instrument type: a currency pair.
+	 */
+	public static final String TYPE_FOREX = "FOREX";
+	/**
+	 * Instrument type: a contract for difference.
+	 */
+	public static final String TYPE_CFD = "CFD";
+	/**
+	 * Instrument type: a metal, like gold.
+	 */
+	public static final String TYPE_METAL = "METAL";
+	/**
+	 * Instrument type: a stock.
+	 */
+	public static final String TYPE_STOCK = "STOCK";
+	/**
+	 * Instrument type: an index.
+	 */
+	public static final String TYPE_INDEX = "INDEX";
+	/**
+	 * Instrument type: a future.
+	 */
+	public static final String TYPE_FUTURE = "FUTURE";
+
+	/**
+	 * Table of the time frames: the periods of the bars, a closed list.
+	 */
+	public static final String TIME_FRAMES = "TIME_FRAMES";
+	/**
+	 * Column of {@link #TIME_FRAMES}: the unit of the period, one of the
+	 * units.
+	 */
+	public static final String TIME_FRAMES_UNIT = "UNIT";
+	/**
+	 * Column of {@link #TIME_FRAMES}: the number of units of the period.
+	 */
+	public static final String TIME_FRAMES_SIZE = "SIZE";
+	/**
+	 * Column of {@link #TIME_FRAMES}: the description.
+	 */
+	public static final String TIME_FRAMES_DESCRIPTION = "DESCRIPTION";
+
+	/**
+	 * Unit of a time frame: minute.
+	 */
+	public static final String UNIT_MINUTE = "M";
+	/**
+	 * Unit of a time frame: hour.
+	 */
+	public static final String UNIT_HOUR = "H";
+	/**
+	 * Unit of a time frame: day.
+	 */
+	public static final String UNIT_DAY = "D";
+	/**
+	 * Unit of a time frame: week.
+	 */
+	public static final String UNIT_WEEK = "W";
+
+	/**
+	 * Table of the quotes: the closed bars of an instrument of a server in a
+	 * time frame.
+	 */
+	public static final String QUOTES = "QUOTES";
+	/**
+	 * Column of {@link #QUOTES}: the start time of the bar, in UTC.
+	 */
+	public static final String QUOTES_BAR_TIME = "BAR_TIME";
+	/**
+	 * Column of {@link #QUOTES}: the open price.
+	 */
+	public static final String QUOTES_OPEN = "OPEN";
+	/**
+	 * Column of {@link #QUOTES}: the high price.
+	 */
+	public static final String QUOTES_HIGH = "HIGH";
+	/**
+	 * Column of {@link #QUOTES}: the low price.
+	 */
+	public static final String QUOTES_LOW = "LOW";
+	/**
+	 * Column of {@link #QUOTES}: the close price.
+	 */
+	public static final String QUOTES_CLOSE = "CLOSE";
+
+	/**
+	 * Length of the code of a server.
+	 */
+	private static final int SERVER_ID_LENGTH = 20;
+	/**
+	 * Length of the code of an instrument.
+	 */
+	private static final int INSTRUMENT_ID_LENGTH = 40;
+	/**
+	 * Length of the code of a time frame.
+	 */
+	private static final int TIME_FRAME_ID_LENGTH = 3;
+	/**
+	 * Length of the descriptions.
+	 */
+	private static final int DESCRIPTION_LENGTH = 200;
+
+	/**
+	 * The domain of the code of a server.
+	 */
+	private final Domain serverId;
+	/**
+	 * The domain of the code of an instrument.
+	 */
+	private final Domain instrumentId;
+	/**
+	 * The domain of the code of a time frame.
+	 */
+	private final Domain timeFrameId;
+	/**
+	 * The design of the table of the servers.
+	 */
+	private final Table servers;
+	/**
+	 * The design of the table of the instruments.
+	 */
+	private final Table instruments;
+	/**
+	 * The design of the table of the time frames.
+	 */
+	private final Table timeFrames;
+	/**
+	 * The design of the table of the quotes.
+	 */
+	private final Table quotes;
+
+	/**
 	 * Creates the provider.
 	 */
 	public CatalogProviderTRX() {
+		serverId = createServerId();
+		instrumentId = createInstrumentId();
+		timeFrameId = createTimeFrameId();
+		servers = createServers(serverId);
+		instruments = createInstruments(serverId, instrumentId);
+		timeFrames = createTimeFrames(timeFrameId);
+		quotes = createQuotes(serverId, instrumentId, timeFrameId);
+	}
+
+	/**
+	 * @return The domain of the code of a server.
+	 */
+	private static Domain createServerId() {
+		Domain domain = new Domain(SERVER_ID, Types.STRING, SERVER_ID_LENGTH, -1);
+		domain.setHeaderDefault("Server");
+		domain.setLabelDefault("Server code");
+		domain.setDescriptionDefault("Code of the server the quotes come from, like IB, DUKASCOPY or TEST");
+		return domain;
+	}
+
+	/**
+	 * @return The domain of the code of an instrument.
+	 */
+	private static Domain createInstrumentId() {
+		Domain domain = new Domain(INSTRUMENT_ID, Types.STRING, INSTRUMENT_ID_LENGTH, -1);
+		domain.setHeaderDefault("Instrument");
+		domain.setLabelDefault("Instrument code");
+		domain.setDescriptionDefault("Code of the instrument in the application, like EURUSD");
+		return domain;
+	}
+
+	/**
+	 * @return The domain of the code of a time frame.
+	 */
+	private static Domain createTimeFrameId() {
+		Domain domain = new Domain(TIME_FRAME_ID, Types.STRING, TIME_FRAME_ID_LENGTH, -1);
+		domain.setHeaderDefault("TF");
+		domain.setLabelDefault("Time frame");
+		domain.setDescriptionDefault("Code of the period of the bars, the unit and the size, like M05 or D01");
+		return domain;
+	}
+
+	/**
+	 * @param serverId The domain of the code of a server.
+	 * @return The design of the table of the servers.
+	 */
+	private static Table createServers(Domain serverId) {
+		Table table = new Table(SERVERS);
+		table.setTitleDefault("Servers");
+		table.setDescriptionDefault("Servers or brokers the quotes come from, and the test server of the local data");
+
+		Column id = new Column(serverId);
+		table.columns().add(id);
+
+		Column description = new Column(SERVERS_DESCRIPTION, Types.STRING, DESCRIPTION_LENGTH, -1);
+		description.setHeaderDefault("Description");
+		description.setLabelDefault("Description");
+		table.columns().add(description);
+
+		Index primaryKey = new Index(table);
+		primaryKey.addColumns(SERVER_ID);
+		table.setPrimaryKey(primaryKey);
+		return table;
+	}
+
+	/**
+	 * @param serverId     The domain of the code of a server.
+	 * @param instrumentId The domain of the code of an instrument.
+	 * @return The design of the table of the instruments.
+	 */
+	private static Table createInstruments(Domain serverId, Domain instrumentId) {
+		Table table = new Table(INSTRUMENTS);
+		table.setTitleDefault("Instruments");
+		table.setDescriptionDefault("Instruments of each server, with the precision of their prices");
+
+		Column server = new Column(serverId);
+		table.columns().add(server);
+
+		Column id = new Column(instrumentId);
+		table.columns().add(id);
+
+		Column serverKey = new Column(INSTRUMENTS_SERVER_KEY, Types.STRING, 100, -1);
+		serverKey.setHeaderDefault("Server key");
+		serverKey.setLabelDefault("Key on the server");
+		serverKey.setDescriptionDefault("Identifier of the instrument on the server, like EUR/USD on Dukascopy");
+		table.columns().add(serverKey);
+
+		Column description = new Column(INSTRUMENTS_DESCRIPTION, Types.STRING, DESCRIPTION_LENGTH, -1);
+		description.setHeaderDefault("Description");
+		description.setLabelDefault("Description");
+		table.columns().add(description);
+
+		Column type = new Column(INSTRUMENTS_INSTRUMENT_TYPE, Types.STRING, 10, -1);
+		type.setHeaderDefault("Type");
+		type.setLabelDefault("Instrument type");
+		type.setPossibleValue(new Value(TYPE_FOREX), "Forex");
+		type.setPossibleValue(new Value(TYPE_CFD), "CFD");
+		type.setPossibleValue(new Value(TYPE_METAL), "Metal");
+		type.setPossibleValue(new Value(TYPE_STOCK), "Stock");
+		type.setPossibleValue(new Value(TYPE_INDEX), "Index");
+		type.setPossibleValue(new Value(TYPE_FUTURE), "Future");
+		table.columns().add(type);
+
+		Column priceDecimals = new Column(INSTRUMENTS_PRICE_DECIMALS, Types.INTEGER, -1, -1);
+		priceDecimals.setHeaderDefault("Dec");
+		priceDecimals.setLabelDefault("Price decimals");
+		priceDecimals.setDescriptionDefault("Number of decimals of the prices, the precision of the tick");
+		table.columns().add(priceDecimals);
+
+		Column pipDecimals = new Column(INSTRUMENTS_PIP_DECIMALS, Types.INTEGER, -1, -1);
+		pipDecimals.setHeaderDefault("Pip dec");
+		pipDecimals.setLabelDefault("Pip decimals");
+		pipDecimals.setDescriptionDefault("Number of decimals of a pip, forex only, zero for other instruments");
+		table.columns().add(pipDecimals);
+
+		Index primaryKey = new Index(table);
+		primaryKey.addColumns(SERVER_ID, INSTRUMENT_ID);
+		table.setPrimaryKey(primaryKey);
+		return table;
+	}
+
+	/**
+	 * @param timeFrameId The domain of the code of a time frame.
+	 * @return The design of the table of the time frames.
+	 */
+	private static Table createTimeFrames(Domain timeFrameId) {
+		Table table = new Table(TIME_FRAMES);
+		table.setTitleDefault("Time frames");
+		table.setDescriptionDefault("Periods of the bars, a closed list that the programs depend on");
+
+		Column id = new Column(timeFrameId);
+		table.columns().add(id);
+
+		Column unit = new Column(TIME_FRAMES_UNIT, Types.STRING, 1, -1);
+		unit.setHeaderDefault("Unit");
+		unit.setLabelDefault("Unit");
+		unit.setDescriptionDefault("Unit of the period, a closed list that the programs depend on");
+		unit.setPossibleValue(new Value(UNIT_MINUTE), "Minute");
+		unit.setPossibleValue(new Value(UNIT_HOUR), "Hour");
+		unit.setPossibleValue(new Value(UNIT_DAY), "Day");
+		unit.setPossibleValue(new Value(UNIT_WEEK), "Week");
+		table.columns().add(unit);
+
+		Column size = new Column(TIME_FRAMES_SIZE, Types.INTEGER, -1, -1);
+		size.setHeaderDefault("Size");
+		size.setLabelDefault("Size");
+		size.setDescriptionDefault("Number of units of the period");
+		table.columns().add(size);
+
+		Column description = new Column(TIME_FRAMES_DESCRIPTION, Types.STRING, DESCRIPTION_LENGTH, -1);
+		description.setHeaderDefault("Description");
+		description.setLabelDefault("Description");
+		table.columns().add(description);
+
+		Index primaryKey = new Index(table);
+		primaryKey.addColumns(TIME_FRAME_ID);
+		table.setPrimaryKey(primaryKey);
+		return table;
+	}
+
+	/**
+	 * @param serverId     The domain of the code of a server.
+	 * @param instrumentId The domain of the code of an instrument.
+	 * @param timeFrameId  The domain of the code of a time frame.
+	 * @return The design of the table of the quotes, keyed by server,
+	 *         instrument, time frame and the start time of the bar.
+	 */
+	private static Table createQuotes(Domain serverId, Domain instrumentId, Domain timeFrameId) {
+		Table table = new Table(QUOTES);
+		table.setTitleDefault("Quotes");
+		table.setDescriptionDefault("Closed bars of an instrument of a server in a time frame, mid prices");
+
+		Column server = new Column(serverId);
+		table.columns().add(server);
+
+		Column instrument = new Column(instrumentId);
+		table.columns().add(instrument);
+
+		Column timeFrame = new Column(timeFrameId);
+		table.columns().add(timeFrame);
+
+		Column barTime = new Column(QUOTES_BAR_TIME, Types.DATETIME, -1, -1);
+		barTime.setHeaderDefault("Time");
+		barTime.setLabelDefault("Bar time");
+		barTime.setDescriptionDefault("Start time of the bar, in UTC");
+		barTime.setNullable(false);
+		table.columns().add(barTime);
+
+		Column open = new Column(QUOTES_OPEN, Types.DOUBLE, -1, -1);
+		open.setHeaderDefault("Open");
+		open.setLabelDefault("Open price");
+		table.columns().add(open);
+
+		Column high = new Column(QUOTES_HIGH, Types.DOUBLE, -1, -1);
+		high.setHeaderDefault("High");
+		high.setLabelDefault("High price");
+		table.columns().add(high);
+
+		Column low = new Column(QUOTES_LOW, Types.DOUBLE, -1, -1);
+		low.setHeaderDefault("Low");
+		low.setLabelDefault("Low price");
+		table.columns().add(low);
+
+		Column close = new Column(QUOTES_CLOSE, Types.DOUBLE, -1, -1);
+		close.setHeaderDefault("Close");
+		close.setLabelDefault("Close price");
+		table.columns().add(close);
+
+		Index primaryKey = new Index(table);
+		primaryKey.addColumns(SERVER_ID, INSTRUMENT_ID, TIME_FRAME_ID, QUOTES_BAR_TIME);
+		table.setPrimaryKey(primaryKey);
+		return table;
 	}
 
 	/**
@@ -46,37 +456,66 @@ public class CatalogProviderTRX implements CatalogProvider {
 
 	/**
 	 * @param name The domain name.
-	 * @return Null: no domains are defined yet.
+	 * @return The domain, or null if it is not one of the provider.
 	 */
 	@Override
 	public Domain getDomain(String name) {
+		if (SERVER_ID.equalsIgnoreCase(name)) {
+			return serverId;
+		}
+		if (INSTRUMENT_ID.equalsIgnoreCase(name)) {
+			return instrumentId;
+		}
+		if (TIME_FRAME_ID.equalsIgnoreCase(name)) {
+			return timeFrameId;
+		}
 		return null;
 	}
 
 	/**
 	 * @param schema The schema.
 	 * @param name   The table name.
-	 * @return Null: no tables are defined yet.
+	 * @return The design of the table, or null if it is not a table of the
+	 *         provider or the schema is not the data schema.
 	 */
 	@Override
 	public Table getTable(String schema, String name) {
+		if (!SCHEMA_DAT.equalsIgnoreCase(schema)) {
+			return null;
+		}
+		if (SERVERS.equalsIgnoreCase(name)) {
+			return servers;
+		}
+		if (INSTRUMENTS.equalsIgnoreCase(name)) {
+			return instruments;
+		}
+		if (TIME_FRAMES.equalsIgnoreCase(name)) {
+			return timeFrames;
+		}
+		if (QUOTES.equalsIgnoreCase(name)) {
+			return quotes;
+		}
 		return null;
 	}
 
 	/**
-	 * @return An empty list: no domains are defined yet.
+	 * @return The names of the domains.
 	 */
 	@Override
 	public List<String> getAllDomainNames() {
-		return List.of();
+		return List.of(SERVER_ID, INSTRUMENT_ID, TIME_FRAME_ID);
 	}
 
 	/**
 	 * @param schema The schema.
-	 * @return An empty list: no tables are defined yet.
+	 * @return The names of the tables if the schema is the data schema,
+	 *         otherwise an empty list.
 	 */
 	@Override
 	public List<String> getAllTableNames(String schema) {
-		return List.of();
+		if (!SCHEMA_DAT.equalsIgnoreCase(schema)) {
+			return List.of();
+		}
+		return List.of(SERVERS, INSTRUMENTS, TIME_FRAMES, QUOTES);
 	}
 }
