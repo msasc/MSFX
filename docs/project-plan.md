@@ -900,6 +900,30 @@ Comments (Claude, 2026-12-09), open:
   to set; the text within `NVARCHAR2`'s 2000 characters keeps Oracle off
   `CLOB`.
 
+**Logging (author, 2026-12-12), proposal, paused.** The logging service is a
+system service, its entries in a table: removing old entries by date replaces
+the roll-over of files. Claude's proposal of the table, not agreed: `LOGS` in
+the system schema, with LOG_ID (STRING 36, a time-ordered UUID generated in
+Java, unique across processes, inserted in order), LOG_TIME (DATETIME),
+LOG_LEVEL (STRING 7: ERROR, WARNING, INFO, DEBUG, TRACE, as possible values),
+SESSION_ID (STRING 100), HOST_NAME, USER_NAME, THREAD_NAME (STRING 100 each),
+SOURCE (STRING 200, normally the class), MESSAGE (STRING 2000, cut by the
+service) and EXCEPTION (STRING without limit, the stack trace); primary key
+LOG_ID, secondary index LOG_TIME. Reserved words avoided (LEVEL, USER,
+SESSION, LOG). Open: the identifier (time-ordered UUID, or an instance plus a
+counter), the columns and lengths, the levels. Points for the service:
+retention by a periodic delete (perhaps by level), entries queued and written
+in batches by a background writer (a log write never fails the caller),
+standard error without a database, the logger never logging its own
+failures, and how the three `// TODO Use Logger` places reach their session.
+The author paused it on SESSION_ID: on a desktop it would be MASTER for every
+instance, which raised the service that comes first: several users running
+the same application against the same database. The author: development
+runs with the user ADMIN, used as a suffix of SESSION_ID in the log; access
+control comes later.
+
+**Users (author, 2026-12-12), proposal in discussion.** See the change log.
+
 ## 6. Change log
 
 - 2026-12-06: document started with what was stated in earlier sessions.
@@ -980,3 +1004,6 @@ Comments (Claude, 2026-12-09), open:
 - 2026-12-11: localized strings in `Session`, with `LazyMap`.
 - 2026-12-12: sessions self-contained, nothing shared; a static registry of
   sessions by identifier, the desktop one as `MASTER`.
+- 2026-12-12: logging as a system service in a table; table proposed,
+  paused for the users service, which comes first (development with ADMIN,
+  access control later).
