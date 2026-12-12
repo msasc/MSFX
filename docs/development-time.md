@@ -31,8 +31,9 @@ away from the computer, which earlier developments needed too.
 | 2026-12-10 and 2026-12-11, from 18:12 | 1 h | project summary; reverse metadata: DBMetadata, the database metadata as records; missing tables created at startup; the STRINGS system table; the desktop session in Session; localized strings and LazyMap |
 | 2026-12-12, from 04:58 | 4 h | sessions for a server, nothing shared; registry of sessions, the desktop one as master; users: USERS table, Session.setUser, ADMIN; logging: LOGS table, msfx.lib.log, the session log written in the background; ADRs 0001-0015 and the Architecture section of CLAUDE.md; headers, labels and titles of the system tables; STRINGS key and text lengths, string limits of the engines; keys of the metadata texts; default and locale texts in md; the catalog resolving the metadata texts through the session (Localizer, one read per table) |
 | 2026-12-12, from 09:05 | 1.5 h | desktop actions and exception reporting (ADR 0019); skeleton of the desktop and the tree menu; analysis of the interfaces of IB and Dukascopy; charting data tables: servers, instruments, time frames, quotes (ADR 0020) |
+| 2026-12-12, from 14:44 | 3.75 h | sources of historical quotes; test data downloaded from Dukascopy; upload of the test server (TD): reference rows and 7.5 million quotes in 12 s, each instrument from its last gap; chart view (ADR 0021): canvas layers over a slot axis, the bars read per redraw from a `BarSource` over QUOTES, pan, zoom until the series fills the band, spaces around the data |
 
-**Total: 62.5 h.**
+**Total: 66.25 h.**
 
 ## Size of the code
 
@@ -40,8 +41,8 @@ At the last update, 2026-12-12:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 120 | 31,100 |
-| Tests, `java/src/test/claude` | 18 | 8,600 |
+| Library and application, `java/src/msfx` | 135 | 34,000 |
+| Tests, `java/src/test/claude` | 19 | 8,800 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is
 generated and not counted, neither in the tests nor in its copy in the

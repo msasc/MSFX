@@ -1,0 +1,283 @@
+/*
+ * Copyright (c) 2026 Miquel Sas
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package msfx.lib.ui.chart;
+
+/**
+ * The horizontal scale of a chart: converts between slots and x coordinates,
+ * in pixels from the left edge of the pane. The bars are drawn only in the
+ * plot band, the width of the pane less a space at the left and at the right,
+ * the same percentage of the width, always kept empty. The scale is defined by
+ * the slot at the left edge of the band, fractional so that a pan moves
+ * smoothly, and the width of a slot in pixels, which a zoom changes.
+ * <p>
+ * Once the slots of the series are known, the chart opens with the last bar at
+ * the right edge of the band, zooms out until the whole series fills the band,
+ * and the pan stops when the first bar reaches the left edge of the band or
+ * the last bar the right one.
+ *
+ * @author Miquel Sas
+ */
+public class TimeScale {
+
+	/**
+	 * The initial width of a slot, in pixels.
+	 */
+	public static final double DEFAULT_SLOT_WIDTH = 6;
+	/**
+	 * The smallest width of a slot, in pixels, ten slots per pixel, while the
+	 * slots of the series are not known.
+	 */
+	public static final double MIN_SLOT_WIDTH = 0.1;
+	/**
+	 * The largest width of a slot, in pixels.
+	 */
+	public static final double MAX_SLOT_WIDTH = 60;
+	/**
+	 * The space kept at the left and at the right of the plot band, as a
+	 * fraction of the width.
+	 */
+	public static final double MARGIN = 0.02;
+
+	/**
+	 * The slot at the left edge of the plot band, fractional.
+	 */
+	private double firstSlot = 0;
+	/**
+	 * The width of a slot, in pixels.
+	 */
+	private double slotWidth = DEFAULT_SLOT_WIDTH;
+	/**
+	 * The width of the pane, in pixels.
+	 */
+	private double width = 0;
+	/**
+	 * Whether the slots of the series are known.
+	 */
+	private boolean seriesKnown = false;
+	/**
+	 * The slot of the first bar of the series.
+	 */
+	private long seriesFirstSlot;
+	/**
+	 * The slot of the last bar of the series.
+	 */
+	private long seriesLastSlot;
+
+	/**
+	 * Creates the scale, with the default slot width and no width.
+	 */
+	public TimeScale() {
+	}
+
+	/**
+	 * @return The width of the pane, in pixels.
+	 */
+	public double getWidth() {
+		return width;
+	}
+
+	/**
+	 * Sets the width of the pane. Once the series is known, the slot width
+	 * grows if the series no longer fills the plot band, and the scale is kept
+	 * within the limits of the pan.
+	 *
+	 * @param width The width of the pane, in pixels.
+	 */
+	public void setWidth(double width) {
+		this.width = width;
+		if (!seriesKnown) {
+			return;
+		}
+		double minimum = getMinSlotWidth();
+		slotWidth = Math.max(slotWidth, minimum);
+		limit();
+	}
+
+	/**
+	 * @return The x coordinate of the left edge of the plot band, in pixels.
+	 */
+	public double getPlotLeft() {
+		double left = width * MARGIN;
+		return left;
+	}
+
+	/**
+	 * @return The x coordinate of the right edge of the plot band, in pixels.
+	 */
+	public double getPlotRight() {
+		double right = width - width * MARGIN;
+		return right;
+	}
+
+	/**
+	 * @return The width of the plot band, in pixels.
+	 */
+	private double getPlotWidth() {
+		double left = getPlotLeft();
+		double right = getPlotRight();
+		return right - left;
+	}
+
+	/**
+	 * @return The width of a slot, in pixels.
+	 */
+	public double getSlotWidth() {
+		return slotWidth;
+	}
+
+	/**
+	 * Sets the slots of the series, which limit the zoom out and the pan.
+	 *
+	 * @param firstSlot The slot of the first bar.
+	 * @param lastSlot  The slot of the last bar.
+	 */
+	public void setSeries(long firstSlot, long lastSlot) {
+		seriesKnown = true;
+		seriesFirstSlot = firstSlot;
+		seriesLastSlot = lastSlot;
+	}
+
+	/**
+	 * Returns the smallest width of a slot: the one that fits the whole series
+	 * in the plot band, never more than the largest one, or
+	 * {@link #MIN_SLOT_WIDTH} while the series or the width are not known.
+	 *
+	 * @return The smallest width of a slot, in pixels.
+	 */
+	public double getMinSlotWidth() {
+		if (!seriesKnown || width <= 0) {
+			return MIN_SLOT_WIDTH;
+		}
+		double plotWidth = getPlotWidth();
+		long slots = seriesLastSlot - seriesFirstSlot + 1;
+		double fit = plotWidth / slots;
+		double minimum = Math.min(fit, MAX_SLOT_WIDTH);
+		return minimum;
+	}
+
+	/**
+	 * Returns the x coordinate of a position on the time axis.
+	 *
+	 * @param slot The position, in slots: the start of slot <i>i</i> is
+	 *             <i>i</i>, its center <i>i</i> + 0.5.
+	 * @return The x coordinate, in pixels from the left edge of the pane.
+	 */
+	public double toX(double slot) {
+		double left = getPlotLeft();
+		double x = left + (slot - firstSlot) * slotWidth;
+		return x;
+	}
+
+	/**
+	 * Returns the position on the time axis of an x coordinate.
+	 *
+	 * @param x The x coordinate, in pixels from the left edge of the pane.
+	 * @return The position, in slots, fractional.
+	 */
+	public double toSlot(double x) {
+		double left = getPlotLeft();
+		double slot = firstSlot + (x - left) / slotWidth;
+		return slot;
+	}
+
+	/**
+	 * @return The first slot visible in the plot band, at least partly.
+	 */
+	public long getFirstVisibleSlot() {
+		double slot = Math.floor(firstSlot);
+		return (long) slot;
+	}
+
+	/**
+	 * @return The last slot visible in the plot band, at least partly.
+	 */
+	public long getLastVisibleSlot() {
+		double plotWidth = getPlotWidth();
+		double slot = Math.floor(firstSlot + plotWidth / slotWidth);
+		return (long) slot;
+	}
+
+	/**
+	 * Places the last bar of the series at the right edge of the plot band,
+	 * with the slot width grown if the series does not fill the band. Does
+	 * nothing while the series is not known.
+	 */
+	public void showLast() {
+		if (!seriesKnown) {
+			return;
+		}
+		double minimum = getMinSlotWidth();
+		slotWidth = Math.max(slotWidth, minimum);
+		firstSlot = getHighestFirstSlot();
+	}
+
+	/**
+	 * Moves the scale with the mouse, within the limits of the pan: a drag to
+	 * the right shows earlier slots.
+	 *
+	 * @param dx The horizontal movement, in pixels.
+	 */
+	public void pan(double dx) {
+		firstSlot -= dx / slotWidth;
+		limit();
+	}
+
+	/**
+	 * Zooms around an x coordinate, which keeps its slot, within the limits of
+	 * the slot width and the pan.
+	 *
+	 * @param factor The factor of the slot width, greater than one to zoom in.
+	 * @param x      The x coordinate that stays fixed, in pixels from the left
+	 *               edge of the pane.
+	 */
+	public void zoom(double factor, double x) {
+		double anchor = toSlot(x);
+		double minimum = getMinSlotWidth();
+		double newWidth = slotWidth * factor;
+		newWidth = Math.max(newWidth, minimum);
+		newWidth = Math.min(newWidth, MAX_SLOT_WIDTH);
+		slotWidth = newWidth;
+		double left = getPlotLeft();
+		firstSlot = anchor - (x - left) / slotWidth;
+		limit();
+	}
+
+	/**
+	 * @return The slot at the left edge of the band that places the end of the
+	 *         last bar at the right edge of the band, the highest the pan
+	 *         allows.
+	 */
+	private double getHighestFirstSlot() {
+		double plotWidth = getPlotWidth();
+		double slot = seriesLastSlot + 1 - plotWidth / slotWidth;
+		return slot;
+	}
+
+	/**
+	 * Keeps the slot at the left edge of the band within the limits of the pan,
+	 * once the series is known: the first bar not to the right of the left
+	 * edge, the last bar not to the left of the right edge. When the series is
+	 * narrower than the band, the last bar goes to the right edge.
+	 */
+	private void limit() {
+		if (!seriesKnown) {
+			return;
+		}
+		double highest = getHighestFirstSlot();
+		firstSlot = Math.max(firstSlot, seriesFirstSlot);
+		firstSlot = Math.min(firstSlot, highest);
+	}
+}

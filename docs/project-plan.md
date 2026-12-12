@@ -1154,3 +1154,30 @@ table is created.
   table. Tables defined in `CatalogProviderTRX` (ADR 0020), not created yet;
   pending: permission to create them, and how the rows of TIME_FRAMES are
   inserted.
+- 2026-12-12: tables created by the author's start of TRX. Test data from
+  Dukascopy, BID only (no need of the mid point for the first charts), in
+  E:\TRX_TEST: EURUSD, EURJPY, SP500, NASDAQ100 and DAX in D01, H01, M30 and
+  M05; the daily bars downloaded, not built from the hourly ones. The US
+  indexes have gaps in the source (2011-09 to 2012-01, 2013-02 to 2013-05).
+- 2026-12-12: upload of the test server, temporary, in `app.trx.action.tmp`,
+  launched from the menu, System utilities: server TD (Test Dukascopy, short
+  codes for the servers), the 8 time frames, the instruments and the quotes;
+  one task per instrument, progress only on the standard output. Each
+  instrument starts after its last gap (pauses over 5 days, except the closures
+  of the end of the year), so no gap is filled. Daily bars without range (high
+  equal to low) are not loaded: week-ends stay blank in the charts, while
+  Sunday bars with trading, as in forex, are kept. Indexes with 1 pip decimal.
+- 2026-12-12: upload run: 7.5 million quotes in 12 s. Chart view designed and
+  its skeleton built in `lib.ui.chart` (ADR 0021): panes of canvas layers
+  (series, indicators, objects), the mouse lines as scene nodes, every slot of
+  the time frame shown, the visible range read from a `BarSource` on each
+  redraw with no cache, bars preferably, a dark background. Colors and saved
+  configurations to discuss once there is something interesting built; the
+  image passed to Python decided after exploring charts, indicators and
+  objects (colors increase its size).
+- 2026-12-12: chart tried by the author: zoom out until the whole series fills
+  the band, spaces always kept empty around the data (5 % top and bottom, 2 %
+  left and right), pan limited to the series; EURUSD M05 fully zoomed out
+  (1.77 million bars) redraws in under a second, accepted. Next: indicators,
+  with their own `IndicatorData`; the first one a curve fitting indicator,
+  after discussing curve fitting strategies and the fastest options.

@@ -26,3 +26,4 @@ its file with the status "Superseded by NNNN".
 | [0018](0018-catalog-resolves-metadata-texts.md) | The catalog resolves the metadata texts lazily, one table per read | 2026-12-12 |
 | [0019](0019-desktop-actions-and-exception-reporting.md) | Desktop actions: an abstract `Action` that reports exceptions in one place | 2026-12-12 |
 | [0020](0020-charting-data-tables.md) | Charting data tables: servers, instruments, time frames and quotes | 2026-12-12 |
+| [0021](0021-chart-view-canvas-layers.md) | Chart view: canvas layers over a slot axis, bars read per redraw | 2026-12-12 |

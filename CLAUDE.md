@@ -38,6 +38,10 @@ desktop and task concurrency packages) must be as well defined as possible.
   `Desktop` (the frame and the reporting of exceptions), `Action` (the
   abstract action), `MenuOption` and `MenuView` (the tree menu), `ActionExit`.
   The actions of TRX are in `app.trx.action`.
+  `ui.chart`: the chart view. `ChartView`, `ChartPane` (canvas layers and the
+  mouse lines), `ChartLayer`, `BarLayer`; without JavaFX, `BarSource` (the
+  narrow interface of the data), `Bars`, `Slots`, `TimeScale`, `PriceScale`.
+  TRX implements the source over QUOTES in `app.trx.chart`.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
   the library. The library never imports from `msfx.app`. Its catalog
   providers are in `app.trx.md`: `CatalogProviderTRX` defines the charting
@@ -110,6 +114,12 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   instrument's session; aligned with the interfaces of IB and Dukascopy
   ([0020](docs/adr/0020-charting-data-tables.md),
   [providers](docs/providers.md)).
+- **Chart view.** Panes of canvas layers (series, indicators, objects)
+  redrawn whole, the mouse lines as scene nodes on top; every slot of the time
+  frame shown, slot and time related by arithmetic; the data through a
+  narrow `BarSource`, read per redraw with no cache (local database); one
+  redraw per frame; no JavaFX in the data and the scales
+  ([0021](docs/adr/0021-chart-view-canvas-layers.md)).
 - **Utilities.** `LazyMap`, a lazy cache with a lock per key
   ([0007](docs/adr/0007-lazy-map.md)); `md.Key` keeps values as given
   ([0008](docs/adr/0008-key-values-as-given.md)); files found in the class path

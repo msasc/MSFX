@@ -33,7 +33,9 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import msfx.app.trx.action.ActionSampleChart;
 import msfx.app.trx.action.ActionSampleMessage;
+import msfx.app.trx.action.tmp.ActionUploadTestServer;
 import msfx.app.trx.md.CatalogProviderCMA;
 import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.app.Session;
@@ -180,7 +182,7 @@ public class TRXApp extends Application {
 
 	/**
 	 * Creates the tree menu of the application. First stage, a skeleton with a
-	 * folder of samples and the exit.
+	 * folder of samples, the system utilities and the exit.
 	 *
 	 * @return The view of the menu.
 	 */
@@ -191,7 +193,17 @@ public class TRXApp extends Application {
 		Action messageAction = new ActionSampleMessage(desktop);
 		MenuOption message = new MenuOption("trx.menu.samples.message", "Sample message", messageAction);
 		samples.add(message);
+		Action chartAction = new ActionSampleChart(desktop);
+		MenuOption chart = new MenuOption("trx.menu.samples.chart", "Sample chart", chartAction);
+		samples.add(chart);
 		root.add(samples);
+
+		MenuOption system = new MenuOption("trx.menu.system", "System utilities");
+		Action uploadTestAction = new ActionUploadTestServer(desktop);
+		MenuOption uploadTest = new MenuOption("trx.menu.system.upload_test", "Upload the test server",
+				uploadTestAction);
+		system.add(uploadTest);
+		root.add(system);
 
 		Action exitAction = new ActionExit(desktop);
 		MenuOption exit = new MenuOption("trx.menu.exit", "Exit", exitAction);

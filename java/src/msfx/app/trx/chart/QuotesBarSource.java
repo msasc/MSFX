@@ -1,0 +1,266 @@
+/*
+ * Copyright (c) 2026 Miquel Sas
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package msfx.app.trx.chart;
+
+import java.sql.SQLException;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import msfx.app.trx.md.CatalogProviderTRX;
+import msfx.lib.db.DBEngine;
+import msfx.lib.db.query.Logical;
+import msfx.lib.db.query.QSelect;
+import msfx.lib.db.query.QWhere;
+import msfx.lib.md.Column;
+import msfx.lib.md.ColumnList;
+import msfx.lib.md.Domain;
+import msfx.lib.md.Record;
+import msfx.lib.md.Table;
+import msfx.lib.md.Types;
+import msfx.lib.md.Value;
+import msfx.lib.ui.chart.BarSource;
+import msfx.lib.ui.chart.Bars;
+import msfx.lib.util.Dates;
+
+/**
+ * The source of the bars of a chart over the table of the quotes: the quotes
+ * of an instrument of a server in a time frame. Each read is a select of the
+ * range asked, with no cache.
+ *
+ * @author Miquel Sas
+ */
+public class QuotesBarSource implements BarSource {
+
+	/**
+	 * The alias of the table of the quotes in the selects.
+	 */
+	private static final String ALIAS = "Q";
+	/**
+	 * The alias of the column of the time of the first or the last bar.
+	 */
+	private static final String TIME = "BOUND_TIME";
+
+	/**
+	 * The engine of the application database.
+	 */
+	private final DBEngine db;
+	/**
+	 * The table of the quotes.
+	 */
+	private final Table quotes;
+	/**
+	 * The code of the server.
+	 */
+	private final Value serverId;
+	/**
+	 * The code of the instrument.
+	 */
+	private final Value instrumentId;
+	/**
+	 * The code of the time frame.
+	 */
+	private final Value timeFrameId;
+	/**
+	 * The period of the time frame.
+	 */
+	private final Duration period;
+
+	/**
+	 * Creates the source, reading the unit and the size of the time frame.
+	 *
+	 * @param db           The engine of the application database.
+	 * @param serverId     The code of the server.
+	 * @param instrumentId The code of the instrument.
+	 * @param timeFrameId  The code of the time frame.
+	 * @throws SQLException If the time frame can not be read or does not exist.
+	 */
+	public QuotesBarSource(DBEngine db, String serverId, String instrumentId, String timeFrameId) throws SQLException {
+		this.db = db;
+		this.quotes = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.QUOTES);
+		this.serverId = new Value(serverId);
+		this.instrumentId = new Value(instrumentId);
+		this.timeFrameId = new Value(timeFrameId);
+		this.period = readPeriod(timeFrameId);
+	}
+
+	/**
+	 * Reads the period of a time frame from its unit and size.
+	 *
+	 * @param id The code of the time frame.
+	 * @return The period.
+	 * @throws SQLException If the time frame can not be read or does not exist.
+	 */
+	private Duration readPeriod(String id) throws SQLException {
+		Table timeFrames = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.TIME_FRAMES);
+		ColumnList columns = timeFrames.columns();
+		Column unitColumn = columns.get(CatalogProviderTRX.TIME_FRAMES_UNIT);
+		Column sizeColumn = columns.get(CatalogProviderTRX.TIME_FRAMES_SIZE);
+		QSelect select = new QSelect(db);
+		select.from(timeFrames, "T");
+		select.addColumn("T.UNIT", CatalogProviderTRX.TIME_FRAMES_UNIT, unitColumn);
+		select.addColumn("T.SIZE", CatalogProviderTRX.TIME_FRAMES_SIZE, sizeColumn);
+		QWhere where = select.getWhere();
+		where.cond("T.TIME_FRAME_ID = ?", timeFrameId);
+		List<Record> records = select.readList();
+		if (records.isEmpty()) {
+			StringBuilder msg = new StringBuilder();
+			msg.append("Time frame ");
+			msg.append(id);
+			msg.append(" not found");
+			throw new SQLException(msg.toString());
+		}
+		Record record = records.get(0);
+		Value unitValue = record.getValue(0);
+		Value sizeValue = record.getValue(1);
+		String unit = unitValue.getString();
+		int size = sizeValue.getInteger();
+		Duration duration = switch (unit) {
+			case CatalogProviderTRX.UNIT_MINUTE:
+				yield Duration.ofMinutes(size);
+			case CatalogProviderTRX.UNIT_HOUR:
+				yield Duration.ofHours(size);
+			case CatalogProviderTRX.UNIT_DAY:
+				yield Duration.ofDays(size);
+			case CatalogProviderTRX.UNIT_WEEK:
+				yield Duration.ofDays(7L * size);
+			default: {
+				StringBuilder msg = new StringBuilder();
+				msg.append("Time frame ");
+				msg.append(id);
+				msg.append(": unknown unit ");
+				msg.append(unit);
+				throw new SQLException(msg.toString());
+			}
+		};
+		return duration;
+	}
+
+	/**
+	 * @return The period of the time frame.
+	 */
+	@Override
+	public Duration getPeriod() {
+		return period;
+	}
+
+	/**
+	 * @return The start time of the first quote, in milliseconds since the
+	 *         epoch, or -1 if there are no quotes.
+	 * @throws SQLException If the quotes can not be read.
+	 */
+	@Override
+	public long getFirstTime() throws SQLException {
+		long millis = readTime("MIN");
+		return millis;
+	}
+
+	/**
+	 * @return The start time of the last quote, in milliseconds since the epoch,
+	 *         or -1 if there are no quotes.
+	 * @throws SQLException If the quotes can not be read.
+	 */
+	@Override
+	public long getLastTime() throws SQLException {
+		long millis = readTime("MAX");
+		return millis;
+	}
+
+	/**
+	 * Reads the time of the first or the last quote of the series.
+	 *
+	 * @param function The aggregate function of the bar time, MIN or MAX.
+	 * @return The time, in milliseconds since the epoch, or -1 if there are no
+	 *         quotes.
+	 * @throws SQLException If the quotes can not be read.
+	 */
+	private long readTime(String function) throws SQLException {
+		Domain domain = new Domain(TIME, Types.DATETIME, -1, -1);
+		StringBuilder expr = new StringBuilder();
+		expr.append(function);
+		expr.append("(Q.BAR_TIME)");
+		QSelect select = new QSelect(db);
+		select.from(quotes, ALIAS);
+		select.addColumn(expr.toString(), TIME, domain);
+		addSeries(select.getWhere());
+		List<Record> records = select.readList();
+		Record record = records.get(0);
+		Value value = record.getValue(0);
+		if (value.isNull()) {
+			return -1;
+		}
+		LocalDateTime time = value.getDateTime();
+		long millis = Dates.toEpochMilli(time);
+		return millis;
+	}
+
+	/**
+	 * Reads the quotes of the range of the bars and sets them.
+	 *
+	 * @param bars The bars, empty, that give the range.
+	 * @throws SQLException If the quotes can not be read.
+	 */
+	@Override
+	public void readBars(Bars bars) throws SQLException {
+		ColumnList columns = quotes.columns();
+		Column timeColumn = columns.get(CatalogProviderTRX.QUOTES_BAR_TIME);
+		Column openColumn = columns.get(CatalogProviderTRX.QUOTES_OPEN);
+		Column highColumn = columns.get(CatalogProviderTRX.QUOTES_HIGH);
+		Column lowColumn = columns.get(CatalogProviderTRX.QUOTES_LOW);
+		Column closeColumn = columns.get(CatalogProviderTRX.QUOTES_CLOSE);
+		QSelect select = new QSelect(db);
+		select.from(quotes, ALIAS);
+		select.addColumn("Q.BAR_TIME", CatalogProviderTRX.QUOTES_BAR_TIME, timeColumn);
+		select.addColumn("Q.OPEN", CatalogProviderTRX.QUOTES_OPEN, openColumn);
+		select.addColumn("Q.HIGH", CatalogProviderTRX.QUOTES_HIGH, highColumn);
+		select.addColumn("Q.LOW", CatalogProviderTRX.QUOTES_LOW, lowColumn);
+		select.addColumn("Q.CLOSE", CatalogProviderTRX.QUOTES_CLOSE, closeColumn);
+		QWhere where = select.getWhere();
+		addSeries(where);
+		long fromMillis = bars.getFromTime();
+		long toMillis = bars.getToTime();
+		LocalDateTime fromTime = Dates.fromEpochMilli(fromMillis);
+		LocalDateTime toTime = Dates.fromEpochMilli(toMillis);
+		Value from = new Value(fromTime);
+		Value to = new Value(toTime);
+		where.cond(Logical.AND, "Q.BAR_TIME >= ?", from);
+		where.cond(Logical.AND, "Q.BAR_TIME < ?", to);
+		QSelect.Callback setBar = rs -> {
+			Value[] values = select.getValues(rs);
+			LocalDateTime time = values[0].getDateTime();
+			long millis = Dates.toEpochMilli(time);
+			double open = values[1].getDouble();
+			double high = values[2].getDouble();
+			double low = values[3].getDouble();
+			double close = values[4].getDouble();
+			bars.set(millis, open, high, low, close);
+			return true;
+		};
+		select.readCallback(setBar);
+	}
+
+	/**
+	 * Adds the conditions of the series, the server, the instrument and the
+	 * time frame, as the first conditions of a WHERE clause.
+	 *
+	 * @param where The WHERE clause.
+	 */
+	private void addSeries(QWhere where) {
+		where.cond("Q.SERVER_ID = ?", serverId);
+		where.cond(Logical.AND, "Q.INSTRUMENT_ID = ?", instrumentId);
+		where.cond(Logical.AND, "Q.TIME_FRAME_ID = ?", timeFrameId);
+	}
+}
