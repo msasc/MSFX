@@ -922,7 +922,25 @@ the same application against the same database. The author: development
 runs with the user ADMIN, used as a suffix of SESSION_ID in the log; access
 control comes later.
 
-**Users (author, 2026-12-12), proposal in discussion.** See the change log.
+**Users (author, 2026-12-12), agreed.** Several users run the same
+application against the same database, so the session knows its user:
+identification now, access control later. Table `USERS` in the system
+schema: USER_ID (STRING 30, upper case, primary key), USER_NAME (STRING 100)
+and LANGUAGE (STRING 3, the session's working locale). Email, phone and the
+rest come with security. The service: `Session.setUser(userId)` after
+`setSystemTables`, reading the row; ADMIN created if missing; another
+unknown user rejected; the row kept as a `Record` (`getUser()`,
+`getUserId()`). Development runs with ADMIN until there is a login (a
+dialog, or the operating-system user mapped to an application user). The
+session's registry identifier stays MASTER; in `LOGS`, USER_ID is a column
+of its own (author's choice), replacing the operating-system USER_NAME.
+
+Startup check (author, 2026-12-12): at startup only missing tables are
+created; an "Update database" process will come later to ensure the
+integrity of the tables (missing columns and the like), and the startup
+check may then be limited to the system tables. Until then a column added to
+an existing table needs a manual ALTER, so column lists are settled before a
+table is created.
 
 ## 6. Change log
 
@@ -1007,3 +1025,6 @@ control comes later.
 - 2026-12-12: logging as a system service in a table; table proposed,
   paused for the users service, which comes first (development with ADMIN,
   access control later).
+- 2026-12-12: USERS table agreed (USER_ID, USER_NAME, LANGUAGE); USER_ID its
+  own column in LOGS; startup only creates missing tables, an "Update
+  database" process later.
