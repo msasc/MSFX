@@ -922,6 +922,18 @@ the same application against the same database. The author: development
 runs with the user ADMIN, used as a suffix of SESSION_ID in the log; access
 control comes later.
 
+Reaching the session (author, 2026-12-13): functionality developed at the
+desktop level uses the current session; functionality that might be shared
+between the desktop and a backend receives the session passed in, analyzed
+case by case. Applied to the three `// TODO Use Logger` places
+(`ConnectionPool`, `Task`, `TaskPool`): all three might be shared, so they
+receive it. Claude's comment: `db` and `task` must not import `lib.app`
+(which depends on `db`), and they only need to log, so they would receive a
+narrow logging interface (in a low package, like `msfx.lib.log`) that the
+session implements; the engine gets the session's log when added to it and
+passes it to its pool, a task pool when created; desktop code uses
+`Session.getMaster()`. Not yet agreed.
+
 **Users (author, 2026-12-12), agreed.** Several users run the same
 application against the same database, so the session knows its user:
 identification now, access control later. Table `USERS` in the system

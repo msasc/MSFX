@@ -67,6 +67,12 @@ desktop and task concurrency packages) must be as well defined as possible.
   work with different databases (quality and production). The library keeps
   no mutable static state except the registry of sessions, which holds only
   references to them.
+- **Reaching the session.** Functionality developed for the desktop uses the
+  current session (`Session.getMaster()`). Functionality that might be shared
+  between the desktop and a backend server receives the session, or what it
+  needs of it, passed in. Whether it might be shared is analyzed case by
+  case. Lower packages (`db`, `task`) never import `lib.app`: they receive
+  narrow interfaces that the session implements.
 - **md state.** The structural definition of a metadata object (name, data
   type, owner table, schema, database key) is held in fields, final where it
   can be, and read directly; all the other state lives in its `Properties`,
