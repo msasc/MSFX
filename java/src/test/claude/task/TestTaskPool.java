@@ -20,8 +20,11 @@ import java.sql.SQLException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import msfx.lib.log.Level;
+import msfx.lib.log.Log;
 import msfx.lib.task.Execution;
 import msfx.lib.task.Snapshot;
 import msfx.lib.task.Task;
@@ -300,6 +303,87 @@ public class TestTaskPool {
 	}
 
 	/**
+	 * An indeterminate task that writes to its log, and whose after hook fails.
+	 */
+	private static final class LoggingTask extends Task {
+		/**
+		 * Creates the task, indeterminate.
+		 */
+		private LoggingTask() {
+			super(true);
+		}
+
+		/**
+		 * Writes an information entry.
+		 */
+		@Override
+		public void execute() throws Exception {
+			getLog().info("LoggingTask", "Working");
+		}
+
+		/**
+		 * Fails, as a bug in the hook would.
+		 */
+		@Override
+		protected void afterExecute() {
+			throw new IllegalStateException("After hook bug");
+		}
+	}
+
+	/**
+	 * A log that keeps its entries as text.
+	 */
+	private static final class CapturingLog implements Log {
+		/**
+		 * The entries, one per line: level, source, message and exception.
+		 */
+		private final List<String> entries = new CopyOnWriteArrayList<>();
+
+		/**
+		 * Keeps the entry.
+		 */
+		@Override
+		public void log(Level level, String source, String message, Throwable exception) {
+			StringBuilder entry = new StringBuilder();
+			entry.append(level);
+			entry.append(" ");
+			entry.append(source);
+			entry.append(" ");
+			entry.append(message);
+			if (exception != null) {
+				entry.append(" ");
+				entry.append(exception.getMessage());
+			}
+			entries.add(entry.toString());
+		}
+	}
+
+	/**
+	 * The log of the pool: given to its tasks, and written when a hook fails.
+	 *
+	 * @throws InterruptedException If interrupted.
+	 */
+	private static void testLog() throws InterruptedException {
+		Check.section("Log of the pool");
+		CapturingLog log = new CapturingLog();
+		TaskPool logged = new TaskPool("LOGGED", 1, log);
+		try {
+			LoggingTask task = new LoggingTask();
+			logged.execute("LOG", "Logging task", task);
+			String entries = String.join("\n", log.entries);
+			StringBuilder expected = new StringBuilder();
+			expected.append("INFO LoggingTask Working\n");
+			expected.append("ERROR ");
+			expected.append(LoggingTask.class.getName());
+			expected.append(" The after hook of the task failed After hook bug");
+			Check.equal("The task writes to the log of the pool, and the failed hook", entries, expected.toString());
+			Check.equal("The failed hook does not change the outcome", states(List.of(task)), "SUCCEEDED");
+		} finally {
+			logged.shutdown();
+		}
+	}
+
+	/**
 	 * Runs the tests.
 	 */
 	public static void run() {
@@ -323,6 +407,7 @@ public class TestTaskPool {
 			testCancelBeforeStart(pool);
 			testNestedWaiting(pool);
 			testValidations(pool);
+			testLog();
 		} catch (InterruptedException exc) {
 			Thread.currentThread().interrupt();
 			Check.report(false, "Interrupted", exc.toString(), "no interruption");

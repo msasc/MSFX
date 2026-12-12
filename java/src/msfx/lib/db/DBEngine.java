@@ -19,6 +19,8 @@ package msfx.lib.db;
 import msfx.lib.db.pool.ConnectionPool;
 import msfx.lib.db.query.QCreateTable;
 import msfx.lib.db.query.sa.Function;
+import msfx.lib.log.ConsoleLog;
+import msfx.lib.log.Log;
 import msfx.lib.md.Catalog;
 import msfx.lib.md.Column;
 import msfx.lib.md.DataType;
@@ -41,6 +43,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -127,6 +130,10 @@ public abstract class DBEngine {
 	 * String)}.
 	 */
 	private String databaseKey;
+	/**
+	 * The log, the standard error until the session gives it its own.
+	 */
+	private volatile Log log = new ConsoleLog();
 
 	/**
 	 * Constructor. Internally initializes the connection pool.
@@ -323,6 +330,27 @@ public abstract class DBEngine {
 			}
 		}
 		return created;
+	}
+
+	/**
+	 * Sets the log of the engine and its connection pool, the log of the
+	 * session it belongs to, given by the session when the engine is added to
+	 * it. Until then they write to the standard error.
+	 *
+	 * @param log The log.
+	 * @throws NullPointerException If the log is null.
+	 */
+	public final void setLog(Log log) {
+		this.log = Objects.requireNonNull(log, "Log can not be null");
+		pool.setLog(log);
+	}
+
+	/**
+	 * @return The log of the engine, the one of its session or the standard
+	 *         error.
+	 */
+	public final Log getLog() {
+		return log;
 	}
 
 	/**

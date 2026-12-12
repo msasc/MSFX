@@ -20,10 +20,14 @@ import static test.claude.Check.*;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import msfx.lib.log.Level;
 import msfx.lib.util.LazyMap;
+import msfx.lib.util.UUIDs;
 import msfx.lib.util.function.Consumer;
 import msfx.lib.util.function.Function;
 import test.claude.Check;
@@ -139,6 +143,42 @@ public class TestFunctions {
 		report(result.equals("Failed"), "Consumer.P0 in a variable, E given as IOException", result, "Failed");
 
 		lazyMap();
+		uuids();
+	}
+
+	/**
+	 * Checks {@link UUIDs#timeOrdered()}: the layout of version 7, uniqueness,
+	 * and the order of UUIDs of different milliseconds; and the levels of the
+	 * log.
+	 */
+	private static void uuids() {
+		section("Time-ordered UUIDs");
+		String uuid = UUIDs.timeOrdered();
+		boolean layout = uuid.matches("[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}");
+		report(layout, "Layout of version 7", uuid, "xxxxxxxx-xxxx-7xxx-[89ab]xxx-xxxxxxxxxxxx");
+		Set<String> uuids = new HashSet<>();
+		for (int i = 0; i < 100000; i++) {
+			uuids.add(UUIDs.timeOrdered());
+		}
+		equal("100000 created, all different", String.valueOf(uuids.size()), "100000");
+		String first = UUIDs.timeOrdered();
+		try {
+			Thread.sleep(2);
+		} catch (InterruptedException exc) {
+			Thread.currentThread().interrupt();
+		}
+		String second = UUIDs.timeOrdered();
+		report(first.compareTo(second) < 0, "Of a later millisecond, sorts after", second, first);
+
+		section("Log levels");
+		StringBuilder written = new StringBuilder();
+		for (Level level : Level.values()) {
+			if (level.isWritten(Level.INFO)) {
+				written.append(level);
+				written.append(" ");
+			}
+		}
+		equal("Written by a log of minimum INFO", written.toString().trim(), "ERROR WARNING INFO");
 	}
 
 	/**

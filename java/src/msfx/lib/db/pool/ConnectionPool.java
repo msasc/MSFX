@@ -24,12 +24,15 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.locks.ReentrantLock;
 
 import msfx.lib.db.DBConnection;
+import msfx.lib.log.ConsoleLog;
+import msfx.lib.log.Log;
 
 /**
  * Connection pool.
@@ -56,8 +59,7 @@ public class ConnectionPool {
 				closeConnections();
 			} catch (Exception e) {
 				// Any exception would cancel the timer, so catch them all.
-				// TODO Use Logger
-				e.printStackTrace();
+				log.error(ConnectionPool.class.getName(), "Closing the free connections failed", e);
 			}
 		}
 	}
@@ -109,12 +111,26 @@ public class ConnectionPool {
 	 * Closed flag, once true it is never false again.
 	 */
 	private boolean closed = false;
+	/**
+	 * The log, the standard error until the engine gives it the log of its
+	 * session.
+	 */
+	private volatile Log log = new ConsoleLog();
 
 	/**
 	 * @param factory The factory that opens the physical connections.
 	 */
 	public ConnectionPool(ConnectionFactory factory) {
 		this.factory = factory;
+	}
+
+	/**
+	 * @param log The log where the pool writes the failures it can not
+	 *            propagate.
+	 * @throws NullPointerException If the log is null.
+	 */
+	public void setLog(Log log) {
+		this.log = Objects.requireNonNull(log, "Log can not be null");
 	}
 
 	/**

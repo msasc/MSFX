@@ -18,7 +18,11 @@ package test.claude.app;
 
 import static test.claude.Check.*;
 
+import java.io.IOException;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 
 import msfx.lib.app.Session;
@@ -29,6 +33,8 @@ import msfx.lib.db.query.QCreateTable;
 import msfx.lib.db.query.QDelete;
 import msfx.lib.db.query.QInsert;
 import msfx.lib.db.query.QSelect;
+import msfx.lib.log.Level;
+import msfx.lib.log.Log;
 import msfx.lib.md.Catalog;
 import msfx.lib.md.Column;
 import msfx.lib.md.Record;
@@ -40,8 +46,8 @@ import test.claude.Fixture;
 /**
  * Tests {@link Session}: engines by alias, ignoring case, and closing; the
  * system tables of {@link CatalogProviderSYS}, written but not executed; and
- * the localized strings, without database and, with it, on the msfx database,
- * with test keys deleted before and after.
+ * the localized strings, the users and the log, without database and, with
+ * it, on the msfx database, with the test rows deleted before and after.
  *
  * @author Miquel Sas
  */
@@ -113,7 +119,7 @@ public class TestSession {
 		section("System tables");
 		Catalog catalog = new Catalog();
 		catalog.addProvider(new CatalogProviderSYS("TRX_SYS"));
-		equal("Tables of the system schema", catalog.getAllTableNames("trx_sys").toString(), "[STRINGS, USERS]");
+		equal("Tables of the system schema", catalog.getAllTableNames("trx_sys").toString(), "[STRINGS, USERS, LOGS]");
 		equal("None in another schema", catalog.getAllTableNames("TRX_DAT").toString(), "[]");
 		Table strings = catalog.getTable("TRX_SYS", CatalogProviderSYS.STRINGS);
 		QCreateTable sqlServer = new QCreateTable(Fixture.SQLSERVER, strings);
@@ -147,9 +153,17 @@ public class TestSession {
 
 		error("A user without system tables", IllegalStateException.class, () -> plain.setUser(Session.ADMIN));
 
+		section("Log without system tables");
+		report(noProvider.getLog() == plain.getLog(), "An engine added gets the log of the session",
+				String.valueOf(noProvider.getLog() == plain.getLog()), "true");
+		plain.getLog().info(TestSession.class.getName(), "Written to the standard error by the test, not a failure");
+		report(true, "Before the system tables, the log writes to the standard error", "no error", "no error");
+		equal("INFO by default", plain.getLogLevel().name(), "INFO");
+
 		if (database) {
 			users();
 			strings();
+			logs();
 		}
 	}
 
@@ -260,6 +274,101 @@ public class TestSession {
 			}
 			session.close();
 		}
+	}
+
+	/**
+	 * Checks the log on the msfx database: the entries of a session written in
+	 * the background and flushed when it closes, with their user, thread, a
+	 * message cut to its column and a stack trace; an entry below the minimum
+	 * level is not written. The entries of the test sessions are deleted
+	 * before and after.
+	 */
+	private static void logs() {
+		section("Log in the database");
+		Session cleaner = stringsSession("xx");
+		DBEngine db = cleaner.getDBEngine("MSFX");
+		Table table = db.getCatalog().getTable("TRX_SYS", CatalogProviderSYS.LOGS);
+		try {
+			deleteTestLogs(db, table);
+			Session session = stringsSession("en");
+			session.setUser(Session.ADMIN);
+			Log log = session.getLog();
+			String source = TestSession.class.getName();
+			log.info(source, "First entry");
+			log.debug(source, "Below the minimum level");
+			session.setLogLevel(Level.DEBUG);
+			log.debug(source, "Debug entry");
+			log.error(source, "Failed entry", new IOException("Boom"));
+			log.warning(source, "x".repeat(2500));
+			session.close();
+
+			QSelect select = new QSelect(db);
+			select.from(table, "L");
+			for (Column column : table.columns()) {
+				StringBuilder expr = new StringBuilder();
+				expr.append("L.");
+				expr.append(column.getName());
+				select.addColumn(expr.toString(), column.getName(), column);
+			}
+			select.getWhere().cond("L.SESSION_ID = ?", new Value(session.getId()));
+			List<String> entries = new ArrayList<>();
+			for (Record record : select.readList()) {
+				StringBuilder entry = new StringBuilder();
+				entry.append(record.getValue(CatalogProviderSYS.LOGS_LOG_LEVEL));
+				entry.append(" ");
+				entry.append(record.getValue(CatalogProviderSYS.LOGS_USER_ID));
+				entry.append(" ");
+				entry.append(record.getValue(CatalogProviderSYS.LOGS_THREAD_NAME));
+				entry.append(" ");
+				String message = record.getValue(CatalogProviderSYS.LOGS_MESSAGE).getString();
+				if (message.length() > 100) {
+					entry.append("message of ");
+					entry.append(message.length());
+				} else {
+					entry.append(message);
+				}
+				String trace = record.getValue(CatalogProviderSYS.LOGS_EXCEPTION).getString();
+				if (!trace.isEmpty()) {
+					entry.append(" / ");
+					entry.append(trace.lines().findFirst().orElse(""));
+				}
+				boolean host = !record.getValue(CatalogProviderSYS.LOGS_HOST_NAME).getString().isEmpty();
+				boolean id = record.getValue(CatalogProviderSYS.LOGS_LOG_ID).getString().length() == 36;
+				if (!host || !id) {
+					entry.append(" (host or id missing)");
+				}
+				entries.add(entry.toString());
+			}
+			Collections.sort(entries);
+			equal("Entries written, in order of level and text", String.join("\n", entries),
+					String.join("\n", "DEBUG ADMIN main Debug entry",
+							"ERROR ADMIN main Failed entry / java.io.IOException: Boom", "INFO ADMIN main First entry",
+							"WARNING ADMIN main message of 2000"));
+		} catch (SQLException exc) {
+			report(false, "Log in the database", exc.getMessage(), "no error");
+		} finally {
+			try {
+				deleteTestLogs(db, table);
+			} catch (SQLException exc) {
+				report(false, "Test log entries deleted", exc.getMessage(), "no error");
+			}
+			cleaner.close();
+		}
+	}
+
+	/**
+	 * Deletes the log entries of the test sessions, whose identifiers start with
+	 * test.
+	 *
+	 * @param db    The engine of the msfx database.
+	 * @param table The table of the log entries.
+	 * @throws SQLException If a database access error occurs.
+	 */
+	private static void deleteTestLogs(DBEngine db, Table table) throws SQLException {
+		QDelete delete = new QDelete(db);
+		delete.from(table, "L");
+		delete.getWhere().cond("L.SESSION_ID LIKE ?", new Value("test.%"));
+		delete.execute();
 	}
 
 	/**

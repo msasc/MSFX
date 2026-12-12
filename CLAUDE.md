@@ -24,7 +24,11 @@ desktop and task concurrency packages) must be as well defined as possible.
   registry of sessions by identifier; a desktop application registers its
   session as `Session.MASTER` and gets it with `Session.getMaster()`.
   `app.md`: `CatalogProviderSYS`, the system tables shared by every
-  application, in the schema each application gives it: `STRINGS`, `USERS`.
+  application, in the schema each application gives it: `STRINGS`, `USERS`,
+  `LOGS`.
+- `java/src/msfx/lib/log`: `Log` (the narrow logging interface that lower
+  packages receive), `Level`, `ConsoleLog` (standard error). The session's
+  implementation writes to the system table `LOGS` in the background.
 - `java/src/msfx/lib/ui`: the JavaFX desktop components, tested in TRXApp.
   First the docks: `View`, `Dock`, `DockPane`, `DockManager`, `ViewWindow`.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
@@ -113,8 +117,10 @@ desktop and task concurrency packages) must be as well defined as possible.
   translates around the call only.
 - **Swallowed exceptions.** When an exception can't be propagated (a timer
   that must keep running, a cleanup hook after the work), it is never ignored
-  silently: catch it, print the stack trace and mark it `// TODO Use Logger`,
-  until the library has a logger.
+  silently: catch it and write it to the log, `log.error(source, message,
+  exc)`, the log of the session or the one the object received. Only the end
+  of the logging chain (the writer of the session log) prints to the
+  standard error.
 
 ## Code style
 

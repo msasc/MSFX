@@ -922,7 +922,7 @@ the same application against the same database. The author: development
 runs with the user ADMIN, used as a suffix of SESSION_ID in the log; access
 control comes later.
 
-Reaching the session (author, 2026-12-13): functionality developed at the
+Reaching the session (author, 2026-12-12): functionality developed at the
 desktop level uses the current session; functionality that might be shared
 between the desktop and a backend receives the session passed in, analyzed
 case by case. Applied to the three `// TODO Use Logger` places
@@ -933,6 +933,41 @@ narrow logging interface (in a low package, like `msfx.lib.log`) that the
 session implements; the engine gets the session's log when added to it and
 passes it to its pool, a task pool when created; desktop code uses
 `Session.getMaster()`. Not yet agreed.
+
+Logging done (2026-12-12), with the table as proposed (LOG_ID a
+time-ordered UUID, USER_ID instead of the operating-system user, the five
+levels as possible values, INFO the default minimum):
+
+- `msfx.lib.log`: `Log` (narrow interface: `log`, `error`, `warning`,
+  `info`, `debug`, `trace`), `Level` (`isWritten(minimum)`), `ConsoleLog`
+  (standard error). `msfx.lib.util.UUIDs.timeOrdered()` (version 7 layout,
+  random bits from `ThreadLocalRandom`, so no static state).
+- `LOGS` in `CatalogProviderSYS`, created in `TRX_SYS` by TRXApp at startup
+  (Claude ran it), with `LOGS_PK` (clustered) and `LOGS_SK1` on LOG_TIME.
+- `SessionLog` (package-private in `lib.app`): entries built when written
+  (with the writing thread), queued, and inserted in batches of up to 500
+  with `QInsertBatch` by a background thread of the session, started with
+  the first entry; closing the session writes the entries left. Before the
+  system tables, after closing, or when a batch fails, entries go to the
+  standard error; the log never writes its own failures to the table.
+- `Session.getLog()`, `setLogLevel`, `getLogLevel`; `setSystemTables` also
+  requires `LOGS`; `addDBEngine` gives the engine the session's log
+  (`DBEngine.setLog`, passed to `ConnectionPool`). `TaskPool(name, size,
+  log)` (the two-argument constructor writes to the standard error) gives
+  its log to each task before it runs (`Task.getLog()` for subclasses). The
+  four `// TODO Use Logger` places now write to the log. TRXApp logs
+  "Session opened", and its startup errors.
+- Found on the way: a column whose possible values have no label can't be
+  copied (`Copier` rejects the null labels of the map), so the catalog fails
+  on it; the levels got their names as labels. The bug itself is reported to
+  the author, not fixed.
+- Tests: `UUIDs` and `Level` in `TestFunctions`; the pool's log in
+  `TestTaskPool`; the session log in `TestSession` (on `msfx`, entries of
+  test sessions deleted before and after). RunAll with the database: 779
+  passed.
+
+Still to decide for the log: retention (the periodic delete of old
+entries, perhaps by level) and how to view the log in the application.
 
 **Users (author, 2026-12-12), agreed.** Several users run the same
 application against the same database, so the session knows its user:
@@ -1051,3 +1086,5 @@ table is created.
   database" process later.
 - 2026-12-12: users service, first stage: `USERS` created with ADMIN,
   `Session.setUser`; TRXApp runs with ADMIN.
+- 2026-12-12: rule for reaching the session; logging service done (`LOGS`,
+  `msfx.lib.log`, the session log written in the background).

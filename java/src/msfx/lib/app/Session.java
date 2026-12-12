@@ -27,6 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import msfx.lib.app.md.CatalogProviderSYS;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.query.QInsert;
+import msfx.lib.log.Level;
+import msfx.lib.log.Log;
 import msfx.lib.db.query.QSaveBatch;
 import msfx.lib.db.query.QSelect;
 import msfx.lib.md.Column;
@@ -74,6 +76,11 @@ import msfx.lib.util.function.Function;
  * language becomes the working locale. The user {@link #ADMIN} is created if
  * it is missing, so a new database can be used; access control will come
  * later.
+ * <p>
+ * <b>Log.</b> The session has a log, {@link #getLog()}, written to the system
+ * table {@link CatalogProviderSYS#LOGS} in the background; its engines and
+ * their pools write to it. Before the system tables are set its entries go to
+ * the standard error.
  * <p>
  * <b>Closing.</b> When the session ends, {@link #close()} closes the engines
  * and their connection pools, and removes the session from the registry.
@@ -180,6 +187,14 @@ public final class Session {
 	 * The row of the user of the session, or null while not set.
 	 */
 	private volatile Record user;
+	/**
+	 * The table of the log entries, or null while not set.
+	 */
+	private volatile Table logsTable;
+	/**
+	 * The log of the session.
+	 */
+	private final SessionLog log;
 
 	/**
 	 * Creates an empty session, not registered.
@@ -192,6 +207,50 @@ public final class Session {
 		this.id = Objects.requireNonNull(id, "Identifier can not be null");
 		Function.P1<String, Map<String, String>, SQLException> loader = key -> loadTexts(key);
 		strings = new LazyMap<>(loader);
+		log = new SessionLog(this);
+	}
+
+	/**
+	 * Returns the log of the session. Its entries go to the system table of
+	 * logs once the system tables are set, and to the standard error before.
+	 * The engines of the session write to it, and it is the log to pass to the
+	 * functionality that might be shared with a server.
+	 *
+	 * @return The log.
+	 */
+	public Log getLog() {
+		return log;
+	}
+
+	/**
+	 * @param level The minimum level written to the log, INFO by default.
+	 * @throws NullPointerException If the level is null.
+	 */
+	public void setLogLevel(Level level) {
+		log.setLevel(level);
+	}
+
+	/**
+	 * @return The minimum level written to the log.
+	 */
+	public Level getLogLevel() {
+		return log.getLevel();
+	}
+
+	/**
+	 * @return The engine of the system tables, or null while not set, for the
+	 *         log.
+	 */
+	DBEngine getSystemDB() {
+		return systemDB;
+	}
+
+	/**
+	 * @return The table of the log entries, or null while not set, for the
+	 *         log.
+	 */
+	Table getLogsTable() {
+		return logsTable;
 	}
 
 	/**
@@ -235,9 +294,11 @@ public final class Session {
 		DBEngine db = getDBEngine(alias);
 		Table strings = getSystemTable(db, alias, schema, CatalogProviderSYS.STRINGS);
 		Table users = getSystemTable(db, alias, schema, CatalogProviderSYS.USERS);
+		Table logs = getSystemTable(db, alias, schema, CatalogProviderSYS.LOGS);
 		systemDB = db;
 		stringsTable = strings;
 		usersTable = users;
+		logsTable = logs;
 	}
 
 	/**
@@ -425,8 +486,11 @@ public final class Session {
 			}
 			return text != null ? text : fallback;
 		} catch (SQLException exc) {
-			// TODO Use Logger
-			exc.printStackTrace();
+			StringBuilder msg = new StringBuilder();
+			msg.append("The text of key ");
+			msg.append(key);
+			msg.append(" can not be read or stored");
+			log.error(Session.class.getName(), msg.toString(), exc);
 			return fallback;
 		}
 	}
@@ -568,6 +632,7 @@ public final class Session {
 			throw new IllegalArgumentException(msg.toString());
 		}
 		engines.put(key, db);
+		db.setLog(log);
 	}
 
 	/**
@@ -591,11 +656,13 @@ public final class Session {
 
 	/**
 	 * Closes the session when it ends: removes it from the registry, if it is
-	 * the session registered with its identifier, and closes every engine and
-	 * its connection pool. Closing a closed session has no effect.
+	 * the session registered with its identifier, closes the log, which first
+	 * writes the entries waiting, and closes every engine and its connection
+	 * pool. Closing a closed session has no effect.
 	 */
 	public void close() {
 		REGISTRY.remove(id, this);
+		log.close();
 		for (DBEngine db : engines.values()) {
 			db.close();
 		}

@@ -21,6 +21,9 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
+import msfx.lib.log.ConsoleLog;
+import msfx.lib.log.Log;
+
 /**
  * A unit of work executed in a thread, with a lifecycle that other threads can
  * follow and a cooperative cancellation.
@@ -148,6 +151,11 @@ public abstract class Task implements Runnable, Callable<Void> {
 	 * -1 while it has not been calculated. Guarded by the lock of the task.
 	 */
 	private long totalWork = -1;
+	/**
+	 * The log, the one of the pool that runs the task, given before it runs, or
+	 * the standard error.
+	 */
+	private volatile Log log = new ConsoleLog();
 
 	/**
 	 * Creates a task, determinate or not.
@@ -158,6 +166,24 @@ public abstract class Task implements Runnable, Callable<Void> {
 	 */
 	protected Task(boolean indeterminate) {
 		this.indeterminate = indeterminate;
+	}
+
+	/**
+	 * Sets the log of the task, the one of the pool that runs it. Called by the
+	 * pool before running the task.
+	 *
+	 * @param log The log.
+	 */
+	void setLog(Log log) {
+		this.log = log;
+	}
+
+	/**
+	 * @return The log of the task, to write what it does: the one of the pool
+	 *         that runs it, or the standard error before it runs.
+	 */
+	protected Log getLog() {
+		return log;
 	}
 
 	/**
@@ -358,8 +384,7 @@ public abstract class Task implements Runnable, Callable<Void> {
 			try {
 				afterExecute();
 			} catch (Exception exc) {
-				// TODO Use Logger
-				exc.printStackTrace();
+				log.error(getClass().getName(), "The after hook of the task failed", exc);
 			} finally {
 				timeEnd.set(LocalDateTime.now());
 			}

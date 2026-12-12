@@ -19,12 +19,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ForkJoinTask;
 import java.util.concurrent.ForkJoinWorkerThread;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
+import msfx.lib.log.ConsoleLog;
+import msfx.lib.log.Log;
 import msfx.lib.util.Numbers;
 import msfx.lib.util.Strings;
 
@@ -215,16 +218,22 @@ public final class TaskPool {
 		 * The execution the task belongs to.
 		 */
 		private final Execution execution;
+		/**
+		 * The log of the pool, given to the task before it runs.
+		 */
+		private final Log log;
 
 		/**
 		 * Creates the wrapper.
 		 *
 		 * @param task      The task to execute.
 		 * @param execution The execution the task belongs to.
+		 * @param log       The log of the pool.
 		 */
-		private Runner(Task task, Execution execution) {
+		private Runner(Task task, Execution execution, Log log) {
 			this.task = task;
 			this.execution = execution;
+			this.log = log;
 		}
 
 		/**
@@ -236,6 +245,7 @@ public final class TaskPool {
 			// the exception of a task that was not READY, must not leave the
 			// execution waiting for ever.
 			try {
+				task.setLog(log);
 				task.run();
 			} finally {
 				execution.countDown();
@@ -257,6 +267,23 @@ public final class TaskPool {
 	 * the numbers may go beyond the pool size.
 	 */
 	private final AtomicInteger threadCount = new AtomicInteger(0);
+	/**
+	 * The log of the pool and its tasks.
+	 */
+	private final Log log;
+
+	/**
+	 * Creates the pool, writing to the standard error, for uses without a
+	 * session. The threads are created by the fork join pool as the tasks need
+	 * them.
+	 *
+	 * @param name     The name of the pool, the root of the names of its threads.
+	 * @param poolSize The number of threads, at least one.
+	 * @throws IllegalArgumentException If the pool size is less than one.
+	 */
+	public TaskPool(String name, int poolSize) {
+		this(name, poolSize, new ConsoleLog());
+	}
 
 	/**
 	 * Creates the pool. The threads are created by the fork join pool as the
@@ -264,9 +291,12 @@ public final class TaskPool {
 	 *
 	 * @param name     The name of the pool, the root of the names of its threads.
 	 * @param poolSize The number of threads, at least one.
+	 * @param log      The log of the pool and its tasks, normally the one of the
+	 *                 session.
 	 * @throws IllegalArgumentException If the pool size is less than one.
+	 * @throws NullPointerException     If the log is null.
 	 */
-	public TaskPool(String name, int poolSize) {
+	public TaskPool(String name, int poolSize, Log log) {
 		if (poolSize < 1) {
 			StringBuilder msg = new StringBuilder();
 			msg.append("Invalid pool size ");
@@ -274,10 +304,13 @@ public final class TaskPool {
 			throw new IllegalArgumentException(msg.toString());
 		}
 		this.name = name;
+		this.log = Objects.requireNonNull(log, "Log can not be null");
 		ForkJoinPool.ForkJoinWorkerThreadFactory factory = fjp -> newWorker(fjp);
 		Thread.UncaughtExceptionHandler handler = (thread, exc) -> {
-			// TODO Use Logger
-			exc.printStackTrace();
+			StringBuilder msg = new StringBuilder();
+			msg.append("Uncaught exception in thread ");
+			msg.append(thread.getName());
+			this.log.error(TaskPool.class.getName(), msg.toString(), exc);
 		};
 		// FIFO mode: the tasks are never joined, they run in the order submitted.
 		this.pool = new ForkJoinPool(poolSize, factory, handler, true);
@@ -555,7 +588,7 @@ public final class TaskPool {
 			return;
 		}
 		for (Task task : tasks) {
-			Runner runner = new Runner(task, execution);
+			Runner runner = new Runner(task, execution, log);
 			pool.execute(runner);
 		}
 	}

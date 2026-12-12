@@ -18,12 +18,14 @@ package msfx.lib.app.md;
 import java.util.List;
 import java.util.Objects;
 
+import msfx.lib.log.Level;
 import msfx.lib.md.CatalogProvider;
 import msfx.lib.md.Column;
 import msfx.lib.md.Domain;
 import msfx.lib.md.Index;
 import msfx.lib.md.Table;
 import msfx.lib.md.Types;
+import msfx.lib.md.Value;
 
 /**
  * Catalog provider of the system tables of the library, shared by every
@@ -35,6 +37,7 @@ import msfx.lib.md.Types;
  * <ul>
  * <li>{@link #STRINGS}: the localized strings, by key and language.</li>
  * <li>{@link #USERS}: the users of the applications.</li>
+ * <li>{@link #LOGS}: the log entries of the sessions.</li>
  * </ul>
  *
  * @author Miquel Sas
@@ -78,6 +81,57 @@ public class CatalogProviderSYS implements CatalogProvider {
 	public static final String USERS_LANGUAGE = "LANGUAGE";
 
 	/**
+	 * Table of the log entries of the sessions.
+	 */
+	public static final String LOGS = "LOGS";
+	/**
+	 * Column of {@link #LOGS}: a time-ordered UUID.
+	 */
+	public static final String LOGS_LOG_ID = "LOG_ID";
+	/**
+	 * Column of {@link #LOGS}: when the entry was written.
+	 */
+	public static final String LOGS_LOG_TIME = "LOG_TIME";
+	/**
+	 * Column of {@link #LOGS}: the level, a constant of
+	 * {@link msfx.lib.log.Level}.
+	 */
+	public static final String LOGS_LOG_LEVEL = "LOG_LEVEL";
+	/**
+	 * Column of {@link #LOGS}: the identifier of the session, MASTER on a
+	 * desktop.
+	 */
+	public static final String LOGS_SESSION_ID = "SESSION_ID";
+	/**
+	 * Column of {@link #LOGS}: the user of the session.
+	 */
+	public static final String LOGS_USER_ID = "USER_ID";
+	/**
+	 * Column of {@link #LOGS}: the machine.
+	 */
+	public static final String LOGS_HOST_NAME = "HOST_NAME";
+	/**
+	 * Column of {@link #LOGS}: the thread that wrote the entry.
+	 */
+	public static final String LOGS_THREAD_NAME = "THREAD_NAME";
+	/**
+	 * Column of {@link #LOGS}: where the entry comes from, normally a class.
+	 */
+	public static final String LOGS_SOURCE = "SOURCE";
+	/**
+	 * Column of {@link #LOGS}: the message.
+	 */
+	public static final String LOGS_MESSAGE = "MESSAGE";
+	/**
+	 * Column of {@link #LOGS}: the stack trace of the exception, or empty.
+	 */
+	public static final String LOGS_EXCEPTION = "EXCEPTION";
+	/**
+	 * Maximum length of the message of a log entry.
+	 */
+	public static final int LOGS_MESSAGE_LENGTH = 2000;
+
+	/**
 	 * The schema of the system tables in the application database.
 	 */
 	private final String schema;
@@ -89,6 +143,10 @@ public class CatalogProviderSYS implements CatalogProvider {
 	 * The design of the table of the users.
 	 */
 	private final Table users;
+	/**
+	 * The design of the table of the log entries.
+	 */
+	private final Table logs;
 
 	/**
 	 * Creates the provider.
@@ -101,6 +159,7 @@ public class CatalogProviderSYS implements CatalogProvider {
 		this.schema = Objects.requireNonNull(schema, "Schema can not be null");
 		strings = createStrings();
 		users = createUsers();
+		logs = createLogs();
 	}
 
 	/**
@@ -132,6 +191,37 @@ public class CatalogProviderSYS implements CatalogProvider {
 	}
 
 	/**
+	 * @return The design of the table of the log entries: the primary key on
+	 *         the time-ordered identifier, and an index on the time, to read a
+	 *         period and to delete the old entries.
+	 */
+	private static Table createLogs() {
+		Table table = new Table(LOGS);
+		table.columns().add(new Column(LOGS_LOG_ID, Types.STRING, 36, -1));
+		table.columns().add(new Column(LOGS_LOG_TIME, Types.DATETIME, -1, -1));
+		Column level = new Column(LOGS_LOG_LEVEL, Types.STRING, 7, -1);
+		for (Level value : Level.values()) {
+			level.setPossibleValue(new Value(value.name()), value.name());
+		}
+		level.setDefaultValue(new Value(Level.INFO.name()));
+		table.columns().add(level);
+		table.columns().add(new Column(LOGS_SESSION_ID, Types.STRING, 100, -1));
+		table.columns().add(new Column(LOGS_USER_ID, Types.STRING, 30, -1));
+		table.columns().add(new Column(LOGS_HOST_NAME, Types.STRING, 100, -1));
+		table.columns().add(new Column(LOGS_THREAD_NAME, Types.STRING, 100, -1));
+		table.columns().add(new Column(LOGS_SOURCE, Types.STRING, 200, -1));
+		table.columns().add(new Column(LOGS_MESSAGE, Types.STRING, LOGS_MESSAGE_LENGTH, -1));
+		table.columns().add(new Column(LOGS_EXCEPTION, Types.STRING, -1, -1));
+		Index primaryKey = new Index(table);
+		primaryKey.addColumns(LOGS_LOG_ID);
+		table.setPrimaryKey(primaryKey);
+		Index byTime = new Index(table);
+		byTime.addColumns(LOGS_LOG_TIME);
+		table.addIndex(byTime);
+		return table;
+	}
+
+	/**
 	 * @param name The domain name.
 	 * @return Null: no domains are defined yet.
 	 */
@@ -157,6 +247,9 @@ public class CatalogProviderSYS implements CatalogProvider {
 		if (USERS.equalsIgnoreCase(name)) {
 			return users;
 		}
+		if (LOGS.equalsIgnoreCase(name)) {
+			return logs;
+		}
 		return null;
 	}
 
@@ -178,7 +271,7 @@ public class CatalogProviderSYS implements CatalogProvider {
 		if (!this.schema.equalsIgnoreCase(schema)) {
 			return List.of();
 		}
-		return List.of(STRINGS, USERS);
+		return List.of(STRINGS, USERS, LOGS);
 	}
 
 	/**

@@ -40,6 +40,7 @@ import msfx.lib.app.md.CatalogProviderSYS;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.adapters.DBEngineOracle;
 import msfx.lib.db.adapters.DBEngineSQLServer;
+import msfx.lib.log.Log;
 import msfx.lib.md.CatalogProvider;
 import msfx.lib.ui.DockManager;
 import msfx.lib.ui.View;
@@ -147,6 +148,8 @@ public class TRXApp extends Application {
 			error = msg.toString();
 		}
 		if (error != null) {
+			Log log = session.getLog();
+			log.error(TRXApp.class.getName(), error, null);
 			Alert alert = new Alert(Alert.AlertType.ERROR);
 			alert.setTitle(TITLE);
 			String header = session.getString("trx.app.cant_start", "The application can't start");
@@ -254,6 +257,8 @@ public class TRXApp extends Application {
 		session.setSystemTables(DB_MSFX, SCHEMA_SYS);
 		// Until there is a login, the application runs with the administrator.
 		session.setUser(Session.ADMIN);
+		Log log = session.getLog();
+		log.info(TRXApp.class.getName(), "Session opened");
 		return null;
 	}
 
