@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 import msfx.lib.app.md.CatalogProviderSYS;
 import msfx.lib.db.DBEngine;
@@ -39,11 +40,17 @@ import msfx.lib.util.function.Function;
  * The information of a session of the application: the database engines it
  * works with, by alias, the working locale, and the localized strings.
  * <p>
- * A desktop application has a single session: it creates it and installs it
- * once, when it starts, with {@link #install(Session)}, and the desktop
- * components of the library get it with {@link #getSession()}. A web
- * application would keep one per connection, in the session of the web
- * server, and install none.
+ * A session is self-contained: it shares nothing with other sessions, not
+ * even its engines, so two sessions of the same process may work with
+ * different databases, like a quality and a production one.
+ * <p>
+ * <b>Registry.</b> Sessions are registered by identifier with
+ * {@link #register(Session)} and found with {@link #get(String)}; closing a
+ * session removes it. A desktop application creates its session with the
+ * identifier {@link #MASTER}, and its code, the desktop components of the
+ * library included, gets it with {@link #getMaster()}. A server would register
+ * one session per frontend session. The registry is the only static state of
+ * the library: it holds references to sessions, no information of its own.
  * <p>
  * <b>Building.</b> The engines, the system tables and the locale are set at
  * startup, before any other thread uses the session, and are not changed
@@ -61,8 +68,8 @@ import msfx.lib.util.function.Function;
  * the code later does not change the stored text. The strings of a key are
  * read when first requested and kept, see {@link LazyMap}.
  * <p>
- * <b>Closing.</b> When the application ends, {@link #close()} closes the
- * engines and their connection pools.
+ * <b>Closing.</b> When the session ends, {@link #close()} closes the engines
+ * and their connection pools, and removes the session from the registry.
  *
  * @author Miquel Sas
  */
@@ -72,43 +79,68 @@ public final class Session {
 	 * The language of the default texts, always present.
 	 */
 	public static final String ENGLISH = "en";
-
 	/**
-	 * The session of the desktop application, installed once when it starts,
-	 * or null.
+	 * The identifier of the session of a desktop application.
 	 */
-	private static volatile Session session;
+	public static final String MASTER = "MASTER";
 
 	/**
-	 * Installs the single session of a desktop application, once, when it
-	 * starts.
+	 * The registered sessions, by identifier.
+	 */
+	private static final Map<String, Session> REGISTRY = new ConcurrentHashMap<>();
+
+	/**
+	 * Registers a session under its identifier, so it can be found with
+	 * {@link #get(String)}. Identifiers are compared exactly.
 	 *
 	 * @param session The session.
-	 * @throws IllegalArgumentException If the session is null.
-	 * @throws IllegalStateException    If a session is already installed.
+	 * @throws IllegalArgumentException If the session is null, or a session
+	 *                                  with the same identifier is registered.
 	 */
-	public static synchronized void install(Session session) {
+	public static void register(Session session) {
 		if (session == null) {
 			throw new IllegalArgumentException("The session is null");
 		}
-		if (Session.session != null) {
-			throw new IllegalStateException("A session is already installed");
+		Session previous = REGISTRY.putIfAbsent(session.id, session);
+		if (previous != null) {
+			StringBuilder msg = new StringBuilder();
+			msg.append("A session with identifier ");
+			msg.append(session.id);
+			msg.append(" is already registered");
+			throw new IllegalArgumentException(msg.toString());
 		}
-		Session.session = session;
 	}
 
 	/**
-	 * @return The session installed by the desktop application.
-	 * @throws IllegalStateException If no session is installed.
+	 * @param id The identifier.
+	 * @return The registered session.
+	 * @throws IllegalArgumentException If no session is registered with the
+	 *                                  identifier.
 	 */
-	public static Session getSession() {
-		Session installed = session;
-		if (installed == null) {
-			throw new IllegalStateException("No session installed");
+	public static Session get(String id) {
+		Session session = (id == null ? null : REGISTRY.get(id));
+		if (session == null) {
+			StringBuilder msg = new StringBuilder();
+			msg.append("No session registered with identifier ");
+			msg.append(id);
+			throw new IllegalArgumentException(msg.toString());
 		}
-		return installed;
+		return session;
 	}
 
+	/**
+	 * @return The session of the desktop application, registered with the
+	 *         identifier {@link #MASTER}.
+	 * @throws IllegalArgumentException If no master session is registered.
+	 */
+	public static Session getMaster() {
+		return get(MASTER);
+	}
+
+	/**
+	 * The identifier.
+	 */
+	private final String id;
 	/**
 	 * The engines, by alias in upper case, in the order they were added.
 	 */
@@ -131,11 +163,23 @@ public final class Session {
 	private volatile Table stringsTable;
 
 	/**
-	 * Creates an empty session.
+	 * Creates an empty session, not registered.
+	 *
+	 * @param id The identifier, {@link #MASTER} for the session of a desktop
+	 *           application.
+	 * @throws NullPointerException If the identifier is null.
 	 */
-	public Session() {
+	public Session(String id) {
+		this.id = Objects.requireNonNull(id, "Identifier can not be null");
 		Function.P1<String, Map<String, String>, SQLException> loader = key -> loadTexts(key);
 		strings = new LazyMap<>(loader);
+	}
+
+	/**
+	 * @return The identifier.
+	 */
+	public String getId() {
+		return id;
 	}
 
 	/**
@@ -412,10 +456,12 @@ public final class Session {
 	}
 
 	/**
-	 * Closes the session when the application ends: closes every engine and its
-	 * connection pool. Closing a closed session has no effect.
+	 * Closes the session when it ends: removes it from the registry, if it is
+	 * the session registered with its identifier, and closes every engine and
+	 * its connection pool. Closing a closed session has no effect.
 	 */
 	public void close() {
+		REGISTRY.remove(id, this);
 		for (DBEngine db : engines.values()) {
 			db.close();
 		}

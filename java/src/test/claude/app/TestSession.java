@@ -56,7 +56,7 @@ public class TestSession {
 		Check.start("TestSession");
 
 		section("Engines by alias");
-		Session session = new Session();
+		Session session = new Session("test.engines");
 		DBEngine msfx = new DBEngineSQLServer();
 		DBEngine cma = new DBEngineSQLServer();
 		session.addDBEngine("MSFX", msfx);
@@ -76,21 +76,39 @@ public class TestSession {
 		section("Closing");
 		DBEngine db = new DBEngineSQLServer();
 		db.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
-		Session closing = new Session();
+		Session closing = new Session("test.closing");
 		closing.addDBEngine("MSFX", db);
+		Session.register(closing);
 		closing.close();
 		error("A closed engine gives no connections", IllegalStateException.class, () -> db.getConnection());
+		error("A closed session is no longer registered", IllegalArgumentException.class,
+				() -> Session.get("test.closing"));
 		closing.close();
 		report(true, "Closing twice has no effect", "no error", "no error");
 
-		section("Session of a desktop application");
-		error("None installed", IllegalStateException.class, () -> Session.getSession());
-		error("Installing null", IllegalArgumentException.class, () -> Session.install(null));
-		Session desktop = new Session();
-		Session.install(desktop);
-		report(Session.getSession() == desktop, "Installed and got", String.valueOf(Session.getSession() == desktop),
+		section("Registry of sessions");
+		error("No master registered", IllegalArgumentException.class, () -> Session.getMaster());
+		error("Registering null", IllegalArgumentException.class, () -> Session.register(null));
+		error("Null identifier", NullPointerException.class, () -> new Session(null));
+		Session master = new Session(Session.MASTER);
+		Session.register(master);
+		report(Session.getMaster() == master, "The master session", String.valueOf(Session.getMaster() == master),
 				"true");
-		error("Installing a second one", IllegalStateException.class, () -> Session.install(new Session()));
+		Session quality = new Session("test.quality");
+		Session.register(quality);
+		report(Session.get("test.quality") == quality, "Another session by its identifier",
+				String.valueOf(Session.get("test.quality") == quality), "true");
+		error("A second session with the same identifier", IllegalArgumentException.class,
+				() -> Session.register(new Session("test.quality")));
+		error("Unknown identifier", IllegalArgumentException.class, () -> Session.get("test.unknown"));
+		Session unregistered = new Session("test.quality");
+		unregistered.close();
+		report(Session.get("test.quality") == quality, "Closing another instance with the same identifier",
+				"still registered", "still registered");
+		quality.close();
+		master.close();
+		error("Closed: the master is no longer registered", IllegalArgumentException.class,
+				() -> Session.getMaster());
 
 		section("System tables");
 		Catalog catalog = new Catalog();
@@ -116,7 +134,7 @@ public class TestSession {
 		equal("Strings table, Oracle", oracle.toString(), oracleDDL.toString());
 
 		section("Strings without system tables");
-		Session plain = new Session();
+		Session plain = new Session("test.plain");
 		equal("With a default, the default", plain.getString("test.plain", "Plain text"), "Plain text");
 		equal("Without a default, the key", plain.getString("test.plain"), "test.plain");
 		equal("English by default", plain.getLocale().getLanguage(), "en");
@@ -144,7 +162,10 @@ public class TestSession {
 		db.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
 		db.addSchema("TRX_SYS");
 		db.getCatalog().addProvider(new CatalogProviderSYS("TRX_SYS"));
-		Session session = new Session();
+		StringBuilder id = new StringBuilder();
+		id.append("test.strings.");
+		id.append(language);
+		Session session = new Session(id.toString());
 		session.addDBEngine("MSFX", db);
 		session.setSystemTables("MSFX", "TRX_SYS");
 		session.setLocale(Locale.of(language));

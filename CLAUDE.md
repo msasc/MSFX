@@ -19,8 +19,9 @@ desktop and task concurrency packages) must be as well defined as possible.
   (Token), Parser (Node), Validator (Clause, Analysis) and Writer, with the
   vocabulary in Keyword, Operator and Function.
 - `java/src/msfx/lib/app`: `Session`: the database engines by alias, the
-  working locale and the localized strings (`getString`); a desktop
-  application installs its single session with `Session.install`.
+  working locale and the localized strings (`getString`), and the static
+  registry of sessions by identifier; a desktop application registers its
+  session as `Session.MASTER` and gets it with `Session.getMaster()`.
   `app.md`: `CatalogProviderSYS`, the system tables shared by every
   application, in the schema each application gives it.
 - `java/src/msfx/lib/ui`: the JavaFX desktop components, tested in TRXApp.
@@ -59,6 +60,12 @@ desktop and task concurrency packages) must be as well defined as possible.
 - **No design ahead.** Build only the operations the stated usage needs. When a
   gap seems to need extra machinery, first ask whether the operation causing
   it is needed at all.
+- **Nothing shared.** As a global rule, no information is shared between
+  sessions, although it could be: a session is self-contained, with its own
+  engines, pools, caches and settings, so two sessions of one process may
+  work with different databases (quality and production). The library keeps
+  no mutable static state except the registry of sessions, which holds only
+  references to them.
 - **md state.** The structural definition of a metadata object (name, data
   type, owner table, schema, database key) is held in fields, final where it
   can be, and read directly; all the other state lives in its `Properties`,

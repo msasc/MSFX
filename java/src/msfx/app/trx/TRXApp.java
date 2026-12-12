@@ -125,17 +125,17 @@ public class TRXApp extends Application {
 	}
 
 	/**
-	 * Installs the single session of the application in {@link Session}, opens
-	 * it and opens the main window, on the JavaFX thread. Closing the window ends
-	 * the application. If the session can't be opened, shows the reason and ends
-	 * the application.
+	 * Registers the single session of the application as the master session,
+	 * opens it and opens the main window, on the JavaFX thread. Closing the
+	 * window ends the application. If the session can't be opened, shows the
+	 * reason and ends the application.
 	 *
 	 * @param stage The main window, given by JavaFX.
 	 */
 	@Override
 	public void start(Stage stage) {
-		Session session = new Session();
-		Session.install(session);
+		Session session = new Session(Session.MASTER);
+		Session.register(session);
 		String error;
 		try {
 			error = openSession();
@@ -184,12 +184,12 @@ public class TRXApp extends Application {
 	}
 
 	/**
-	 * Closes the session when the application ends: the engines and their
-	 * connection pools.
+	 * Closes the master session when the application ends: the engines and
+	 * their connection pools.
 	 */
 	@Override
 	public void stop() {
-		Session session = Session.getSession();
+		Session session = Session.getMaster();
 		session.close();
 	}
 
@@ -207,7 +207,7 @@ public class TRXApp extends Application {
 	 *                      read, or a missing table can't be created.
 	 */
 	private String openSession() throws IOException, SQLException {
-		Session session = Session.getSession();
+		Session session = Session.getMaster();
 		File connectionFile = Files.findFileFromClassPath(CONNECTIONS);
 		JSONObject file;
 		try (Reader reader = new BufferedReader(new FileReader(connectionFile, StandardCharsets.UTF_8))) {
