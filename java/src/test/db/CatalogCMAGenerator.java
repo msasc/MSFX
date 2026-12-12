@@ -566,6 +566,11 @@ public class CatalogCMAGenerator {
 		line(b, "\t}");
 		line(b);
 		line(b, "\t@Override");
+		line(b, "\tpublic String getNamespace() {");
+		line(b, "\t\treturn \"cma\";");
+		line(b, "\t}");
+		line(b);
+		line(b, "\t@Override");
 		line(b, "\tpublic Domain getDomain(String name) {");
 		line(b, "\t\treturn domains.get(name);");
 		line(b, "\t}");

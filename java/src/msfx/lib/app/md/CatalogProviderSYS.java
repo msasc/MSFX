@@ -304,6 +304,15 @@ public class CatalogProviderSYS implements CatalogProvider {
 	}
 
 	/**
+	 * @return The namespace of the system tables in the keys of their texts,
+	 *         sys.
+	 */
+	@Override
+	public String getNamespace() {
+		return "sys";
+	}
+
+	/**
 	 * @param name The domain name.
 	 * @return Null: no domains are defined yet.
 	 */

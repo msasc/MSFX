@@ -130,6 +130,15 @@ Collected on 2026-12-06 from the code and earlier sessions. Not ordered.
   keeping the stored strings in step with changes in the list of possible
   values (values added, renamed or removed). Left out of the first stage of
   localized metadata texts; possible values keep their English labels.
+- TODO (2026-12-12): a utility that walks the providers and resolves every
+  table, so `STRINGS` has all the English texts before translating; today a
+  table's rows appear when it is first opened (ADR 0018).
+- `QSaveBatch` in SQL Server: the `MERGE` has no `WITH (HOLDLOCK)`, so two
+  sessions inserting the same new key at once may fail with a primary key
+  violation. Found 2026-12-12, not corrected yet.
+- PostgreSQL adapter: `LIKE` on a prefix uses an ordinary index only with the
+  C collation or a `text_pattern_ops` index; the read of the metadata texts
+  relies on it (ADR 0018).
 
 ## 4. Plan
 
@@ -1106,3 +1115,9 @@ table is created.
   returning the locale one if set. Catalog providers use `set…Default`.
   Labels of possible values left as a TODO. Next: the batch that resolves the
   texts of a table or domain, the `Localizer` interface, lazy resolution.
+- 2026-12-12: the catalog resolves the metadata texts (ADR 0018): `Localizer`
+  in md, `SessionLocalizer` in the session, lazy by language, one read per
+  table (`LIKE` plus `LEFT` on the prefix), unresolved domains read with it
+  by their keys, missing English rows stored in one batch;
+  `CatalogProvider.getNamespace()`. The system tables have their English
+  texts in `STRINGS`.

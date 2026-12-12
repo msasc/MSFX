@@ -116,6 +116,11 @@ public class CodeCatalogProvider implements CatalogProvider {
 	}
 
 	@Override
+	public String getNamespace() {
+		return "code";
+	}
+
+	@Override
 	public Domain getDomain(String name) {
 		return domains.get(name);
 	}

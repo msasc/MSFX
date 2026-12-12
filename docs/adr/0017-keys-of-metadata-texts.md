@@ -1,7 +1,8 @@
 # 0017. Keys of the metadata texts in STRINGS
 
 - Date: 2026-12-12
-- Status: Accepted (resolution of the texts by the catalog under discussion)
+- Status: Accepted (resolution by the catalog in
+  [0018](0018-catalog-resolves-metadata-texts.md))
 
 ## Context
 
@@ -63,9 +64,10 @@ md.<ns>.domain.<DOMAIN>.value.<VALUE>
 
 ## Consequences
 
-- md needs the namespace in tables and domains, and a column needs the name
-  of its domain and whether each text is its own (today `Column(name,
-  domain)` copies the texts and forgets their origin).
+- md needs the namespace of the provider of each table and domain, and a
+  column needs the name of its domain and whether each text is its own
+  (done in [0018](0018-catalog-resolves-metadata-texts.md):
+  `CatalogProvider.getNamespace()`, and `Column(name, domain)` records them).
 - md keeps both versions of each text (done 2026-12-12): `set…Default` for
   the English definition, `set…Locale` for the text in the language of the
   session (set by the catalog, or by a view for its own columns), `get…Default`

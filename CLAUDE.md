@@ -10,7 +10,9 @@ desktop and task concurrency packages) must be as well defined as possible.
 - `java/src/msfx/lib/util`: Properties, JSON, Copier, LazyMap (the lazy cache
   with a lock per key) and other utilities.
 - `java/src/msfx/lib/md`: metadata. Types, Value, Column, ColumnList, Domain,
-  Table, Index, ForeignKey, Record, Key, Catalog, CatalogProvider.
+  Table, Index, ForeignKey, Record, Key, Catalog, CatalogProvider, and
+  `Localizer`, the narrow interface through which the catalog gets the texts
+  of its tables and domains in the language of the session.
 - `java/src/msfx/lib/db`: DBEngine, connections, statements, result sets,
   `DBMetadata` (the database metadata as records), the connection pool
   (`db.pool`) and the adapters (`db.adapters`).
@@ -22,7 +24,9 @@ desktop and task concurrency packages) must be as well defined as possible.
   (`setUser`, ADMIN until there is a login), the working locale and the
   localized strings (`getString`), and the static
   registry of sessions by identifier; a desktop application registers its
-  session as `Session.MASTER` and gets it with `Session.getMaster()`.
+  session as `Session.MASTER` and gets it with `Session.getMaster()`. Its
+  package-private `SessionLog` and `SessionLocalizer` serve the log and the
+  texts of the catalogs.
   `app.md`: `CatalogProviderSYS`, the system tables shared by every
   application, in the schema each application gives it: `STRINGS`, `USERS`,
   `LOGS`.
@@ -77,7 +81,9 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   strings created from the code ([0011](docs/adr/0011-localized-strings.md)),
   with keys generated from the metadata for its texts, like
   `md.sys.table.LOGS.column.LOG_ID.header`
-  ([0017](docs/adr/0017-keys-of-metadata-texts.md)), users, identification only ([0014](docs/adr/0014-users-identification-first.md)),
+  ([0017](docs/adr/0017-keys-of-metadata-texts.md)), resolved lazily by the
+  catalog, one read per table
+  ([0018](docs/adr/0018-catalog-resolves-metadata-texts.md)), users, identification only ([0014](docs/adr/0014-users-identification-first.md)),
   and the log, written in the background
   ([0015](docs/adr/0015-logging-to-a-system-table.md)).
 - **Database structure.** Metadata read as records with the standard JDBC
@@ -105,9 +111,10 @@ format; immutability of `Value`; the md layer that builds tables from
 metadata records; the "Update database" process; access control and login;
 log retention and viewer; saved desktop layouts; for a server, generated
 session identifiers, `getCurrent()` per request and session expiry; the
-`Copier` bug with unlabelled possible values; how the catalog resolves the
-metadata texts in the language of the session; localized labels of possible
-values (TODO, keeping the strings in step with changes in the values).
+`Copier` bug with unlabelled possible values; localized labels of possible
+values (TODO, keeping the strings in step with changes in the values); a
+utility to fill the English texts of every table before translating;
+`WITH (HOLDLOCK)` in the SQL Server `MERGE` of `QSaveBatch`.
 
 ## Design rules
 

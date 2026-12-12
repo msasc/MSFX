@@ -372,6 +372,11 @@ public class CatalogCMA implements CatalogProvider {
 	}
 
 	@Override
+	public String getNamespace() {
+		return "cma";
+	}
+
+	@Override
 	public Domain getDomain(String name) {
 		return domains.get(name);
 	}

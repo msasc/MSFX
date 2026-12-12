@@ -29,6 +29,7 @@ import msfx.lib.app.Session;
 import msfx.lib.app.md.CatalogProviderSYS;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.adapters.DBEngineSQLServer;
+import msfx.lib.db.query.Logical;
 import msfx.lib.db.query.QCreateTable;
 import msfx.lib.db.query.QDelete;
 import msfx.lib.db.query.QInsert;
@@ -36,9 +37,12 @@ import msfx.lib.db.query.QSelect;
 import msfx.lib.log.Level;
 import msfx.lib.log.Log;
 import msfx.lib.md.Catalog;
+import msfx.lib.md.CatalogProvider;
 import msfx.lib.md.Column;
+import msfx.lib.md.Domain;
 import msfx.lib.md.Record;
 import msfx.lib.md.Table;
+import msfx.lib.md.Types;
 import msfx.lib.md.Value;
 import test.claude.Check;
 import test.claude.Fixture;
@@ -163,6 +167,7 @@ public class TestSession {
 		if (database) {
 			users();
 			strings();
+			metadataTexts();
 			logs();
 		}
 	}
@@ -190,7 +195,8 @@ public class TestSession {
 	}
 
 	/**
-	 * Deletes the strings of the tests, whose keys start with test.
+	 * Deletes the strings of the tests, whose keys start with test., and the
+	 * texts of the metadata of namespace test, whose keys start with md.test.
 	 *
 	 * @param session A session on the msfx database.
 	 * @throws SQLException If a database access error occurs.
@@ -201,6 +207,7 @@ public class TestSession {
 		QDelete delete = new QDelete(db);
 		delete.from(table, "S");
 		delete.getWhere().cond("S.STRING_KEY LIKE ?", new Value("test.%"));
+		delete.getWhere().cond(Logical.OR, "S.STRING_KEY LIKE ?", new Value("md.test.%"));
 		delete.execute();
 	}
 
@@ -210,6 +217,18 @@ public class TestSession {
 	 * @throws SQLException If a database access error occurs.
 	 */
 	private static String storedTestStrings(Session session) throws SQLException {
+		String text = storedTestStrings(session, "test.%");
+		return text;
+	}
+
+	/**
+	 * @param session A session on the msfx database.
+	 * @param pattern The LIKE pattern of the keys.
+	 * @return The strings stored whose keys match the pattern, key, language
+	 *         and text, ordered.
+	 * @throws SQLException If a database access error occurs.
+	 */
+	private static String storedTestStrings(Session session, String pattern) throws SQLException {
 		DBEngine db = session.getDBEngine("MSFX");
 		Table table = db.getCatalog().getTable("TRX_SYS", CatalogProviderSYS.STRINGS);
 		QSelect select = new QSelect(db);
@@ -220,7 +239,7 @@ public class TestSession {
 			expr.append(column.getName());
 			select.addColumn(expr.toString(), column.getName(), column);
 		}
-		select.getWhere().cond("S.STRING_KEY LIKE ?", new Value("test.%"));
+		select.getWhere().cond("S.STRING_KEY LIKE ?", new Value(pattern));
 		select.orderBy(CatalogProviderSYS.STRINGS_STRING_KEY, CatalogProviderSYS.STRINGS_LANGUAGE);
 		StringBuilder b = new StringBuilder();
 		for (Record record : select.readList()) {
@@ -430,6 +449,105 @@ public class TestSession {
 							.concat("test.session.placeholder en Placeholder replaced"));
 		} catch (SQLException exc) {
 			report(false, "Strings in the database", exc.getMessage(), "no error");
+		} finally {
+			try {
+				deleteTestStrings(english);
+			} catch (SQLException exc) {
+				report(false, "Test strings deleted", exc.getMessage(), "no error");
+			}
+			english.close();
+		}
+	}
+
+	/**
+	 * @return A provider of the tests, namespace test: a domain CTEST with a
+	 *         label, and a table T_A whose column CTEST takes its label from the
+	 *         domain and has its own header.
+	 */
+	private static CatalogProvider textsProvider() {
+		Domain domain = new Domain("CTEST", Types.STRING, 10, -1);
+		domain.setLabelDefault("Test code");
+		Table table = new Table("T_A");
+		table.setTitleDefault("Table A");
+		Column column = new Column(domain);
+		column.setHeaderDefault("Code");
+		table.columns().add(column);
+		CatalogProvider provider = new CatalogProvider() {
+			@Override
+			public String getNamespace() {
+				return "test";
+			}
+			@Override
+			public Domain getDomain(String name) {
+				return "CTEST".equals(name) ? domain : null;
+			}
+			@Override
+			public Table getTable(String schema, String name) {
+				return "T_A".equals(name) ? table : null;
+			}
+			@Override
+			public List<String> getAllDomainNames() {
+				return List.of("CTEST");
+			}
+			@Override
+			public List<String> getAllTableNames(String schema) {
+				return List.of("T_A");
+			}
+		};
+		return provider;
+	}
+
+	/**
+	 * @param session A session on the msfx database.
+	 * @return The texts of table T_A of the test provider: title, header and
+	 *         label of its column.
+	 */
+	private static String textsOfTable(Session session) {
+		Table table = session.getDBEngine("MSFX").getCatalog().getTable("TRX_TMP", "T_A");
+		Column column = table.columns().get("CTEST");
+		StringBuilder b = new StringBuilder();
+		b.append(table.getTitle());
+		b.append(", ");
+		b.append(column.getHeader());
+		b.append(", ");
+		b.append(column.getLabel());
+		return b.toString();
+	}
+
+	/**
+	 * Checks the texts of the metadata on the msfx database, with the keys of
+	 * namespace test deleted before and after: the English defaults stored, a
+	 * translation read, and a change of language.
+	 */
+	private static void metadataTexts() {
+		section("Metadata texts in the database");
+		Session english = stringsSession("en");
+		english.getDBEngine("MSFX").getCatalog().addProvider(textsProvider());
+		try {
+			deleteTestStrings(english);
+			equal("English texts", textsOfTable(english), "Table A, Code, Test code");
+			equal("English defaults stored, the label with the key of the domain",
+					storedTestStrings(english, "md.test.%"),
+					"md.test.domain.CTEST.label en Test code; md.test.table.T_A.column.CTEST.header en Code; "
+							.concat("md.test.table.T_A.title en Table A"));
+
+			DBEngine db = english.getDBEngine("MSFX");
+			Table strings = db.getCatalog().getTable("TRX_SYS", CatalogProviderSYS.STRINGS);
+			QInsert insert = new QInsert(db);
+			Value[] title = { new Value("md.test.table.T_A.title"), new Value("es"), new Value("Tabla A") };
+			insert.execute(new Record(strings.columns(), title));
+			Value[] label = { new Value("md.test.domain.CTEST.label"), new Value("es"), new Value("Código") };
+			insert.execute(new Record(strings.columns(), label));
+
+			Session spanish = stringsSession("es");
+			spanish.getDBEngine("MSFX").getCatalog().addProvider(textsProvider());
+			equal("Spanish texts, English where there is none", textsOfTable(spanish), "Tabla A, Code, Código");
+			spanish.close();
+
+			english.setLocale(Locale.of("es"));
+			equal("The language changed: resolved again", textsOfTable(english), "Tabla A, Code, Código");
+		} catch (SQLException exc) {
+			report(false, "Metadata texts in the database", exc.getMessage(), "no error");
 		} finally {
 			try {
 				deleteTestStrings(english);

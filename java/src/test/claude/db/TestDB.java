@@ -582,6 +582,10 @@ public class TestDB {
 		designs.put("TMSFX_CHILD", child);
 		CatalogProvider provider = new CatalogProvider() {
 			@Override
+			public String getNamespace() {
+				return "test";
+			}
+			@Override
 			public Domain getDomain(String name) {
 				return null;
 			}

@@ -23,3 +23,4 @@ its file with the status "Superseded by NNNN".
 | [0015](0015-logging-to-a-system-table.md) | Logging to a system table, written in the background | 2026-12-12 |
 | [0016](0016-localized-texts-as-large-strings.md) | Localized texts as large strings in every engine | 2026-12-12 |
 | [0017](0017-keys-of-metadata-texts.md) | Keys of the metadata texts in STRINGS | 2026-12-12 |
+| [0018](0018-catalog-resolves-metadata-texts.md) | The catalog resolves the metadata texts lazily, one table per read | 2026-12-12 |

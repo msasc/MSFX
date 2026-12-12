@@ -115,10 +115,17 @@ public class Column implements Copyable<Column> {
 	 */
 	public Column(String name, Domain domain) {
 		this(name, Objects.requireNonNull(domain, "Domain can not be null").getDataType());
-		/* Both versions of each text, so a column of a localized domain shows its language. */
+		/*
+		 * Both versions of each text, so a column of a localized domain shows its
+		 * language, and which texts come from the domain, so the catalog
+		 * localizes them with the keys of the domain until the column sets its
+		 * own.
+		 */
+		props.put("domain-name", domain.getName());
 		String headerDefault = domain.getHeaderDefault();
 		if (headerDefault != null) {
 			props.put("header-default", headerDefault);
+			props.put("header-from-domain", Boolean.TRUE);
 		}
 		String headerLocale = domain.getHeaderLocale();
 		if (headerLocale != null) {
@@ -127,6 +134,7 @@ public class Column implements Copyable<Column> {
 		String labelDefault = domain.getLabelDefault();
 		if (labelDefault != null) {
 			props.put("label-default", labelDefault);
+			props.put("label-from-domain", Boolean.TRUE);
 		}
 		String labelLocale = domain.getLabelLocale();
 		if (labelLocale != null) {
@@ -135,6 +143,7 @@ public class Column implements Copyable<Column> {
 		String descriptionDefault = domain.getDescriptionDefault();
 		if (descriptionDefault != null) {
 			props.put("description-default", descriptionDefault);
+			props.put("description-from-domain", Boolean.TRUE);
 		}
 		String descriptionLocale = domain.getDescriptionLocale();
 		if (descriptionLocale != null) {
@@ -598,6 +607,7 @@ public class Column implements Copyable<Column> {
 	public void setHeaderDefault(String header) {
 		Objects.requireNonNull(header, "Header can not be null");
 		props.put("header-default", header);
+		props.remove("header-from-domain");
 	}
 
 	/**
@@ -648,6 +658,7 @@ public class Column implements Copyable<Column> {
 	public void setLabelDefault(String label) {
 		Objects.requireNonNull(label, "Label can not be null");
 		props.put("label-default", label);
+		props.remove("label-from-domain");
 	}
 
 	/**
@@ -697,6 +708,7 @@ public class Column implements Copyable<Column> {
 	public void setDescriptionDefault(String description) {
 		Objects.requireNonNull(description, "Description can not be null");
 		props.put("description-default", description);
+		props.remove("description-from-domain");
 	}
 
 	/**
@@ -716,6 +728,38 @@ public class Column implements Copyable<Column> {
 	public void setDescriptionLocale(String description) {
 		Objects.requireNonNull(description, "Description can not be null");
 		props.put("description-locale", description);
+	}
+
+	/**
+	 * @return The name of the domain the column was created from, or null, for
+	 *         the catalog to localize the texts taken from it.
+	 */
+	String getDomainName() {
+		return props.getString("domain-name", null);
+	}
+
+	/**
+	 * @return Whether the default header was taken from the domain and not set
+	 *         in the column afterwards.
+	 */
+	boolean isHeaderFromDomain() {
+		return props.getBoolean("header-from-domain", false);
+	}
+
+	/**
+	 * @return Whether the default label was taken from the domain and not set in
+	 *         the column afterwards.
+	 */
+	boolean isLabelFromDomain() {
+		return props.getBoolean("label-from-domain", false);
+	}
+
+	/**
+	 * @return Whether the default description was taken from the domain and not
+	 *         set in the column afterwards.
+	 */
+	boolean isDescriptionFromDomain() {
+		return props.getBoolean("description-from-domain", false);
 	}
 
 	/**

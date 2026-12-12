@@ -195,6 +195,11 @@ public final class Session {
 	 * The log of the session.
 	 */
 	private final SessionLog log;
+	/**
+	 * The localizer of the catalogs of the engines, for the texts of the
+	 * metadata.
+	 */
+	private final SessionLocalizer localizer;
 
 	/**
 	 * Creates an empty session, not registered.
@@ -208,6 +213,7 @@ public final class Session {
 		Function.P1<String, Map<String, String>, SQLException> loader = key -> loadTexts(key);
 		strings = new LazyMap<>(loader);
 		log = new SessionLog(this);
+		localizer = new SessionLocalizer(this);
 	}
 
 	/**
@@ -251,6 +257,14 @@ public final class Session {
 	 */
 	Table getLogsTable() {
 		return logsTable;
+	}
+
+	/**
+	 * @return The table of the localized strings, or null while not set, for
+	 *         the localizer.
+	 */
+	Table getStringsTable() {
+		return stringsTable;
 	}
 
 	/**
@@ -609,13 +623,18 @@ public final class Session {
 
 	/**
 	 * Adds a database engine, under an alias that the application uses to get
-	 * it. Aliases are compared ignoring case.
+	 * it. Aliases are compared ignoring case. The engine gets the log of the
+	 * session, and its catalog the localizer of the session, so its domains and
+	 * tables get their texts in the working language once the system tables
+	 * are set.
 	 *
 	 * @param alias The alias.
 	 * @param db    The engine.
 	 * @throws IllegalArgumentException If the alias or the engine is null, or an
 	 *                                  engine with the same alias was already
 	 *                                  added.
+	 * @throws IllegalStateException    If the engine was already added to a
+	 *                                  session.
 	 */
 	public void addDBEngine(String alias, DBEngine db) {
 		if (alias == null) {
@@ -633,6 +652,7 @@ public final class Session {
 		}
 		engines.put(key, db);
 		db.setLog(log);
+		db.getCatalog().setLocalizer(localizer);
 	}
 
 	/**

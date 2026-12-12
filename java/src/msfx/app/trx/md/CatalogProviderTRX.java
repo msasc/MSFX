@@ -37,6 +37,14 @@ public class CatalogProviderTRX implements CatalogProvider {
 	}
 
 	/**
+	 * @return The namespace of the TRX tables in the keys of their texts, trx.
+	 */
+	@Override
+	public String getNamespace() {
+		return "trx";
+	}
+
+	/**
 	 * @param name The domain name.
 	 * @return Null: no domains are defined yet.
 	 */

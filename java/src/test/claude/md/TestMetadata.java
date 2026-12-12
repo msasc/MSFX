@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -29,11 +30,14 @@ import java.util.Set;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.adapters.DBEngineOracle;
 import msfx.lib.db.adapters.DBEngineSQLServer;
+import msfx.lib.md.Catalog;
+import msfx.lib.md.CatalogProvider;
 import msfx.lib.md.Column;
 import msfx.lib.md.ColumnList;
 import msfx.lib.md.DataType;
 import msfx.lib.md.Domain;
 import msfx.lib.md.Key;
+import msfx.lib.md.Localizer;
 import msfx.lib.md.Record;
 import msfx.lib.md.Table;
 import msfx.lib.md.Types;
@@ -389,6 +393,204 @@ public class TestMetadata {
 	}
 
 	/**
+	 * Localizer of the tests: texts of a language as the language and the
+	 * default, like es:Articles, and each call recorded.
+	 */
+	private static class TestLocalizer implements Localizer {
+		/**
+		 * The language, null while texts can not be resolved.
+		 */
+		private String language;
+		/**
+		 * Whether the reads fail.
+		 */
+		private boolean failing;
+		/**
+		 * The calls, the prefix or "keys", and the keys asked.
+		 */
+		private final List<String> calls = new ArrayList<>();
+
+		@Override
+		public String getLanguage() {
+			return language;
+		}
+
+		@Override
+		public Map<String, String> localize(String language, String prefix, Map<String, String> defaults) {
+			StringBuilder call = new StringBuilder();
+			call.append(prefix);
+			call.append(" ");
+			call.append(defaults.keySet());
+			calls.add(call.toString());
+			return texts(language, defaults);
+		}
+
+		@Override
+		public Map<String, String> localize(String language, Map<String, String> defaults) {
+			StringBuilder call = new StringBuilder();
+			call.append("keys ");
+			call.append(defaults.keySet());
+			calls.add(call.toString());
+			return texts(language, defaults);
+		}
+
+		/**
+		 * @param language The language.
+		 * @param defaults The defaults by key.
+		 * @return The texts, or null if failing.
+		 */
+		private Map<String, String> texts(String language, Map<String, String> defaults) {
+			if (failing) {
+				return null;
+			}
+			Map<String, String> texts = new LinkedHashMap<>();
+			for (Map.Entry<String, String> entry : defaults.entrySet()) {
+				StringBuilder text = new StringBuilder();
+				text.append(language);
+				text.append(":");
+				text.append(entry.getValue());
+				texts.put(entry.getKey(), text.toString());
+			}
+			return texts;
+		}
+	}
+
+	/**
+	 * Provider of the tests, namespace test: a domain CARTICLE, and tables
+	 * ARTICLES and STOCK whose CARTICLE columns take texts from it, ARTICLES
+	 * with its own header.
+	 */
+	private static class TestProvider implements CatalogProvider {
+		/**
+		 * The domain.
+		 */
+		private final Domain article = new Domain("CARTICLE", Types.STRING, 20, -1);
+		/**
+		 * The tables by name.
+		 */
+		private final Map<String, Table> tables = new LinkedHashMap<>();
+
+		/**
+		 * Defines the domain and the tables.
+		 */
+		TestProvider() {
+			article.setHeaderDefault("Article");
+			article.setLabelDefault("Article code");
+			Table articles = new Table("ARTICLES");
+			articles.setTitleDefault("Articles");
+			Column code = new Column(article);
+			code.setHeaderDefault("Code");
+			articles.columns().add(code);
+			Column name = new Column("DARTICLE", Types.STRING, 100, -1);
+			name.setLabelDefault("Description");
+			articles.columns().add(name);
+			tables.put("ARTICLES", articles);
+			Table stock = new Table("STOCK");
+			stock.setTitleDefault("Stock");
+			stock.columns().add(new Column(article));
+			tables.put("STOCK", stock);
+		}
+
+		@Override
+		public String getNamespace() {
+			return "test";
+		}
+
+		@Override
+		public Domain getDomain(String name) {
+			return "CARTICLE".equals(name) ? article : null;
+		}
+
+		@Override
+		public Table getTable(String schema, String name) {
+			return tables.get(name);
+		}
+
+		@Override
+		public List<String> getAllDomainNames() {
+			return List.of("CARTICLE");
+		}
+
+		@Override
+		public List<String> getAllTableNames(String schema) {
+			return List.copyOf(tables.keySet());
+		}
+	}
+
+	/**
+	 * Checks the texts of a catalog with a localizer: keys, the texts taken from
+	 * domains, laziness, copies never changed, and failures.
+	 */
+	private static void localizedCatalog() {
+		section("Localized catalog");
+		TestProvider provider = new TestProvider();
+		Catalog plain = new Catalog();
+		plain.addProvider(provider);
+		equal("Without localizer: the English texts", plain.getTable("S", "ARTICLES").getTitle(), "Articles");
+
+		TestLocalizer localizer = new TestLocalizer();
+		Catalog catalog = new Catalog();
+		catalog.addProvider(provider);
+		catalog.setLocalizer(localizer);
+		Table before = catalog.getTable("S", "ARTICLES");
+		StringBuilder unresolved = new StringBuilder();
+		unresolved.append(before.getTitle());
+		unresolved.append(", ");
+		unresolved.append(localizer.calls.size());
+		unresolved.append(" calls");
+		equal("No language yet: English, nothing read", unresolved.toString(), "Articles, 0 calls");
+
+		localizer.language = "es";
+		Table articles = catalog.getTable("S", "ARTICLES");
+		equal("Reads: the table by its prefix, then the domain by its keys", String.join("\n", localizer.calls), lines(
+				"md.test.table.ARTICLES. [md.test.table.ARTICLES.title, "
+						.concat("md.test.table.ARTICLES.column.CARTICLE.header, ")
+						.concat("md.test.table.ARTICLES.column.DARTICLE.label]"),
+				"keys [md.test.domain.CARTICLE.header, md.test.domain.CARTICLE.label]"));
+		Column code = articles.columns().get("CARTICLE");
+		StringBuilder texts = new StringBuilder();
+		texts.append(articles.getTitle());
+		texts.append(", ");
+		texts.append(code.getHeader());
+		texts.append(", ");
+		texts.append(code.getLabel());
+		texts.append(", ");
+		texts.append(articles.columns().get("DARTICLE").getLabel());
+		equal("Own header, label from the domain", texts.toString(),
+				"es:Articles, es:Code, es:Article code, es:Description");
+		check("A new copy, the one returned before unchanged", before != articles && before.getTitleLocale() == null,
+				true);
+
+		localizer.calls.clear();
+		check("Same language: the same table", catalog.getTable("S", "ARTICLES") == articles, true);
+		Table stock = catalog.getTable("S", "STOCK");
+		equal("Domain already resolved: only the table read", String.join("\n", localizer.calls),
+				"md.test.table.STOCK. [md.test.table.STOCK.title]");
+		equal("Its column with the texts of the domain", stock.columns().get("CARTICLE").getHeader(), "es:Article");
+		Domain domain = catalog.getDomain("CARTICLE");
+		StringBuilder domainTexts = new StringBuilder();
+		domainTexts.append(domain.getLabel());
+		domainTexts.append(", ");
+		domainTexts.append(provider.article.getLabelLocale());
+		equal("The domain resolved, the provider's unchanged", domainTexts.toString(), "es:Article code, null");
+
+		localizer.calls.clear();
+		localizer.language = "fr";
+		localizer.failing = true;
+		Table failed = catalog.getTable("S", "ARTICLES");
+		check("Read failing: the table kept before", failed == articles, true);
+		localizer.failing = false;
+		Table french = catalog.getTable("S", "ARTICLES");
+		StringBuilder retried = new StringBuilder();
+		retried.append(french.getTitle());
+		retried.append(", ");
+		retried.append(localizer.calls.size());
+		retried.append(" calls");
+		equal("Failed once, then table and domain read again", retried.toString(), "fr:Articles, 3 calls");
+		error("A second localizer", IllegalStateException.class, () -> catalog.setLocalizer(localizer));
+	}
+
+	/**
 	 * Checks the lookup ignoring case in a column list with many columns.
 	 */
 	private static void columnList() {
@@ -468,6 +670,7 @@ public class TestMetadata {
 		tables();
 		domains();
 		texts();
+		localizedCatalog();
 		columnList();
 		keys();
 	}
