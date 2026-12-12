@@ -167,22 +167,24 @@ public class CatalogProviderSYS implements CatalogProvider {
 	 */
 	private static Table createStrings() {
 		Table table = new Table(STRINGS);
+		table.setTitleDefault("Localized strings");
+		table.setDescriptionDefault("Texts shown by the applications, one row per key and language");
 
-		Column key = new Column(STRINGS_STRING_KEY, Types.STRING, 100, -1);
-		key.setHeader("Key");
-		key.setLabel("String key");
-		key.setDescription("Key of the string, in lower case with dots by package, like ui.dock.detach_view");
+		Column key = new Column(STRINGS_STRING_KEY, Types.STRING, 1024, -1);
+		key.setHeaderDefault("Key");
+		key.setLabelDefault("String key");
+		key.setDescriptionDefault("Key of the string, in lower case with dots by package, like ui.dock.detach_view");
 		table.columns().add(key);
 
 		Column language = new Column(STRINGS_LANGUAGE, Types.STRING, 3, -1);
-		language.setHeader("Lang");
-		language.setLabel("Language");
-		language.setDescription("Language code in lower case, at the first level only, like en or es");
+		language.setHeaderDefault("Lang");
+		language.setLabelDefault("Language");
+		language.setDescriptionDefault("Language code in lower case, at the first level only, like en or es");
 		table.columns().add(language);
 
-		Column text = new Column(STRINGS_STRING_TEXT, Types.STRING, 2000, -1);
-		text.setHeader("Text");
-		text.setLabel("String text");
+		Column text = new Column(STRINGS_STRING_TEXT, Types.STRING, -1, -1);
+		text.setHeaderDefault("Text");
+		text.setLabelDefault("String text");
 		table.columns().add(text);
 
 		Index primaryKey = new Index(table);
@@ -196,22 +198,24 @@ public class CatalogProviderSYS implements CatalogProvider {
 	 */
 	private static Table createUsers() {
 		Table table = new Table(USERS);
+		table.setTitleDefault("Users");
+		table.setDescriptionDefault("Users of the applications, with the language of their sessions");
 
 		Column userId = new Column(USERS_USER_ID, Types.STRING, 30, -1);
-		userId.setHeader("User");
-		userId.setLabel("User code");
-		userId.setDescription("Login code of the user, in upper case, like ADMIN");
+		userId.setHeaderDefault("User");
+		userId.setLabelDefault("User code");
+		userId.setDescriptionDefault("Login code of the user, in upper case, like ADMIN");
 		table.columns().add(userId);
 
 		Column userName = new Column(USERS_USER_NAME, Types.STRING, 100, -1);
-		userName.setHeader("Name");
-		userName.setLabel("User name");
+		userName.setHeaderDefault("Name");
+		userName.setLabelDefault("User name");
 		table.columns().add(userName);
 
 		Column language = new Column(USERS_LANGUAGE, Types.STRING, 3, -1);
-		language.setHeader("Lang");
-		language.setLabel("Language");
-		language.setDescription("Language of the user, like en, the working language of its sessions");
+		language.setHeaderDefault("Lang");
+		language.setLabelDefault("Language");
+		language.setDescriptionDefault("Language of the user, like en, the working language of its sessions");
 		table.columns().add(language);
 
 		Index primaryKey = new Index(table);
@@ -227,21 +231,23 @@ public class CatalogProviderSYS implements CatalogProvider {
 	 */
 	private static Table createLogs() {
 		Table table = new Table(LOGS);
+		table.setTitleDefault("Log entries");
+		table.setDescriptionDefault("Entries written to the log by the sessions, with level, origin and exception");
 
 		Column logId = new Column(LOGS_LOG_ID, Types.STRING, 36, -1);
-		logId.setHeader("Id");
-		logId.setLabel("Log identifier");
-		logId.setDescription("Time-ordered UUID of the entry, so the entries sort by the time they were written");
+		logId.setHeaderDefault("Id");
+		logId.setLabelDefault("Log identifier");
+		logId.setDescriptionDefault("Time-ordered UUID of the entry, so entries sort by the time they were written");
 		table.columns().add(logId);
 
 		Column logTime = new Column(LOGS_LOG_TIME, Types.DATETIME, -1, -1);
-		logTime.setHeader("Time");
-		logTime.setLabel("Log time");
+		logTime.setHeaderDefault("Time");
+		logTime.setLabelDefault("Log time");
 		table.columns().add(logTime);
 
 		Column level = new Column(LOGS_LOG_LEVEL, Types.STRING, 7, -1);
-		level.setHeader("Level");
-		level.setLabel("Log level");
+		level.setHeaderDefault("Level");
+		level.setLabelDefault("Log level");
 		for (Level value : Level.values()) {
 			level.setPossibleValue(new Value(value.name()), value.name());
 		}
@@ -249,43 +255,43 @@ public class CatalogProviderSYS implements CatalogProvider {
 		table.columns().add(level);
 
 		Column sessionId = new Column(LOGS_SESSION_ID, Types.STRING, 100, -1);
-		sessionId.setHeader("Session");
-		sessionId.setLabel("Session identifier");
-		sessionId.setDescription("Identifier of the session that wrote the entry, MASTER on a desktop");
+		sessionId.setHeaderDefault("Session");
+		sessionId.setLabelDefault("Session identifier");
+		sessionId.setDescriptionDefault("Identifier of the session that wrote the entry, MASTER on a desktop");
 		table.columns().add(sessionId);
 
 		Column userId = new Column(LOGS_USER_ID, Types.STRING, 30, -1);
-		userId.setHeader("User");
-		userId.setLabel("User code");
+		userId.setHeaderDefault("User");
+		userId.setLabelDefault("User code");
 		table.columns().add(userId);
 
 		Column hostName = new Column(LOGS_HOST_NAME, Types.STRING, 100, -1);
-		hostName.setHeader("Host");
-		hostName.setLabel("Host name");
-		hostName.setDescription("Machine where the session runs, tells apart desktops with the same user");
+		hostName.setHeaderDefault("Host");
+		hostName.setLabelDefault("Host name");
+		hostName.setDescriptionDefault("Machine where the session runs, tells apart desktops with the same user");
 		table.columns().add(hostName);
 
 		Column threadName = new Column(LOGS_THREAD_NAME, Types.STRING, 100, -1);
-		threadName.setHeader("Thread");
-		threadName.setLabel("Thread name");
+		threadName.setHeaderDefault("Thread");
+		threadName.setLabelDefault("Thread name");
 		table.columns().add(threadName);
 
 		Column source = new Column(LOGS_SOURCE, Types.STRING, 200, -1);
-		source.setHeader("Source");
-		source.setLabel("Source");
-		source.setDescription("Where the entry comes from, normally the qualified name of a class");
+		source.setHeaderDefault("Source");
+		source.setLabelDefault("Source");
+		source.setDescriptionDefault("Where the entry comes from, normally the qualified name of a class");
 		table.columns().add(source);
 
 		Column message = new Column(LOGS_MESSAGE, Types.STRING, LOGS_MESSAGE_LENGTH, -1);
-		message.setHeader("Message");
-		message.setLabel("Message");
-		message.setDescription("Message of the entry, cut if longer than the column");
+		message.setHeaderDefault("Message");
+		message.setLabelDefault("Message");
+		message.setDescriptionDefault("Message of the entry, cut if longer than the column");
 		table.columns().add(message);
 
 		Column exception = new Column(LOGS_EXCEPTION, Types.STRING, -1, -1);
-		exception.setHeader("Exception");
-		exception.setLabel("Exception stack trace");
-		exception.setDescription("Stack trace of the exception logged with the entry, empty if there is none");
+		exception.setHeaderDefault("Exception");
+		exception.setLabelDefault("Exception stack trace");
+		exception.setDescriptionDefault("Stack trace of the exception logged with the entry, empty if there is none");
 		table.columns().add(exception);
 
 		Index primaryKey = new Index(table);

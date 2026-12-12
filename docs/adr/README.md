@@ -21,3 +21,5 @@ its file with the status "Superseded by NNNN".
 | [0013](0013-reaching-the-session.md) | Reaching the session: current on the desktop, passed in when shared | 2026-12-12 |
 | [0014](0014-users-identification-first.md) | Users: identification first, access control later | 2026-12-12 |
 | [0015](0015-logging-to-a-system-table.md) | Logging to a system table, written in the background | 2026-12-12 |
+| [0016](0016-localized-texts-as-large-strings.md) | Localized texts as large strings in every engine | 2026-12-12 |
+| [0017](0017-keys-of-metadata-texts.md) | Keys of the metadata texts in STRINGS | 2026-12-12 |

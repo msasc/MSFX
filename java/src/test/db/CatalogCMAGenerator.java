@@ -599,13 +599,13 @@ public class CatalogCMAGenerator {
 		line(b, "\tprivate void domain(String name, Types type, int length, int decimals, String header, String label, String description) {");
 		line(b, "\t\tDomain domain = new Domain(name, type, length, decimals);");
 		line(b, "\t\tif (header != null) {");
-		line(b, "\t\t\tdomain.setHeader(header);");
+		line(b, "\t\t\tdomain.setHeaderDefault(header);");
 		line(b, "\t\t}");
 		line(b, "\t\tif (label != null) {");
-		line(b, "\t\t\tdomain.setLabel(label);");
+		line(b, "\t\t\tdomain.setLabelDefault(label);");
 		line(b, "\t\t}");
 		line(b, "\t\tif (description != null) {");
-		line(b, "\t\t\tdomain.setDescription(description);");
+		line(b, "\t\t\tdomain.setDescriptionDefault(description);");
 		line(b, "\t\t}");
 		line(b, "\t\tdomains.put(name, domain);");
 		line(b, "\t}");
@@ -624,13 +624,13 @@ public class CatalogCMAGenerator {
 		line(b, "\tprivate void column(Table table, String name, String domain, String header, String label, String description) {");
 		line(b, "\t\tColumn column = new Column(name, domains.get(domain));");
 		line(b, "\t\tif (header != null) {");
-		line(b, "\t\t\tcolumn.setHeader(header);");
+		line(b, "\t\t\tcolumn.setHeaderDefault(header);");
 		line(b, "\t\t}");
 		line(b, "\t\tif (label != null) {");
-		line(b, "\t\t\tcolumn.setLabel(label);");
+		line(b, "\t\t\tcolumn.setLabelDefault(label);");
 		line(b, "\t\t}");
 		line(b, "\t\tif (description != null) {");
-		line(b, "\t\t\tcolumn.setDescription(description);");
+		line(b, "\t\t\tcolumn.setDescriptionDefault(description);");
 		line(b, "\t\t}");
 		line(b, "\t\ttable.columns().add(column);");
 		line(b, "\t}");
@@ -715,7 +715,7 @@ public class CatalogCMAGenerator {
 		line(b, "\tprivate void ", methodName(table), "() {");
 		line(b, "\t\tTable table = new Table(", quote(table.name()), ");");
 		if (table.title() != null) {
-			line(b, "\t\ttable.setTitle(", quote(table.title()), ");");
+			line(b, "\t\ttable.setTitleDefault(", quote(table.title()), ");");
 		}
 		for (GenColumn column : table.columns()) {
 			line(b, "\t\tcolumn(table, ", quote(column.name()), ", ", quote(column.domain()), ", ",

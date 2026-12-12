@@ -11,9 +11,11 @@ to edit and translate.
 
 ## Decision
 
-- Strings live in the system table `STRINGS`: STRING_KEY (100), LANGUAGE (3,
-  first level only, like `en`, `es`), STRING_TEXT (2000), primary key on key
-  and language.
+- Strings live in the system table `STRINGS`: STRING_KEY (1024, 100 until
+  2026-12-12), LANGUAGE (3, first level only, like `en`, `es`), STRING_TEXT
+  (no length since 2026-12-12, 2000 before: the large type of every engine,
+  see [0016](0016-localized-texts-as-large-strings.md)), primary key on
+  key and language.
 - They are created from the code. `Session.getString(key, def)` inserts `def`
   as the English text if the key has none, and replaces an English
   placeholder; `getString(key)` inserts the key itself as the English
@@ -41,5 +43,12 @@ to edit and translate.
   screen, which makes the gap visible; a mistyped key shows too.
 - Keys share one namespace: prefixes like `ui.` for the library and `trx.`
   for TRX.
+- STRING_KEY was widened to 1024 on 2026-12-12 for the keys of table and
+  column texts, built from names of up to 128 characters. In SQL Server the
+  clustered primary key holds at most 900 bytes and strings are NVARCHAR, so
+  the table is created with a warning and a key longer than about 447
+  characters fails on insert; the expected keys stay far below. A future
+  MariaDB adapter would fail to create the table: its key limit is 3072
+  bytes, 768 characters with utf8mb4.
 - Later: the translator (filling other languages, skipping placeholders),
   the editor, messages with arguments, changing the locale while running.

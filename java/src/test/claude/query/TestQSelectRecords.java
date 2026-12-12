@@ -194,7 +194,7 @@ public class TestQSelectRecords {
 		Domain unit = pieces.columns().get("CUNIT").getDomain();
 
 		Column copy = new Column(cptype);
-		copy.setLabel("Changed");
+		copy.setLabelDefault("Changed");
 		StringBuilder copyResult = new StringBuilder();
 		copyResult.append(copy.getTable().getName());
 		copyResult.append(", ");
@@ -220,8 +220,8 @@ public class TestQSelectRecords {
 		equal("The list of the select, shared", list == select.getColumnList() ? "same list" : "another list", "same list");
 		equal("A copy of the table column, equal to it",
 				String.valueOf(list.get(0) != cptype && list.get(0).equals(cptype)), "true");
-		list.get(0).setLabel("Piece type");
-		list.get(3).setLabel("Unit changed");
+		list.get(0).setLabelDefault("Piece type");
+		list.get(3).setLabelDefault("Unit changed");
 		StringBuilder labels = new StringBuilder();
 		labels.append(cptype.getLabel());
 		labels.append(", ");

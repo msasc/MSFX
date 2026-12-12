@@ -34,6 +34,11 @@ import msfx.lib.util.Properties;
  * created with {@link Column#Column(Domain)} copies them, and can change them
  * afterwards without affecting the domain.
  * <p>
+ * The texts (header, label, description) have a default, in English, set when
+ * the domain is defined, and a version in the language of the session, set by
+ * the catalog. The plain getters return the language version if set, otherwise
+ * the default.
+ * <p>
  * The getters of the optional properties return null when not set: the
  * fallbacks, like the header falling back to the name, are applied by the
  * column.
@@ -119,51 +124,139 @@ public class Domain implements Copyable<Domain> {
 	}
 
 	/**
-	 * @return The header, or null if not set.
+	 * @return The header in the language of the session if set, otherwise the
+	 *         default header, or null if neither is set.
 	 */
 	public String getHeader() {
-		return props.getString("header", null);
+		String header = getHeaderLocale();
+		if (header == null) {
+			header = getHeaderDefault();
+		}
+		return header;
 	}
 
 	/**
-	 * @param header The header, used as table header.
+	 * @return The default header, in English, or null if not set.
+	 */
+	public String getHeaderDefault() {
+		return props.getString("header-default", null);
+	}
+
+	/**
+	 * @param header The default header, in English, used as table header.
 	 * @throws NullPointerException If the header is null.
 	 */
-	public void setHeader(String header) {
+	public void setHeaderDefault(String header) {
 		Objects.requireNonNull(header, "Header can not be null");
-		props.put("header", header);
+		props.put("header-default", header);
 	}
 
 	/**
-	 * @return The label, or null if not set.
+	 * @return The header in the language of the session, or null if not set.
+	 */
+	public String getHeaderLocale() {
+		return props.getString("header-locale", null);
+	}
+
+	/**
+	 * @param header The header in the language of the session, set by the
+	 *               catalog for the domains it returns.
+	 * @throws NullPointerException If the header is null.
+	 */
+	public void setHeaderLocale(String header) {
+		Objects.requireNonNull(header, "Header can not be null");
+		props.put("header-locale", header);
+	}
+
+	/**
+	 * @return The label in the language of the session if set, otherwise the
+	 *         default label, or null if neither is set.
 	 */
 	public String getLabel() {
-		return props.getString("label", null);
+		String label = getLabelLocale();
+		if (label == null) {
+			label = getLabelDefault();
+		}
+		return label;
 	}
 
 	/**
-	 * @param label The label, used as form label.
+	 * @return The default label, in English, or null if not set.
+	 */
+	public String getLabelDefault() {
+		return props.getString("label-default", null);
+	}
+
+	/**
+	 * @param label The default label, in English, used as form label.
 	 * @throws NullPointerException If the label is null.
 	 */
-	public void setLabel(String label) {
+	public void setLabelDefault(String label) {
 		Objects.requireNonNull(label, "Label can not be null");
-		props.put("label", label);
+		props.put("label-default", label);
 	}
 
 	/**
-	 * @return The description, or null if not set.
+	 * @return The label in the language of the session, or null if not set.
+	 */
+	public String getLabelLocale() {
+		return props.getString("label-locale", null);
+	}
+
+	/**
+	 * @param label The label in the language of the session, set by the catalog
+	 *              for the domains it returns.
+	 * @throws NullPointerException If the label is null.
+	 */
+	public void setLabelLocale(String label) {
+		Objects.requireNonNull(label, "Label can not be null");
+		props.put("label-locale", label);
+	}
+
+	/**
+	 * @return The description in the language of the session if set, otherwise
+	 *         the default description, or null if neither is set.
 	 */
 	public String getDescription() {
-		return props.getString("description", null);
+		String description = getDescriptionLocale();
+		if (description == null) {
+			description = getDescriptionDefault();
+		}
+		return description;
 	}
 
 	/**
-	 * @param description The description.
+	 * @return The default description, in English, or null if not set.
+	 */
+	public String getDescriptionDefault() {
+		return props.getString("description-default", null);
+	}
+
+	/**
+	 * @param description The default description, in English.
 	 * @throws NullPointerException If the description is null.
 	 */
-	public void setDescription(String description) {
+	public void setDescriptionDefault(String description) {
 		Objects.requireNonNull(description, "Description can not be null");
-		props.put("description", description);
+		props.put("description-default", description);
+	}
+
+	/**
+	 * @return The description in the language of the session, or null if not
+	 *         set.
+	 */
+	public String getDescriptionLocale() {
+		return props.getString("description-locale", null);
+	}
+
+	/**
+	 * @param description The description in the language of the session, set by
+	 *                    the catalog for the domains it returns.
+	 * @throws NullPointerException If the description is null.
+	 */
+	public void setDescriptionLocale(String description) {
+		Objects.requireNonNull(description, "Description can not be null");
+		props.put("description-locale", description);
 	}
 
 	/**

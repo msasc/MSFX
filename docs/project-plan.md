@@ -125,6 +125,11 @@ Collected on 2026-12-06 from the code and earlier sessions. Not ordered.
   setters further; the author has many doubts on it. Meanwhile `md.Key`
   keeps its values as given, for performance in loops: changing them is an
   error of the caller, as with `Record`.
+- TODO (author, 2026-12-12): localized labels of possible values. Their keys
+  are already in ADR 0017 (`….value.<VALUE>`), but localizing them implies
+  keeping the stored strings in step with changes in the list of possible
+  values (values added, renamed or removed). Left out of the first stage of
+  localized metadata texts; possible values keep their English labels.
 
 ## 4. Plan
 
@@ -1091,3 +1096,13 @@ table is created.
 - 2026-12-12: architecture decisions recorded as ADRs in `docs/adr/`.
 - 2026-12-12: rule for column texts (a short header for tables, a label for
   forms, a description when needed); applied to the system tables.
+- 2026-12-12: titles and descriptions of the system tables; STRING_KEY 1024,
+  STRING_TEXT the large type of every engine (`CLOB` in Oracle, ADR 0016).
+- 2026-12-12: keys of the metadata texts agreed (ADR 0017); next, the catalog
+  resolving the texts from `STRINGS`, which needs the session.
+- 2026-12-12: English as the lingua franca of the development, md
+  definitions included. Texts of tables, columns and domains with a default
+  (English) and a locale version: `set…Default`, `set…Locale`, and `get…`
+  returning the locale one if set. Catalog providers use `set…Default`.
+  Labels of possible values left as a TODO. Next: the batch that resolves the
+  texts of a table or domain, the `Localizer` interface, lazy resolution.

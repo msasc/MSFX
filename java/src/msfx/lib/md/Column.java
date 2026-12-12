@@ -40,6 +40,11 @@ import msfx.lib.util.Properties;
  * <li>When the column has possible values, the default value must be one of
  * them. Set the possible values before the default value.</li>
  * </ul>
+ * <p>
+ * The texts (header, label, description) have a default, in English, set when
+ * the column is defined, and a version in the language of the session, set by
+ * the catalog. The plain getters return the language version if set,
+ * otherwise the default, otherwise their fallback, so a view only needs them.
  *
  * @author Miquel Sas
  */
@@ -110,14 +115,30 @@ public class Column implements Copyable<Column> {
 	 */
 	public Column(String name, Domain domain) {
 		this(name, Objects.requireNonNull(domain, "Domain can not be null").getDataType());
-		if (domain.getHeader() != null) {
-			props.put("header", domain.getHeader());
+		/* Both versions of each text, so a column of a localized domain shows its language. */
+		String headerDefault = domain.getHeaderDefault();
+		if (headerDefault != null) {
+			props.put("header-default", headerDefault);
 		}
-		if (domain.getLabel() != null) {
-			props.put("label", domain.getLabel());
+		String headerLocale = domain.getHeaderLocale();
+		if (headerLocale != null) {
+			props.put("header-locale", headerLocale);
 		}
-		if (domain.getDescription() != null) {
-			props.put("description", domain.getDescription());
+		String labelDefault = domain.getLabelDefault();
+		if (labelDefault != null) {
+			props.put("label-default", labelDefault);
+		}
+		String labelLocale = domain.getLabelLocale();
+		if (labelLocale != null) {
+			props.put("label-locale", labelLocale);
+		}
+		String descriptionDefault = domain.getDescriptionDefault();
+		if (descriptionDefault != null) {
+			props.put("description-default", descriptionDefault);
+		}
+		String descriptionLocale = domain.getDescriptionLocale();
+		if (descriptionLocale != null) {
+			props.put("description-locale", descriptionLocale);
 		}
 		/* Already checked by the domain, with the same type, length, decimals and nullable. */
 		if (domain.hasPossibleValues()) {
@@ -166,10 +187,11 @@ public class Column implements Copyable<Column> {
 	/**
 	 * Returns a new domain with the definition of the column, to define other
 	 * columns like it, for instance the columns of a select. It has the name and
-	 * the data type of the column, and the header, label, description, possible
-	 * values and default value explicitly set in the column, without the
-	 * fallbacks of the getters. The table, the nullable flag and the user
-	 * properties are not part of a domain.
+	 * the data type of the column, and the header, label and description (both
+	 * the default and the language version), possible values and default value
+	 * explicitly set in the column, without the fallbacks of the getters. The
+	 * table, the nullable flag and the user properties are not part of a
+	 * domain.
 	 * <p>
 	 * A new domain is created on each call, reflecting the current definition
 	 * of the column; the data type is shared, since it is immutable.
@@ -178,17 +200,29 @@ public class Column implements Copyable<Column> {
 	 */
 	public Domain getDomain() {
 		Domain domain = new Domain(getName(), getDataType());
-		String header = props.getString("header", null);
-		if (header != null) {
-			domain.setHeader(header);
+		String headerDefault = getHeaderDefault();
+		if (headerDefault != null) {
+			domain.setHeaderDefault(headerDefault);
 		}
-		String label = props.getString("label", null);
-		if (label != null) {
-			domain.setLabel(label);
+		String headerLocale = getHeaderLocale();
+		if (headerLocale != null) {
+			domain.setHeaderLocale(headerLocale);
 		}
-		String description = props.getString("description", null);
-		if (description != null) {
-			domain.setDescription(description);
+		String labelDefault = getLabelDefault();
+		if (labelDefault != null) {
+			domain.setLabelDefault(labelDefault);
+		}
+		String labelLocale = getLabelLocale();
+		if (labelLocale != null) {
+			domain.setLabelLocale(labelLocale);
+		}
+		String descriptionDefault = getDescriptionDefault();
+		if (descriptionDefault != null) {
+			domain.setDescriptionDefault(descriptionDefault);
+		}
+		String descriptionLocale = getDescriptionLocale();
+		if (descriptionLocale != null) {
+			domain.setDescriptionLocale(descriptionLocale);
 		}
 		/* Possible values first, so that the default value is one of them. */
 		for (Map.Entry<Value, String> entry : getPossibleValues().entrySet()) {
@@ -535,53 +569,153 @@ public class Column implements Copyable<Column> {
 	}
 
 	/**
-	 * @return The header of the column, used as table header, or the name if not
-	 *         set.
+	 * @return The header of the column, used as table header: in the language
+	 *         of the session if set, otherwise the default header, otherwise the
+	 *         name.
 	 */
 	public String getHeader() {
-		return props.getString("header", getName());
+		String header = getHeaderLocale();
+		if (header == null) {
+			header = getHeaderDefault();
+		}
+		if (header == null) {
+			header = getName();
+		}
+		return header;
 	}
 
 	/**
-	 * @param header The header of the column, used as table header.
+	 * @return The default header, in English, or null if not set.
+	 */
+	public String getHeaderDefault() {
+		return props.getString("header-default", null);
+	}
+
+	/**
+	 * @param header The default header, in English, used as table header.
 	 * @throws NullPointerException If the header is null.
 	 */
-	public void setHeader(String header) {
+	public void setHeaderDefault(String header) {
 		Objects.requireNonNull(header, "Header can not be null");
-		props.put("header", header);
+		props.put("header-default", header);
 	}
 
 	/**
-	 * @return The label of the column, used as form label, or the name if not
-	 *         set.
+	 * @return The header in the language of the session, or null if not set.
+	 */
+	public String getHeaderLocale() {
+		return props.getString("header-locale", null);
+	}
+
+	/**
+	 * @param header The header in the language of the session. The catalog sets
+	 *               it for the tables it returns; a view sets it for the columns
+	 *               it defines.
+	 * @throws NullPointerException If the header is null.
+	 */
+	public void setHeaderLocale(String header) {
+		Objects.requireNonNull(header, "Header can not be null");
+		props.put("header-locale", header);
+	}
+
+	/**
+	 * @return The label of the column, used as form label: in the language of
+	 *         the session if set, otherwise the default label, otherwise the
+	 *         name.
 	 */
 	public String getLabel() {
-		return props.getString("label", getName());
+		String label = getLabelLocale();
+		if (label == null) {
+			label = getLabelDefault();
+		}
+		if (label == null) {
+			label = getName();
+		}
+		return label;
 	}
 
 	/**
-	 * @param label The label of the column, used as form label.
+	 * @return The default label, in English, or null if not set.
+	 */
+	public String getLabelDefault() {
+		return props.getString("label-default", null);
+	}
+
+	/**
+	 * @param label The default label, in English, used as form label.
 	 * @throws NullPointerException If the label is null.
 	 */
-	public void setLabel(String label) {
+	public void setLabelDefault(String label) {
 		Objects.requireNonNull(label, "Label can not be null");
-		props.put("label", label);
+		props.put("label-default", label);
 	}
 
 	/**
-	 * @return The description of the column, or the label if not set.
+	 * @return The label in the language of the session, or null if not set.
+	 */
+	public String getLabelLocale() {
+		return props.getString("label-locale", null);
+	}
+
+	/**
+	 * @param label The label in the language of the session. The catalog sets it
+	 *              for the tables it returns; a view sets it for the columns it
+	 *              defines.
+	 * @throws NullPointerException If the label is null.
+	 */
+	public void setLabelLocale(String label) {
+		Objects.requireNonNull(label, "Label can not be null");
+		props.put("label-locale", label);
+	}
+
+	/**
+	 * @return The description of the column: in the language of the session if
+	 *         set, otherwise the default description, otherwise the label.
 	 */
 	public String getDescription() {
-		return props.getString("description", getLabel());
+		String description = getDescriptionLocale();
+		if (description == null) {
+			description = getDescriptionDefault();
+		}
+		if (description == null) {
+			description = getLabel();
+		}
+		return description;
 	}
 
 	/**
-	 * @param description The description of the column.
+	 * @return The default description, in English, or null if not set.
+	 */
+	public String getDescriptionDefault() {
+		return props.getString("description-default", null);
+	}
+
+	/**
+	 * @param description The default description, in English.
 	 * @throws NullPointerException If the description is null.
 	 */
-	public void setDescription(String description) {
+	public void setDescriptionDefault(String description) {
 		Objects.requireNonNull(description, "Description can not be null");
-		props.put("description", description);
+		props.put("description-default", description);
+	}
+
+	/**
+	 * @return The description in the language of the session, or null if not
+	 *         set.
+	 */
+	public String getDescriptionLocale() {
+		return props.getString("description-locale", null);
+	}
+
+	/**
+	 * @param description The description in the language of the session. The
+	 *                    catalog sets it for the tables it returns; a view sets it
+	 *                    for the columns it defines.
+	 * @throws NullPointerException If the description is null.
+	 */
+	public void setDescriptionLocale(String description) {
+		Objects.requireNonNull(description, "Description can not be null");
+		props.put("description-locale", description);
 	}
 
 	/**

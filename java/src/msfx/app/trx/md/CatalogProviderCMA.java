@@ -406,13 +406,13 @@ public class CatalogProviderCMA implements CatalogProvider {
 	private void domain(String name, Types type, int length, int decimals, String header, String label, String description) {
 		Domain domain = new Domain(name, type, length, decimals);
 		if (header != null) {
-			domain.setHeader(header);
+			domain.setHeaderDefault(header);
 		}
 		if (label != null) {
-			domain.setLabel(label);
+			domain.setLabelDefault(label);
 		}
 		if (description != null) {
-			domain.setDescription(description);
+			domain.setDescriptionDefault(description);
 		}
 		domains.put(name, domain);
 	}
@@ -431,13 +431,13 @@ public class CatalogProviderCMA implements CatalogProvider {
 	private void column(Table table, String name, String domain, String header, String label, String description) {
 		Column column = new Column(name, domains.get(domain));
 		if (header != null) {
-			column.setHeader(header);
+			column.setHeaderDefault(header);
 		}
 		if (label != null) {
-			column.setLabel(label);
+			column.setLabelDefault(label);
 		}
 		if (description != null) {
-			column.setDescription(description);
+			column.setDescriptionDefault(description);
 		}
 		table.columns().add(column);
 	}
@@ -657,7 +657,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES() {
 		Table table = new Table("ARTICLES");
-		table.setTitle("Table of articles");
+		table.setTitleDefault("Table of articles");
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "DARTICLE", "DARTICLE", null, null, null);
 		column(table, "CENCODE", "CENCODE", null, null, null);
@@ -701,7 +701,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_ADQ() {
 		Table table = new Table("ARTICLES_ADQ");
-		table.setTitle("Table of companies that adquiere articles");
+		table.setTitleDefault("Table of companies that adquiere articles");
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		primaryKey(table, "CARTICLE", "CCOMPANY");
@@ -713,7 +713,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_FAM() {
 		Table table = new Table("ARTICLES_FAM");
-		table.setTitle("Table of article families per company");
+		table.setTitleDefault("Table of article families per company");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "CFAMILY", "CFAMILY", null, null, null);
@@ -728,7 +728,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_FAM_TMP() {
 		Table table = new Table("ARTICLES_FAM_TMP");
-		table.setTitle("Table of article families per company");
+		table.setTitleDefault("Table of article families per company");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "CFAMILY", "CFAMILY", null, null, null);
@@ -742,7 +742,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_ROOT() {
 		Table table = new Table("ARTICLES_ROOT");
-		table.setTitle("Table of root articles");
+		table.setTitleDefault("Table of root articles");
 		column(table, "CARTROOT", "CARTICLE", "Root article", "Root article code", "Root article code");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -756,7 +756,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_ROOT_GEN() {
 		Table table = new Table("ARTICLES_ROOT_GEN");
-		table.setTitle("Table of root articles for generation");
+		table.setTitleDefault("Table of root articles for generation");
 		column(table, "CARTROOT", "CARTICLE", "Root article", "Root article code", "Root article code");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -769,7 +769,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKTP() {
 		Table table = new Table("ARTICLES_BKTP");
-		table.setTitle("Table of breakdown types");
+		table.setTitleDefault("Table of breakdown types");
 		column(table, "CBKDNTYPE", "CBKDNTYPE", null, null, null);
 		column(table, "DBKDNTYPE", "DBKDNTYPE", null, null, null);
 		column(table, "IBKDNPC", "IYESNO", "Bkdn always", "Breakdown always", "Breakdown always");
@@ -790,7 +790,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKTPPM() {
 		Table table = new Table("ARTICLES_BKTPPM");
-		table.setTitle("Table of breakdown types compositions");
+		table.setTitleDefault("Table of breakdown types compositions");
 		column(table, "NBOM", "NORDER", "BOM", "BOM", null);
 		column(table, "NITEM", "NORDER", "ITEM", "ITEM (1 = header)", null);
 		column(table, "CBKDNTYPE", "CBKDNTYPE", "BOM Type", "BOM Type", null);
@@ -812,7 +812,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BUBKTP() {
 		Table table = new Table("ARTICLES_BUBKTP");
-		table.setTitle("Table of breakdown types per business");
+		table.setTitleDefault("Table of breakdown types per business");
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "CBKDNTYPE", "CBKDNTYPE", null, null, null);
 		primaryKey(table, "CBUSINESS", "CBKDNTYPE");
@@ -824,7 +824,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKDN() {
 		Table table = new Table("ARTICLES_BKDN");
-		table.setTitle("Table of components per article");
+		table.setTitleDefault("Table of components per article");
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "CCOMPONENT", "CCOMPONENT", null, null, null);
 		column(table, "QUANTITY", "QUANTITY", null, null, null);
@@ -837,7 +837,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKDN_CHK() {
 		Table table = new Table("ARTICLES_BKDN_CHK");
-		table.setTitle("Table of PACK/BOM checks");
+		table.setTitleDefault("Table of PACK/BOM checks");
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "NSUM", "NUMRECS", "NSum", "Number of SUM components", "Number of SUM components");
 		column(table, "NMAX", "QUANTITY", "NMax", "Maximum quantity of a SUM component", "Maximum quantity of a SUM component");
@@ -854,7 +854,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKDN_EXC() {
 		Table table = new Table("ARTICLES_BKDN_EXC");
-		table.setTitle("Table of BOM exceptions to unit validations");
+		table.setTitleDefault("Table of BOM exceptions to unit validations");
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "CPTYPE", "CPTYPE", null, null, null);
 		primaryKey(table, "CBUSINESS", "CPTYPE");
@@ -866,7 +866,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKDN_CHKLST() {
 		Table table = new Table("ARTICLES_BKDN_CHKLST");
-		table.setTitle("PACKs and BOMs Checklist");
+		table.setTitleDefault("PACKs and BOMs Checklist");
 		column(table, "CARTICLE", "CARTICLE", "Article", "Article", null);
 		column(table, "CCURRBKDN", "CBKDNTYPE", "Current BKDN", "Current BKDN", null);
 		column(table, "CMATCHBKDN", "CBKDNTYPE", "Matching BKDN", "Matching BKDN", null);
@@ -890,7 +890,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKCP() {
 		Table table = new Table("ARTICLES_BKCP");
-		table.setTitle("Table of breakdown assembling companies per article");
+		table.setTitleDefault("Table of breakdown assembling companies per article");
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		primaryKey(table, "CARTICLE", "CCOMPANY");
@@ -902,7 +902,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKSP() {
 		Table table = new Table("ARTICLES_BKSP");
-		table.setTitle("Table of components sales prices");
+		table.setTitleDefault("Table of components sales prices");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CCUSTOMER", "CCUSTOMER", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -931,7 +931,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKSP_LKUP() {
 		Table table = new Table("ARTICLES_BKSP_LKUP");
-		table.setTitle("Table of BK Sales Prices order of lookup");
+		table.setTitleDefault("Table of BK Sales Prices order of lookup");
 		column(table, "CCOMPANY", "CCOMPANY", "Company", "Company", null);
 		column(table, "CMARKET", "CMARKET", "Required market", "Required market", null);
 		column(table, "NORDER", "NORDER", "Order", "Lookup order", null);
@@ -948,7 +948,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKSP_SEGH() {
 		Table table = new Table("ARTICLES_BKSP_SEGH");
-		table.setTitle("Table of components sales prices (backup)");
+		table.setTitleDefault("Table of components sales prices (backup)");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "TSTAMP", "TSTAMP", "Date backup", "Date backup", null);
 		primaryKey(table, "CCOMPANY");
@@ -960,7 +960,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKSP_SEGD() {
 		Table table = new Table("ARTICLES_BKSP_SEGD");
-		table.setTitle("Table of components sales prices (backup)");
+		table.setTitleDefault("Table of components sales prices (backup)");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CCUSTOMER", "CCUSTOMER", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -989,7 +989,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKSC() {
 		Table table = new Table("ARTICLES_BKSC");
-		table.setTitle("Table of components sales costs");
+		table.setTitleDefault("Table of components sales costs");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "CCOMPONENT", "CCOMPONENT", null, null, null);
@@ -1008,7 +1008,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKPP() {
 		Table table = new Table("ARTICLES_BKPP");
-		table.setTitle("Breakdown sales prices params - detail");
+		table.setTitleDefault("Breakdown sales prices params - detail");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "CBKDNTYPE", "CBKDNTYPE", null, null, null);
@@ -1028,7 +1028,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKPPM() {
 		Table table = new Table("ARTICLES_BKPPM");
-		table.setTitle("Breakdown sales prices params - missing");
+		table.setTitleDefault("Breakdown sales prices params - missing");
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "CBKDNTYPE", "CBKDNTYPE", null, null, null);
 		column(table, "CPTYPE", "CPTYPE", "TPiece parent", "Parent type of piece", "Parent type of piece");
@@ -1042,7 +1042,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKPC() {
 		Table table = new Table("ARTICLES_BKPC");
-		table.setTitle("Breakdown sales costs params - detail");
+		table.setTitleDefault("Breakdown sales costs params - detail");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "CBKDNTYPE", "CBKDNTYPE", null, null, null);
@@ -1060,7 +1060,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKPCM() {
 		Table table = new Table("ARTICLES_BKPCM");
-		table.setTitle("Breakdown sales costs params - missing");
+		table.setTitleDefault("Breakdown sales costs params - missing");
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "CBKDNTYPE", "CBKDNTYPE", null, null, null);
 		column(table, "CPTYPE", "CPTYPE", "TPiece parent", "Parent type of piece", "Parent type of piece");
@@ -1074,7 +1074,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKEX() {
 		Table table = new Table("ARTICLES_BKEX");
-		table.setTitle("Table of BK exception (manually edited prices and costs)");
+		table.setTitleDefault("Table of BK exception (manually edited prices and costs)");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "IBASE_PC", "IBASE_PC", null, null, null);
@@ -1087,7 +1087,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKPO() {
 		Table table = new Table("ARTICLES_BKPO");
-		table.setTitle("Table of BK Sales Prices order of lookup");
+		table.setTitleDefault("Table of BK Sales Prices order of lookup");
 		column(table, "CCOMPANY", "CCOMPANY", "Company", "Company", null);
 		column(table, "CMARKET", "CMARKET", "Market", "Market required", null);
 		column(table, "NORDER", "NORDER", "Order", "Lookup order", null);
@@ -1106,7 +1106,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_OBSOLETE() {
 		Table table = new Table("ARTICLES_OBSOLETE");
-		table.setTitle("Table of obsolete articles per company");
+		table.setTitleDefault("Table of obsolete articles per company");
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "TOBSOLETE", "TDATE", "Company Date obsolete", "Company Date obsolete", "Company Date obsolete");
@@ -1119,7 +1119,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_NEW() {
 		Table table = new Table("ARTICLES_NEW");
-		table.setTitle("Table of new articles per company");
+		table.setTitleDefault("Table of new articles per company");
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		primaryKey(table, "CARTICLE", "CCOMPANY");
@@ -1131,7 +1131,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_LOAD() {
 		Table table = new Table("ARTICLES_LOAD");
-		table.setTitle("Table of articles uploads");
+		table.setTitleDefault("Table of articles uploads");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "DARTICLE", "DARTICLE", null, null, null);
@@ -1165,7 +1165,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_UPDATES() {
 		Table table = new Table("ARTICLES_UPDATES");
-		table.setTitle("Table of pending articles updates");
+		table.setTitleDefault("Table of pending articles updates");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "IBACKUP", "IYESNO", "Backup", "Backup article", "Backup article");
@@ -1189,7 +1189,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_BKDN_LOAD() {
 		Table table = new Table("ARTICLES_BKDN_LOAD");
-		table.setTitle("Table of loaded components per article");
+		table.setTitleDefault("Table of loaded components per article");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "CBKDNTYPE", "CBKDNTYPE", null, null, null);
@@ -1206,7 +1206,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_TPERR() {
 		Table table = new Table("ARTICLES_TPERR");
-		table.setTitle("Table of articles logs to change types of pieces");
+		table.setTitleDefault("Table of articles logs to change types of pieces");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "CPTYPE", "CPTYPE", null, null, null);
@@ -1221,7 +1221,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_TPLOG() {
 		Table table = new Table("ARTICLES_TPLOG");
-		table.setTitle("Table of articles logs to change types of pieces");
+		table.setTitleDefault("Table of articles logs to change types of pieces");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLEORIG", "CARTICLE", "Orig article", "Origin article", "Origin article");
 		column(table, "CARTICLEDEST", "CARTICLE", "Dest article", "Destination article", "Destination article");
@@ -1240,7 +1240,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_ARTICLES_MOV() {
 		Table table = new Table("ARTICLES_MOV");
-		table.setTitle("Table of first and last movements of articles");
+		table.setTitleDefault("Table of first and last movements of articles");
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "CDIVISION", "CDIVISION", "Division", null, null);
 		column(table, "NYEAR1ST_SALES", "NYEAR", "Year 1st Sales", null, null);
@@ -1292,7 +1292,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_PENDING() {
 		Table table = new Table("BO_PENDING");
-		table.setTitle("Table of BO pending total updates");
+		table.setTitleDefault("Table of BO pending total updates");
 		column(table, "TLOG", "TLOG", null, null, null);
 		column(table, "DLOG", "DLOG", null, null, null);
 		primaryKey(table, "TLOG");
@@ -1304,7 +1304,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BRANDS() {
 		Table table = new Table("BRANDS");
-		table.setTitle("Table of brands");
+		table.setTitleDefault("Table of brands");
 		column(table, "CBRAND", "CBRAND", null, null, null);
 		column(table, "DBRAND", "DBRAND", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -1325,7 +1325,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_DIVISIONS() {
 		Table table = new Table("DIVISIONS");
-		table.setTitle("Table of divisions");
+		table.setTitleDefault("Table of divisions");
 		column(table, "CDIVISION", "CDIVISION", null, null, null);
 		column(table, "DDIVISION", "DDIVISION", null, null, null);
 		primaryKey(table, "CDIVISION");
@@ -1337,7 +1337,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BUSINESSES() {
 		Table table = new Table("BUSINESSES");
-		table.setTitle("Table of businesses");
+		table.setTitleDefault("Table of businesses");
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "DBUSINESS", "DBUSINESS", null, null, null);
 		column(table, "CDIVISION", "CDIVISION", null, null, null);
@@ -1355,7 +1355,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_COMPANIES() {
 		Table table = new Table("COMPANIES");
-		table.setTitle("Table of companies");
+		table.setTitleDefault("Table of companies");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CCOMPANY_SAP", "CCOMPANY", "SAP Company", "SAP Company Code", null);
 		column(table, "CCOMPANY_OS", "CCOMPANY", "OS Company", "OneStream Company Code", null);
@@ -1400,7 +1400,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_CONSPERIM_ASSOC() {
 		Table table = new Table("CONSPERIM_ASSOC");
-		table.setTitle("Table of companies association percentages");
+		table.setTitleDefault("Table of companies association percentages");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CCUSTOMER", "CCUSTOMER", null, null, null);
@@ -1416,7 +1416,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_CONSPERIM() {
 		Table table = new Table("CONSPERIM");
-		table.setTitle("Table of consolidation perimeters");
+		table.setTitleDefault("Table of consolidation perimeters");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "DPCONS", "DPCONS", null, null, null);
 		column(table, "IACTIVE", "IYESNO", "Active", "Active", "Active");
@@ -1433,7 +1433,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_CONSPERIMD() {
 		Table table = new Table("CONSPERIMD");
-		table.setTitle("Table of consolidation perimeters, detail of companies");
+		table.setTitleDefault("Table of consolidation perimeters, detail of companies");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		primaryKey(table, "CPCONS", "CCOMPANY");
@@ -1445,7 +1445,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_CONSPERIMDE() {
 		Table table = new Table("CONSPERIMDE");
-		table.setTitle("Table of consolidation perimeters, detail of companies to exclude");
+		table.setTitleDefault("Table of consolidation perimeters, detail of companies to exclude");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		primaryKey(table, "CPCONS", "CCOMPANY");
@@ -1457,7 +1457,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_COUNTRIES() {
 		Table table = new Table("COUNTRIES");
-		table.setTitle("Table of countries");
+		table.setTitleDefault("Table of countries");
 		column(table, "CCOUNTRY", "CCOUNTRY", null, null, null);
 		column(table, "DCOUNTRY", "DCOUNTRY", null, null, null);
 		column(table, "CCOUNTRYGR1", "CCOUNTRYGRP", "Continent", "Continent", null);
@@ -1477,7 +1477,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_CURRENCIES() {
 		Table table = new Table("CURRENCIES");
-		table.setTitle("Table of currencies");
+		table.setTitleDefault("Table of currencies");
 		column(table, "CCURRENCY", "CCURRENCY", null, null, null);
 		column(table, "DCURRENCY", "DCURRENCY", null, null, null);
 		primaryKey(table, "CCURRENCY");
@@ -1489,7 +1489,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SUPPLIERS() {
 		Table table = new Table("SUPPLIERS");
-		table.setTitle("Table of suppliers");
+		table.setTitleDefault("Table of suppliers");
 		column(table, "CSUPPLIER", "CCOMPANY", "Supplier company", "Supplier company", "Supplier company");
 		column(table, "DSUPPLIER", "DCOMPANY", "Supplier name", "Supplier name", "Supplier name");
 		primaryKey(table, "CSUPPLIER");
@@ -1501,7 +1501,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SETS() {
 		Table table = new Table("SETS");
-		table.setTitle("Table of sets");
+		table.setTitleDefault("Table of sets");
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "CBRAND", "CBRAND", null, null, null);
 		column(table, "CSET", "CSET", null, null, null);
@@ -1525,7 +1525,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SETS_TMP() {
 		Table table = new Table("SETS_TMP");
-		table.setTitle("Temporary table of sets used in MDM operations");
+		table.setTitleDefault("Temporary table of sets used in MDM operations");
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "CBRAND", "CBRAND", null, null, null);
 		column(table, "CSET", "CSET", null, null, null);
@@ -1547,7 +1547,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SETS_OBSOLETE() {
 		Table table = new Table("SETS_OBSOLETE");
-		table.setTitle("Table of obsolete sets per company");
+		table.setTitleDefault("Table of obsolete sets per company");
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "CBRAND", "CBRAND", null, null, null);
 		column(table, "CSET", "CSET", null, null, null);
@@ -1564,7 +1564,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SETS_NEW() {
 		Table table = new Table("SETS_NEW");
-		table.setTitle("Table of companies new sets provision policy");
+		table.setTitleDefault("Table of companies new sets provision policy");
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "CBRAND", "CBRAND", null, null, null);
 		column(table, "CSET", "CSET", null, null, null);
@@ -1578,7 +1578,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SETS_LOAD() {
 		Table table = new Table("SETS_LOAD");
-		table.setTitle("Table of sets uploads");
+		table.setTitleDefault("Table of sets uploads");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "CBRAND", "CBRAND", null, null, null);
@@ -1597,7 +1597,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TPIECES_LOAD() {
 		Table table = new Table("TPIECES_LOAD");
-		table.setTitle("Table of types of pieces (load)");
+		table.setTitleDefault("Table of types of pieces (load)");
 		column(table, "CPTYPE", "CPTYPE", null, null, null);
 		column(table, "DPTYPE", "DPTYPE", null, null, null);
 		column(table, "DPTYPE_ES", "DPTYPE", "Description ES", "Description in Spanish", "Description in Spanish");
@@ -1617,7 +1617,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TCOLORS() {
 		Table table = new Table("TCOLORS");
-		table.setTitle("Table of types of colors");
+		table.setTitleDefault("Table of types of colors");
 		column(table, "CTCOLOR", "CTCOLOR", null, null, null);
 		column(table, "DTCOLOR", "DTCOLOR", null, null, null);
 		column(table, "DTCOLSH", "DTCOLSH", null, null, null);
@@ -1630,7 +1630,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TPIECES() {
 		Table table = new Table("TPIECES");
-		table.setTitle("Table of types of pieces");
+		table.setTitleDefault("Table of types of pieces");
 		column(table, "CPTYPE", "CPTYPE", null, null, null);
 		column(table, "DPTYPE", "DPTYPE", null, null, null);
 		column(table, "DPTYPE_ES", "DPTYPE", "Description ES", "Description in Spanish", "Description in Spanish");
@@ -1651,7 +1651,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_UNITS() {
 		Table table = new Table("UNITS");
-		table.setTitle("Table of units");
+		table.setTitleDefault("Table of units");
 		column(table, "CUNIT", "CUNIT", null, null, null);
 		column(table, "DUNIT", "DUNIT", null, null, null);
 		column(table, "ISUM", "ISUM", null, null, null);
@@ -1664,7 +1664,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SMDS() {
 		Table table = new Table("SMDS");
-		table.setTitle("Table of Senior Managing Directors");
+		table.setTitleDefault("Table of Senior Managing Directors");
 		column(table, "CSMD", "CSMD", null, null, null);
 		column(table, "CEMAIL", "CEMAIL", null, null, null);
 		primaryKey(table, "CSMD");
@@ -1676,7 +1676,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SMDS_COMPANIES() {
 		Table table = new Table("SMDS_COMPANIES");
-		table.setTitle("Table of companies per SMD");
+		table.setTitleDefault("Table of companies per SMD");
 		column(table, "CSMD", "CSMD", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		primaryKey(table, "CSMD", "CCOMPANY");
@@ -1688,7 +1688,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TINS() {
 		Table table = new Table("TINS");
-		table.setTitle("Table of Tax Identification Numbers");
+		table.setTitleDefault("Table of Tax Identification Numbers");
 		column(table, "CNIF", "CNIF", null, null, null);
 		column(table, "DNIF", "DNIF", null, null, null);
 		column(table, "CCOUNTRY", "CCOUNTRY", null, null, null);
@@ -1701,7 +1701,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TINS_FORMATS() {
 		Table table = new Table("TINS_FORMATS");
-		table.setTitle("Table of Tax Identification Numbers formats per country");
+		table.setTitleDefault("Table of Tax Identification Numbers formats per country");
 		column(table, "CCOUNTRY", "CCOUNTRY", null, null, null);
 		column(table, "NFORMAT", "NORDER", "Format num", "Format number", "Format number");
 		column(table, "NORDER", "NORDER", null, null, null);
@@ -1718,7 +1718,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TINS_FORMATS_VT() {
 		Table table = new Table("TINS_FORMATS_VT");
-		table.setTitle("Table of Tax Identification Numbers formats per country not used");
+		table.setTitleDefault("Table of Tax Identification Numbers formats per country not used");
 		column(table, "CCOUNTRY", "CCOUNTRY", null, null, null);
 		column(table, "NFORMAT", "NORDER", "Format num", "Format number", "Format number");
 		column(table, "NORDER", "NORDER", null, null, null);
@@ -1735,7 +1735,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BLOCKLOCAL() {
 		Table table = new Table("BLOCKLOCAL");
-		table.setTitle("Local process blocking");
+		table.setTitleDefault("Local process blocking");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -1750,7 +1750,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BLOCKCENTRAL() {
 		Table table = new Table("BLOCKCENTRAL");
-		table.setTitle("Central process blocking");
+		table.setTitleDefault("Central process blocking");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
 		column(table, "IBLOQUED", "IBLOQUED", null, null, null);
@@ -1763,7 +1763,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BLOCKCENTRAL2() {
 		Table table = new Table("BLOCKCENTRAL2");
-		table.setTitle("Central process blocking 2");
+		table.setTitleDefault("Central process blocking 2");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -1778,7 +1778,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_STYLES() {
 		Table table = new Table("STYLES");
-		table.setTitle("Table of styles (Tiles only)");
+		table.setTitleDefault("Table of styles (Tiles only)");
 		column(table, "CSTYLE", "CSTYLE", null, null, null);
 		column(table, "DSTYLE", "DSTYLE", null, null, null);
 		primaryKey(table, "CSTYLE");
@@ -1790,7 +1790,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TVIEW() {
 		Table table = new Table("TVIEW");
-		table.setTitle("Defined views");
+		table.setTitleDefault("Defined views");
 		column(table, "CAPP", "CAPP", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CVIEW", "CVIEW", null, null, null);
@@ -1803,7 +1803,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TVIEWDET() {
 		Table table = new Table("TVIEWDET");
-		table.setTitle("Defined views detail");
+		table.setTitleDefault("Defined views detail");
 		column(table, "CAPP", "CAPP", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CVIEW", "CVIEW", null, null, null);
@@ -1818,7 +1818,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_MDM_PARAMS() {
 		Table table = new Table("MDM_PARAMS");
-		table.setTitle("MDM Parameters");
+		table.setTitleDefault("MDM Parameters");
 		column(table, "ILAUNCH_INPUT_AUTO", "IYES", "Input auto", "Launch process input auto", null);
 		column(table, "ISEND_MAIL", "IYES", "Mail auto", "Send mail after input auto", null);
 		column(table, "ILAUNCH_DEFAULT_SOLVE", "IYES", "Default solve", "Launch default solve", null);
@@ -1833,7 +1833,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_PROCPARAMS() {
 		Table table = new Table("PROCPARAMS");
-		table.setTitle("Process parameters");
+		table.setTitleDefault("Process parameters");
 		column(table, "QCONCURRENTCENTRAL", "QUANTITY_0_DECIMALS", "Concurrent processes central", "Number of concurrent processes central", "Number of concurrent processes central");
 		column(table, "QCONCURRENTLOCAL", "QUANTITY_0_DECIMALS", "Concurrent processes local", "Number of concurrent processes local", "Number of concurrent processes local");
 		column(table, "QCONCURRENTPERF", "QUANTITY_0_DECIMALS", "Concurrent processes local", "Number of concurrent processes performance", "Number of concurrent processes performance");
@@ -1847,7 +1847,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_K_MONTHS() {
 		Table table = new Table("BO_K_MONTHS");
-		table.setTitle("BO and K months");
+		table.setTitleDefault("BO and K months");
 		column(table, "IBOK", "IBOK", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CPCONS", "CPCONS", null, null, null);
@@ -1863,7 +1863,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_K_MARGINSA() {
 		Table table = new Table("BO_K_MARGINSA");
-		table.setTitle("Monthly total margins ARTICLE LEVEL (input+output) model level");
+		table.setTitleDefault("Monthly total margins ARTICLE LEVEL (input+output) model level");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -1913,7 +1913,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_K_MARGINSC() {
 		Table table = new Table("BO_K_MARGINSC");
-		table.setTitle("Monthly total margins COMPONENT LEVEL (input+output) model level");
+		table.setTitleDefault("Monthly total margins COMPONENT LEVEL (input+output) model level");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -1964,7 +1964,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_MARGINS_VW() {
 		Table table = new Table("BO_MARGINS_VW");
-		table.setTitle("Margins article level view definitions");
+		table.setTitleDefault("Margins article level view definitions");
 		column(table, "IARTCMP", "C03_UPPER", "Art/Cmp", null, "Article/Component level");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "VW_TITLE", "VW_TITLE", null, null, null);
@@ -1977,7 +1977,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_MARGINSA_M() {
 		Table table = new Table("BO_MARGINSA_M");
-		table.setTitle("Cumulated month margins article level");
+		table.setTitleDefault("Cumulated month margins article level");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -2052,7 +2052,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_MARGINSC_M() {
 		Table table = new Table("BO_MARGINSC_M");
-		table.setTitle("Cumulated month margins component level");
+		table.setTitleDefault("Cumulated month margins component level");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -2128,7 +2128,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_MARGINSA_T() {
 		Table table = new Table("BO_MARGINSA_T");
-		table.setTitle("Cumulated totals margins article level");
+		table.setTitleDefault("Cumulated totals margins article level");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -2202,7 +2202,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_MARGINSC_T() {
 		Table table = new Table("BO_MARGINSC_T");
-		table.setTitle("Cumulated totals margins component level");
+		table.setTitleDefault("Cumulated totals margins component level");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -2277,7 +2277,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_MARGINSA_K() {
 		Table table = new Table("BO_MARGINSA_K");
-		table.setTitle("Cumulated totals margins article level");
+		table.setTitleDefault("Cumulated totals margins article level");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -2350,7 +2350,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_MARGINSC_K() {
 		Table table = new Table("BO_MARGINSC_K");
-		table.setTitle("Cumulated totals margins component level");
+		table.setTitleDefault("Cumulated totals margins component level");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -2424,7 +2424,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_MARGINSA_IR() {
 		Table table = new Table("BO_MARGINSA_IR");
-		table.setTitle("Cumulated totals margins article level impact re-alignment");
+		table.setTitleDefault("Cumulated totals margins article level impact re-alignment");
 		column(table, "IBEFOREAFTER", "IBEFOREAFTER", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -2459,7 +2459,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DEVH() {
 		Table table = new Table("BO_DEVH");
-		table.setTitle("Consolidated data deviations header");
+		table.setTitleDefault("Consolidated data deviations header");
 		column(table, "CPCONS_BASE", "CPCONS", "Perimeter base", "Consolidation perimeter base", null);
 		column(table, "CBUDGET_BASE", "CBUDGET", "AC/BD/LF base", "AC/BD/LF base", null);
 		column(table, "NYEAR_BASE", "NYEAR", "Year base", "Year base", null);
@@ -2478,7 +2478,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DEVD() {
 		Table table = new Table("BO_DEVD");
-		table.setTitle("Consolidated data deviations detail");
+		table.setTitleDefault("Consolidated data deviations detail");
 		column(table, "CKEY", "C03_UPPER", "Key", "Key", null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -2572,7 +2572,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_ARTICLES_RAW() {
 		Table table = new Table("BO_ARTICLES_RAW");
-		table.setTitle("Article codes");
+		table.setTitleDefault("Article codes");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -2586,7 +2586,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_ARTICLES() {
 		Table table = new Table("BO_ARTICLES");
-		table.setTitle("Article codes");
+		table.setTitleDefault("Article codes");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -2600,7 +2600,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_PROD_LOCAL() {
 		Table table = new Table("BO_PROD_LOCAL");
-		table.setTitle("Monthly production (dictionnary codes)");
+		table.setTitleDefault("Monthly production (dictionnary codes)");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
@@ -2618,7 +2618,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_CALC_CP() {
 		Table table = new Table("BO_CALC_CP");
-		table.setTitle("CockPit");
+		table.setTitleDefault("CockPit");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
@@ -2661,7 +2661,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_CALC_IC() {
 		Table table = new Table("BO_CALC_IC");
-		table.setTitle("Purchases IC");
+		table.setTitleDefault("Purchases IC");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
@@ -2685,7 +2685,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_PROD_MARG() {
 		Table table = new Table("BO_PROD_MARG");
-		table.setTitle("Monthly production (dictionnary codes)");
+		table.setTitleDefault("Monthly production (dictionnary codes)");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
@@ -2708,7 +2708,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_PROD_MARGYTD() {
 		Table table = new Table("BO_PROD_MARGYTD");
-		table.setTitle("Monthly production (dictionnary codes)");
+		table.setTitleDefault("Monthly production (dictionnary codes)");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
@@ -2731,7 +2731,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_SEG_USERS() {
 		Table table = new Table("BO_SEG_USERS");
-		table.setTitle("BO security - user conversions for SAP");
+		table.setTitleDefault("BO security - user conversions for SAP");
 		column(table, "TEXPIRE", "TEXPIRE", null, null, null);
 		index(table, "TEXPIRE");
 		tables.put(table.getName(), table);
@@ -2742,7 +2742,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_SEG_COMPANIES() {
 		Table table = new Table("BO_SEG_COMPANIES");
-		table.setTitle("BO security - users per company");
+		table.setTitleDefault("BO security - users per company");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "TEXPIRE", "TEXPIRE", null, null, null);
 		index(table, "TEXPIRE");
@@ -2754,7 +2754,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_SEG_BRANDS() {
 		Table table = new Table("BO_SEG_BRANDS");
-		table.setTitle("BO security - users per brand");
+		table.setTitleDefault("BO security - users per brand");
 		column(table, "CBRAND", "CBRAND", null, null, null);
 		column(table, "TEXPIRE", "TEXPIRE", null, null, null);
 		index(table, "TEXPIRE");
@@ -2766,7 +2766,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_SEG_BUSINESSES() {
 		Table table = new Table("BO_SEG_BUSINESSES");
-		table.setTitle("BO security - users per business");
+		table.setTitleDefault("BO security - users per business");
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "TEXPIRE", "TEXPIRE", null, null, null);
 		index(table, "TEXPIRE");
@@ -2778,7 +2778,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_SEG_DIVISIONS() {
 		Table table = new Table("BO_SEG_DIVISIONS");
-		table.setTitle("BO security - users per division");
+		table.setTitleDefault("BO security - users per division");
 		column(table, "CDIVISION", "CDIVISION", null, null, null);
 		column(table, "TEXPIRE", "TEXPIRE", null, null, null);
 		index(table, "TEXPIRE");
@@ -2790,7 +2790,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_SEG_COUNTRIES() {
 		Table table = new Table("BO_SEG_COUNTRIES");
-		table.setTitle("BO security - users per country");
+		table.setTitleDefault("BO security - users per country");
 		column(table, "CCOUNTRY", "CCOUNTRY", null, null, null);
 		column(table, "TEXPIRE", "TEXPIRE", null, null, null);
 		index(table, "TEXPIRE");
@@ -2802,7 +2802,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_SEG_CONSPERIM() {
 		Table table = new Table("BO_SEG_CONSPERIM");
-		table.setTitle("BO security - users per consolidation perimeter");
+		table.setTitleDefault("BO security - users per consolidation perimeter");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "TEXPIRE", "TEXPIRE", null, null, null);
 		index(table, "TEXPIRE");
@@ -2814,7 +2814,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_SEG_TPIECES() {
 		Table table = new Table("BO_SEG_TPIECES");
-		table.setTitle("BO security - users per type of piece");
+		table.setTitleDefault("BO security - users per type of piece");
 		column(table, "CPTYPE", "CPTYPE", null, null, null);
 		column(table, "TEXPIRE", "TEXPIRE", null, null, null);
 		index(table, "TEXPIRE");
@@ -2826,7 +2826,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_SEG_MONTHS() {
 		Table table = new Table("BO_SEG_MONTHS");
-		table.setTitle("BO security - published months");
+		table.setTitleDefault("BO security - published months");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -2841,7 +2841,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_FIELDS() {
 		Table table = new Table("BO_FIELDS");
-		table.setTitle("BO security - available fields");
+		table.setTitleDefault("BO security - available fields");
 		column(table, "CFIELD", "CFIELD", null, null, null);
 		column(table, "DFIELD", "DFIELD", null, null, null);
 		primaryKey(table, "CFIELD");
@@ -2853,7 +2853,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_SEG_FIELDS() {
 		Table table = new Table("BO_SEG_FIELDS");
-		table.setTitle("BO security - available fields per user");
+		table.setTitleDefault("BO security - available fields per user");
 		column(table, "CFIELD", "CFIELD", null, null, null);
 		column(table, "TEXPIRE", "TEXPIRE", null, null, null);
 		index(table, "TEXPIRE");
@@ -2865,7 +2865,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_CURRENCIES() {
 		Table table = new Table("BO_CURRENCIES");
-		table.setTitle("Table of currencies for BO");
+		table.setTitleDefault("Table of currencies for BO");
 		column(table, "CCURRENCY", "CCURRENCY", null, null, null);
 		column(table, "DCURRENCY", "DCURRENCY", null, null, null);
 		primaryKey(table, "CCURRENCY");
@@ -2877,7 +2877,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_CURRENCIES_CNV() {
 		Table table = new Table("BO_CURRENCIES_CNV");
-		table.setTitle("Table of currencies conversions for BO");
+		table.setTitleDefault("Table of currencies conversions for BO");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CCURRENCY", "CCURRENCY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -2892,7 +2892,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DISTH() {
 		Table table = new Table("BO_DISTH");
-		table.setTitle("Headers of BO distributions");
+		table.setTitleDefault("Headers of BO distributions");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -2906,7 +2906,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DISTD() {
 		Table table = new Table("BO_DISTD");
-		table.setTitle("Detail of BO distributions");
+		table.setTitleDefault("Detail of BO distributions");
 		column(table, "CKEY", "C03_UPPER", "Key", "Key", "Key");
 		column(table, "CDISTR", "CDISTR", null, null, null);
 		column(table, "DDISTR", "DDISTR", null, null, null);
@@ -2925,7 +2925,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DISTFMK() {
 		Table table = new Table("BO_DISTFMK");
-		table.setTitle("Filter markets");
+		table.setTitleDefault("Filter markets");
 		column(table, "CKEY", "C03_UPPER", "Key", "Key", "Key");
 		column(table, "CDISTR", "CDISTR", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -2939,7 +2939,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DISTFCU() {
 		Table table = new Table("BO_DISTFCU");
-		table.setTitle("Filter customers");
+		table.setTitleDefault("Filter customers");
 		column(table, "CKEY", "C03_UPPER", "Key", "Key", "Key");
 		column(table, "CDISTR", "CDISTR", null, null, null);
 		column(table, "CCUSTOMER", "CCUSTOMER", null, null, null);
@@ -2953,7 +2953,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DISTFCO() {
 		Table table = new Table("BO_DISTFCO");
-		table.setTitle("Filter countries");
+		table.setTitleDefault("Filter countries");
 		column(table, "CKEY", "C03_UPPER", "Key", "Key", "Key");
 		column(table, "CDISTR", "CDISTR", null, null, null);
 		column(table, "CCOUNTRY", "CCOUNTRY", null, null, null);
@@ -2967,7 +2967,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DISTFCP() {
 		Table table = new Table("BO_DISTFCP");
-		table.setTitle("Filter companies");
+		table.setTitleDefault("Filter companies");
 		column(table, "CKEY", "C03_UPPER", "Key", "Key", "Key");
 		column(table, "CDISTR", "CDISTR", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -2981,7 +2981,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DISTFBU() {
 		Table table = new Table("BO_DISTFBU");
-		table.setTitle("Filter businesses");
+		table.setTitleDefault("Filter businesses");
 		column(table, "CKEY", "C03_UPPER", "Key", "Key", "Key");
 		column(table, "CDISTR", "CDISTR", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
@@ -2995,7 +2995,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DISTFBR() {
 		Table table = new Table("BO_DISTFBR");
-		table.setTitle("Filter brands");
+		table.setTitleDefault("Filter brands");
 		column(table, "CKEY", "C03_UPPER", "Key", "Key", "Key");
 		column(table, "CDISTR", "CDISTR", null, null, null);
 		column(table, "CBRAND", "CBRAND", null, null, null);
@@ -3009,7 +3009,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DISTFST() {
 		Table table = new Table("BO_DISTFST");
-		table.setTitle("Filter sets");
+		table.setTitleDefault("Filter sets");
 		column(table, "CKEY", "C03_UPPER", "Key", "Key", "Key");
 		column(table, "CDISTR", "CDISTR", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
@@ -3025,7 +3025,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DISTFTP() {
 		Table table = new Table("BO_DISTFTP");
-		table.setTitle("Filter type of pieces");
+		table.setTitleDefault("Filter type of pieces");
 		column(table, "CKEY", "C03_UPPER", "Key", "Key", "Key");
 		column(table, "CDISTR", "CDISTR", null, null, null);
 		column(table, "CPTYPE", "CPTYPE", null, null, null);
@@ -3039,7 +3039,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DISTFAR() {
 		Table table = new Table("BO_DISTFAR");
-		table.setTitle("Filter articles");
+		table.setTitleDefault("Filter articles");
 		column(table, "CKEY", "C03_UPPER", "Key", "Key", "Key");
 		column(table, "CDISTR", "CDISTR", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -3053,7 +3053,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DOWNLOADC_RAW() {
 		Table table = new Table("BO_DOWNLOADC_RAW");
-		table.setTitle("Download keys component level");
+		table.setTitleDefault("Download keys component level");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CCUSTOMER", "CCUSTOMER", null, null, null);
 		column(table, "CCOUNTRY", "CCOUNTRY", null, null, null);
@@ -3074,7 +3074,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BO_DOWNLOADC() {
 		Table table = new Table("BO_DOWNLOADC");
-		table.setTitle("Download keys component level");
+		table.setTitleDefault("Download keys component level");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CCUSTOMER", "CCUSTOMER", null, null, null);
 		column(table, "CCOUNTRY", "CCOUNTRY", null, null, null);
@@ -3095,7 +3095,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PROV_IT() {
 		Table table = new Table("WC_PROV_IT");
-		table.setTitle("Provision by IT's header");
+		table.setTitleDefault("Provision by IT's header");
 		column(table, "CIDPROVSEGTB", "CIDPROVSEGTB", null, null, null);
 		column(table, "DIDPROVSEGTB", "DIDPROVSEGTB", null, null, null);
 		primaryKey(table, "CIDPROVSEGTB");
@@ -3107,7 +3107,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PROV_IT_DT() {
 		Table table = new Table("WC_PROV_IT_DT");
-		table.setTitle("Provision by IT's detail");
+		table.setTitleDefault("Provision by IT's detail");
 		column(table, "CIDPROVSEGTB", "CIDPROVSEGTB", null, null, null);
 		column(table, "JLOW", "QUANTITY_0_DECIMALS", "Inventory turns low", "Inventory turns low", "Inventory turns low");
 		column(table, "JHIGH", "QUANTITY_0_DECIMALS", "Inventory turns high", "Inventory turns high", "Inventory turns high");
@@ -3121,7 +3121,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_STOCK_CLASSES() {
 		Table table = new Table("WC_STOCK_CLASSES");
-		table.setTitle("Stocks class per IT");
+		table.setTitleDefault("Stocks class per IT");
 		column(table, "CWCCLASSID", "CWCCLASSID", null, null, null);
 		column(table, "IWCCLASSID", "IWCCLASSID", null, null, null);
 		column(table, "JLOW", "QUANTITY_0_DECIMALS", "Inventory turns low", "Inventory turns low", "Inventory turns low");
@@ -3135,7 +3135,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PROV_DIM() {
 		Table table = new Table("WC_PROV_DIM");
-		table.setTitle("Provisions dimensions by product type");
+		table.setTitleDefault("Provisions dimensions by product type");
 		column(table, "CDIVISION", "CDIVISION", null, null, null);
 		column(table, "IOBSOLETE", "IYESNO", "Obsolete", "Obsolete", "Obsolete");
 		column(table, "IWCPTYPEID", "IWCPTYPEID", null, null, null);
@@ -3155,7 +3155,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PROVISIONS_EXC() {
 		Table table = new Table("WC_PROVISIONS_EXC");
-		table.setTitle("Exceptions on monthly provisions for slow moving (projects)");
+		table.setTitleDefault("Exceptions on monthly provisions for slow moving (projects)");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "NYEARSTART", "NYEAR", "Year start", "Year start", null);
@@ -3173,7 +3173,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_STOCK_CLASSES_VW() {
 		Table table = new Table("WC_STOCK_CLASSES_VW");
-		table.setTitle("Stock classes view");
+		table.setTitleDefault("Stock classes view");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -3422,7 +3422,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PROVISIONS() {
 		Table table = new Table("WC_PROVISIONS");
-		table.setTitle("Monthly provisions for slow moving");
+		table.setTitleDefault("Monthly provisions for slow moving");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -3547,7 +3547,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PROVISIONSD() {
 		Table table = new Table("WC_PROVISIONSD");
-		table.setTitle("Monthly provisions detail for slow moving");
+		table.setTitleDefault("Monthly provisions detail for slow moving");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -3574,7 +3574,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PROVISIONSDX() {
 		Table table = new Table("WC_PROVISIONSDX");
-		table.setTitle("Provisions detail of exceptions");
+		table.setTitleDefault("Provisions detail of exceptions");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -3593,7 +3593,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PROVEXCNAV() {
 		Table table = new Table("WC_PROVEXCNAV");
-		table.setTitle("Navigation of provisions detail of exceptions");
+		table.setTitleDefault("Navigation of provisions detail of exceptions");
 		column(table, "CUSER", "C20_LOWER", "User", "User", null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -3634,7 +3634,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_EXCTYPES() {
 		Table table = new Table("WC_EXCTYPES");
-		table.setTitle("Exception types");
+		table.setTitleDefault("Exception types");
 		column(table, "CEXCTYPE", "C15_LOWER", "Type", "Exception type", null);
 		column(table, "DEXCTYPE", "C40_LOWER", "Description", "Exception description", null);
 		column(table, "NMONTHSEXP", "NMONTH", "Months Exp", "Months for expiration", null);
@@ -3661,7 +3661,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_EXCDOCS() {
 		Table table = new Table("WC_EXCDOCS");
-		table.setTitle("Exception documents");
+		table.setTitleDefault("Exception documents");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CEXCTYPE", "C15_LOWER", "Type", "Exception type", null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -3692,7 +3692,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_EXCDOCSDT() {
 		Table table = new Table("WC_EXCDOCSDT");
-		table.setTitle("Exception documents");
+		table.setTitleDefault("Exception documents");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CEXCTYPE", "C15_LOWER", "Type", "Exception type", null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -3716,7 +3716,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_EXCDOCSDN() {
 		Table table = new Table("WC_EXCDOCSDN");
-		table.setTitle("Exception documents detail from WC_STOCK_OBS");
+		table.setTitleDefault("Exception documents detail from WC_STOCK_OBS");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CEXCTYPE", "C15_LOWER", "Type", "Exception type", null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -3742,7 +3742,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PARAMS() {
 		Table table = new Table("WC_PARAMS");
-		table.setTitle("Working capital parameters");
+		table.setTitleDefault("Working capital parameters");
 		column(table, "NMONTHSSALESP", "NMONTH", "Avg sales months", "Number of months for average sales in proposal", null);
 		column(table, "NMONTHSNEW", "NMONTH", "New art. months", "Number of months for new articles", null);
 		column(table, "JHST", "NMONTH", "High sales turnover percentage", "High sales turnover percentage", null);
@@ -3789,7 +3789,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PARAMS_MONTHSOBS() {
 		Table table = new Table("WC_PARAMS_MONTHSOBS");
-		table.setTitle("Working capital parameters: months to check obsoletes");
+		table.setTitleDefault("Working capital parameters: months to check obsoletes");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
 		primaryKey(table, "NYEAR", "NMONTH");
@@ -3801,7 +3801,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PARAMS_RATIOS() {
 		Table table = new Table("WC_PARAMS_RATIOS");
-		table.setTitle("Working Capital Ratios parameters");
+		table.setTitleDefault("Working Capital Ratios parameters");
 		column(table, "NORDER", "NORDER", "Order", "Order", "Order");
 		column(table, "ISLOWMOVING", "ISLOWMOVING2", null, null, null);
 		column(table, "NITEM", "NORDER", "Item order", "Item order", "Item order");
@@ -3817,7 +3817,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_BKDN_LOG() {
 		Table table = new Table("WC_BKDN_LOG");
-		table.setTitle("WC breakdown log");
+		table.setTitleDefault("WC breakdown log");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -3834,7 +3834,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_BKDN_USR() {
 		Table table = new Table("WC_BKDN_USR");
-		table.setTitle("WC breakdown log user ok");
+		table.setTitleDefault("WC breakdown log user ok");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "IOK", "IYES", "User ok", "User ok", "User ok");
@@ -3847,7 +3847,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_BKDN() {
 		Table table = new Table("WC_BKDN");
-		table.setTitle("WC breakdown parameters");
+		table.setTitleDefault("WC breakdown parameters");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
 		column(table, "CBRAND", "CBRAND", null, null, null);
@@ -3864,7 +3864,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_SALES() {
 		Table table = new Table("WC_SALES");
-		table.setTitle("WC Sales");
+		table.setTitleDefault("WC Sales");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -3890,7 +3890,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_SALESBK() {
 		Table table = new Table("WC_SALESBK");
-		table.setTitle("WC Sales breakdown");
+		table.setTitleDefault("WC Sales breakdown");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -3916,7 +3916,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PURCH() {
 		Table table = new Table("WC_PURCH");
-		table.setTitle("WC Purchases");
+		table.setTitleDefault("WC Purchases");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -3939,7 +3939,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PURCHBK() {
 		Table table = new Table("WC_PURCHBK");
-		table.setTitle("WC Purchases breakdown");
+		table.setTitleDefault("WC Purchases breakdown");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -3962,7 +3962,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_STOCK() {
 		Table table = new Table("WC_STOCK");
-		table.setTitle("WC Stocks");
+		table.setTitleDefault("WC Stocks");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -3980,7 +3980,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_STOCKBK() {
 		Table table = new Table("WC_STOCKBK");
-		table.setTitle("WC Stocks breakdown");
+		table.setTitleDefault("WC Stocks breakdown");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -3998,7 +3998,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PROD() {
 		Table table = new Table("WC_PROD");
-		table.setTitle("WC Productions");
+		table.setTitleDefault("WC Productions");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -4014,7 +4014,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_SALES_CHECK() {
 		Table table = new Table("WC_SALES_CHECK");
-		table.setTitle("Monthly sales for working capital (check)");
+		table.setTitleDefault("Monthly sales for working capital (check)");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -4038,7 +4038,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_SALES_OBS() {
 		Table table = new Table("WC_SALES_OBS");
-		table.setTitle("Monthly obsoletes sales for working capital");
+		table.setTitleDefault("Monthly obsoletes sales for working capital");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -4084,7 +4084,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_SALES_SLOW_MOVING() {
 		Table table = new Table("WC_SALES_SLOW_MOVING");
-		table.setTitle("Monthly slow moving sales for working capital");
+		table.setTitleDefault("Monthly slow moving sales for working capital");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -4128,7 +4128,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_DSI() {
 		Table table = new Table("WC_DSI");
-		table.setTitle("Working capital DSI's");
+		table.setTitleDefault("Working capital DSI's");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -4452,7 +4452,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_DSIWG() {
 		Table table = new Table("WC_DSIWG");
-		table.setTitle("Working capital DSI's");
+		table.setTitleDefault("Working capital DSI's");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -5105,7 +5105,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_STAT() {
 		Table table = new Table("WC_STAT");
-		table.setTitle("Working capital status");
+		table.setTitleDefault("Working capital status");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -5119,7 +5119,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_STAT_CALC() {
 		Table table = new Table("WC_STAT_CALC");
-		table.setTitle("Working capital status");
+		table.setTitleDefault("Working capital status");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -5133,7 +5133,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_STAT_FLOW() {
 		Table table = new Table("WC_STAT_FLOW");
-		table.setTitle("Working capital flow status");
+		table.setTitleDefault("Working capital flow status");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -5153,7 +5153,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_STAT_FLOWSUPP() {
 		Table table = new Table("WC_STAT_FLOWSUPP");
-		table.setTitle("Working capital flow status");
+		table.setTitleDefault("Working capital flow status");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -5168,7 +5168,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_STAT_OBS() {
 		Table table = new Table("WC_STAT_OBS");
-		table.setTitle("Working capital obsoletes status");
+		table.setTitleDefault("Working capital obsoletes status");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -5182,7 +5182,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_STOCK_OBS() {
 		Table table = new Table("WC_STOCK_OBS");
-		table.setTitle("Working capital possible obsolete stocks");
+		table.setTitleDefault("Working capital possible obsolete stocks");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "QSTOCK", "QUANTITY", "Qty stock", "Quantity in stock", "Quantity in stock");
@@ -5204,7 +5204,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_STOCK_NOBS() {
 		Table table = new Table("WC_STOCK_NOBS");
-		table.setTitle("Working capital not obsolete stocks (slow sales) expiry");
+		table.setTitleDefault("Working capital not obsolete stocks (slow sales) expiry");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "NYEARE", "NYEAR", "Year expiry", "Year expiry", "Year expiry");
@@ -5227,7 +5227,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_STAT_BKDN() {
 		Table table = new Table("WC_STAT_BKDN");
-		table.setTitle("Working capital breakdown parameters status");
+		table.setTitleDefault("Working capital breakdown parameters status");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "ISTAT", "IBLOQUED2", "Status", "Status", "Status");
 		primaryKey(table, "CCOMPANY");
@@ -5239,7 +5239,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_SEG_CONSPERIM() {
 		Table table = new Table("WC_SEG_CONSPERIM");
-		table.setTitle("Working Capital - users per consolidation perimeter");
+		table.setTitleDefault("Working Capital - users per consolidation perimeter");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		tables.put(table.getName(), table);
 	}
@@ -5249,7 +5249,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_SEG_COMPANIES() {
 		Table table = new Table("WC_SEG_COMPANIES");
-		table.setTitle("Working Capital - users per companies");
+		table.setTitleDefault("Working Capital - users per companies");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		tables.put(table.getName(), table);
 	}
@@ -5259,7 +5259,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_VAD_ART() {
 		Table table = new Table("WC_VAD_ART");
-		table.setTitle("Working capital: articles subject to value adjustments");
+		table.setTitleDefault("Working capital: articles subject to value adjustments");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		primaryKey(table, "CCOMPANY", "CARTICLE");
@@ -5271,7 +5271,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_VAD_MONTH() {
 		Table table = new Table("WC_VAD_MONTH");
-		table.setTitle("Working capital: monthly value adjustments per company");
+		table.setTitleDefault("Working capital: monthly value adjustments per company");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -5290,7 +5290,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PUBLISH() {
 		Table table = new Table("WC_PUBLISH");
-		table.setTitle("Working Capital published months");
+		table.setTitleDefault("Working Capital published months");
 		column(table, "CPCONS", "CPCONS", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -5304,7 +5304,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_MARKDOWN_OBS() {
 		Table table = new Table("WC_MARKDOWN_OBS");
-		table.setTitle("Markdown for IWeb obsoletes");
+		table.setTitleDefault("Markdown for IWeb obsoletes");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
@@ -5322,7 +5322,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_MARKDOWN_EMP() {
 		Table table = new Table("WC_MARKDOWN_EMP");
-		table.setTitle("Markdown for IWeb employees");
+		table.setTitleDefault("Markdown for IWeb employees");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
@@ -5340,7 +5340,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_MARKDOWN_SM() {
 		Table table = new Table("WC_MARKDOWN_SM");
-		table.setTitle("Markdown for IWeb slow moving");
+		table.setTitleDefault("Markdown for IWeb slow moving");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
@@ -5358,7 +5358,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_TPRICES() {
 		Table table = new Table("WC_TPRICES");
-		table.setTitle("Price types for e-commerce");
+		table.setTitleDefault("Price types for e-commerce");
 		column(table, "CTPRICE", "CTPRICE", null, null, null);
 		primaryKey(table, "CTPRICE");
 		tables.put(table.getName(), table);
@@ -5369,7 +5369,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_TPRICESIND() {
 		Table table = new Table("WC_TPRICESIND");
-		table.setTitle("References prices indexes");
+		table.setTitleDefault("References prices indexes");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -5387,7 +5387,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PRICESGROSS() {
 		Table table = new Table("WC_PRICESGROSS");
-		table.setTitle("References prices");
+		table.setTitleDefault("References prices");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -5403,7 +5403,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PRICESGROSS_INF() {
 		Table table = new Table("WC_PRICESGROSS_INF");
-		table.setTitle("References prices upload month");
+		table.setTitleDefault("References prices upload month");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -5416,7 +5416,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PRICESGROSS_ERR() {
 		Table table = new Table("WC_PRICESGROSS_ERR");
-		table.setTitle("References prices without dictionary article");
+		table.setTitleDefault("References prices without dictionary article");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
 		column(table, "DERROR", "DERROR", null, null, null);
@@ -5429,7 +5429,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PRICESGROSS_MISS() {
 		Table table = new Table("WC_PRICESGROSS_MISS");
-		table.setTitle("References prices");
+		table.setTitleDefault("References prices");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -5443,7 +5443,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PRICESGROSS_MISSC() {
 		Table table = new Table("WC_PRICESGROSS_MISSC");
-		table.setTitle("References prices");
+		table.setTitleDefault("References prices");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -5460,7 +5460,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_PRICESGROSS_EXCL() {
 		Table table = new Table("WC_PRICESGROSS_EXCL");
-		table.setTitle("References prices");
+		table.setTitleDefault("References prices");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -5481,7 +5481,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_ECOMMERCE_MKT() {
 		Table table = new Table("WC_ECOMMERCE_MKT");
-		table.setTitle("Marketing responsibles for e-commerce");
+		table.setTitleDefault("Marketing responsibles for e-commerce");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CUSER", "CUSER", null, null, null);
 		column(table, "CEMAIL", "CEMAIL", null, null, null);
@@ -5494,7 +5494,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_MTRANGES() {
 		Table table = new Table("WC_MTRANGES");
-		table.setTitle("Material transfer: coverage ranges");
+		table.setTitleDefault("Material transfer: coverage ranges");
 		column(table, "IOBSOLETE", "IYESNO", "Obsolete", "Obsolete", "Obsolete");
 		column(table, "JCOVERAGE_LOW", "JPERC_0", "Coverage % low", "Coverage percentage low", "Coverage percentage low");
 		column(table, "JCOVERAGE_HIGH", "JPERC_0", "Coverage % high", "Coverage percentage high", "Coverage percentage high");
@@ -5508,7 +5508,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_MTPROP() {
 		Table table = new Table("WC_MTPROP");
-		table.setTitle("Material transfer: tranfer proposal between Group Companies");
+		table.setTitleDefault("Material transfer: tranfer proposal between Group Companies");
 		column(table, "NPROP", "NORDER8", "Number", "Proposal number", "Proposal number");
 		column(table, "TPROP", "TPROP", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -5534,7 +5534,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_MTPROPCRESP() {
 		Table table = new Table("WC_MTPROPCRESP");
-		table.setTitle("Company responsibles for stock transfers");
+		table.setTitleDefault("Company responsibles for stock transfers");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CUSER", "CUSER", null, null, null);
 		column(table, "CEMAIL", "CEMAIL", null, null, null);
@@ -5547,7 +5547,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_MTPROPGRESP() {
 		Table table = new Table("WC_MTPROPGRESP");
-		table.setTitle("Group responsibles for stock transfers");
+		table.setTitleDefault("Group responsibles for stock transfers");
 		column(table, "CUSER", "CUSER", null, null, null);
 		column(table, "CEMAIL", "CEMAIL", null, null, null);
 		primaryKey(table, "CUSER");
@@ -5559,7 +5559,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_MTPROPD() {
 		Table table = new Table("WC_MTPROPD");
-		table.setTitle("Material transfer: tranfer proposal detail");
+		table.setTitleDefault("Material transfer: tranfer proposal detail");
 		column(table, "NPROP", "NORDER8", "Number", "Proposal number", "Proposal number");
 		column(table, "CARTSELL", "CARTICLE", "Article (selling company)", "Article code selling company", "Article code selling company");
 		column(table, "ISLOWMOVING", "ISLOWMOVING", null, null, null);
@@ -5596,7 +5596,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_MTICBP() {
 		Table table = new Table("WC_MTICBP");
-		table.setTitle("Material transfer: ICBPs");
+		table.setTitleDefault("Material transfer: ICBPs");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -5624,7 +5624,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_WC_SPTRACE() {
 		Table table = new Table("WC_SPTRACE");
-		table.setTitle("Trace sales and purchases breakdown");
+		table.setTitleDefault("Trace sales and purchases breakdown");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "TTRACE", "TTIMESTAMP", "Generation date", "Generation date", "Generation date");
 		column(table, "DTRACE", "DERROR", "Description", "Description", "Description");
@@ -5637,7 +5637,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BACKUP() {
 		Table table = new Table("BACKUP");
-		table.setTitle("Table of backup tables");
+		table.setTitleDefault("Table of backup tables");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CBACKUPKEY", "CBACKUPKEY", null, null, null);
@@ -5653,7 +5653,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BACKUPDT() {
 		Table table = new Table("BACKUPDT");
-		table.setTitle("Table of backup tables details");
+		table.setTitleDefault("Table of backup tables details");
 		column(table, "CBACKUPKEY", "CBACKUPKEY", null, null, null);
 		column(table, "CBACKUP", "CBACKUP", null, null, null);
 		column(table, "CTABLE", "CTABLE", null, null, null);
@@ -5668,7 +5668,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SPCOUNTRIES() {
 		Table table = new Table("SPCOUNTRIES");
-		table.setTitle("Selling prices by countries headers");
+		table.setTitleDefault("Selling prices by countries headers");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "CTABLE", "CTABLE", null, null, null);
@@ -5681,7 +5681,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SPCOUNTRIESD() {
 		Table table = new Table("SPCOUNTRIESD");
-		table.setTitle("Selling prices by countries headers: detail countries");
+		table.setTitleDefault("Selling prices by countries headers: detail countries");
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "CCOUNTRY", "CCOUNTRY", null, null, null);
@@ -5695,7 +5695,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_HOOK_MENU_KEYS() {
 		Table table = new Table("HOOK_MENU_KEYS");
-		table.setTitle("Key for menu hooks");
+		table.setTitleDefault("Key for menu hooks");
 		column(table, "CKEY", "C512_LOWER", "Key", "Hook key", null);
 		primaryKey(table, "CKEY");
 		tables.put(table.getName(), table);
@@ -5706,7 +5706,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_VW_NAV_DEF() {
 		Table table = new Table("VW_NAV_DEF");
-		table.setTitle("View storage");
+		table.setTitleDefault("View storage");
 		column(table, "VW_KEY", "C100_LOWER", "Key", "View key", null);
 		column(table, "VW_FILTER", "C100_LOWER", "Filter", "View filter", null);
 		column(table, "VW_TITLE", "C100_LOWER", "Title", "View title", null);
@@ -5719,7 +5719,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TDOC_PROC_HEAD() {
 		Table table = new Table("TDOC_PROC_HEAD");
-		table.setTitle("Process example header");
+		table.setTitleDefault("Process example header");
 		column(table, "CCOMPANY", "CCOMPANY", "Company", "Company code", null);
 		column(table, "CARTICLE", "CARTICLE", "Article", "Article code", null);
 		column(table, "NYEARF", "NYEAR", "Year first", "Year first sale", null);
@@ -5735,7 +5735,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TDOC_PROC_DET() {
 		Table table = new Table("TDOC_PROC_DET");
-		table.setTitle("Process example header");
+		table.setTitleDefault("Process example header");
 		column(table, "CCOMPANY", "CCOMPANY", "Company", "Company code", null);
 		column(table, "CMARKET", "CMARKET", "Market", "Market code", null);
 		column(table, "CCOUNTRY", "CCOUNTRY", "Country", "Country code", null);
@@ -5758,7 +5758,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TDOC_ARTICLES() {
 		Table table = new Table("TDOC_ARTICLES");
-		table.setTitle("TechDoc Articles Master Table");
+		table.setTitleDefault("TechDoc Articles Master Table");
 		column(table, "CARTICLE", "C20_UPPER", null, "Article ID", "Article");
 		column(table, "DARTICLE", "C100_LOWER", null, "Article description", "Description");
 		column(table, "CBUSINESS", "C20_UPPER", null, "Business category", "Business");
@@ -5772,7 +5772,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TDOC_BUSINESS() {
 		Table table = new Table("TDOC_BUSINESS");
-		table.setTitle("TechDoc Business Master Table");
+		table.setTitleDefault("TechDoc Business Master Table");
 		column(table, "CBUSINESS", "C20_UPPER", null, "Business ID", "Business");
 		column(table, "DBUSINESS", "C100_LOWER", null, "Business description", "Description");
 		primaryKey(table, "CBUSINESS");
@@ -5784,7 +5784,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_TDOC_SALES() {
 		Table table = new Table("TDOC_SALES");
-		table.setTitle("TechDoc Sales Master Table");
+		table.setTitleDefault("TechDoc Sales Master Table");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
 		column(table, "CARTICLE", "C20_UPPER", null, "Article ID", "Article");
@@ -5800,7 +5800,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SVWDEF() {
 		Table table = new Table("SVWDEF");
-		table.setTitle("Stock view definition");
+		table.setTitleDefault("Stock view definition");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBVIEW", "CBVIEW", null, null, null);
 		column(table, "DBVIEW", "DBVIEW", null, null, null);
@@ -5813,7 +5813,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SVWDEFCP() {
 		Table table = new Table("SVWDEFCP");
-		table.setTitle("Stock view definition - Companies detail");
+		table.setTitleDefault("Stock view definition - Companies detail");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBVIEW", "CBVIEW", null, null, null);
 		column(table, "CCOMP", "CCOMPANY", null, null, null);
@@ -5827,7 +5827,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SVWDEFBUSINESSES() {
 		Table table = new Table("SVWDEFBUSINESSES");
-		table.setTitle("Stock view definition - Businesses detail");
+		table.setTitleDefault("Stock view definition - Businesses detail");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBVIEW", "CBVIEW", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
@@ -5841,7 +5841,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SVWDEFBRANDS() {
 		Table table = new Table("SVWDEFBRANDS");
-		table.setTitle("Stock view definition - Brands detail");
+		table.setTitleDefault("Stock view definition - Brands detail");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBVIEW", "CBVIEW", null, null, null);
 		column(table, "CBRAND", "CBRAND", null, null, null);
@@ -5855,7 +5855,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SVWDEFSETS() {
 		Table table = new Table("SVWDEFSETS");
-		table.setTitle("Stock view definition - Sets detail");
+		table.setTitleDefault("Stock view definition - Sets detail");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBVIEW", "CBVIEW", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
@@ -5871,7 +5871,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SVWDEFCPTYPES() {
 		Table table = new Table("SVWDEFCPTYPES");
-		table.setTitle("Stock view definition - Types of piece detail");
+		table.setTitleDefault("Stock view definition - Types of piece detail");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBVIEW", "CBVIEW", null, null, null);
 		column(table, "CPTYPE", "CPTYPE", null, null, null);
@@ -5885,7 +5885,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SVWDEFNUMFIELDS() {
 		Table table = new Table("SVWDEFNUMFIELDS");
-		table.setTitle("Stock view definition - Numeric fields detail");
+		table.setTitleDefault("Stock view definition - Numeric fields detail");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBVIEW", "CBVIEW", null, null, null);
 		column(table, "NORDER", "NORDER", null, null, null);
@@ -5900,7 +5900,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SVWDEFKEYFIELDS() {
 		Table table = new Table("SVWDEFKEYFIELDS");
-		table.setTitle("Stock view definition - Key fields detail");
+		table.setTitleDefault("Stock view definition - Key fields detail");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBVIEW", "CBVIEW", null, null, null);
 		column(table, "NORDER", "NORDER", null, null, null);
@@ -5915,7 +5915,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SVWDEFMONTHS() {
 		Table table = new Table("SVWDEFMONTHS");
-		table.setTitle("Stock view definition - Months detail");
+		table.setTitleDefault("Stock view definition - Months detail");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBVIEW", "CBVIEW", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -5929,7 +5929,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_SVWDEFSTYLES() {
 		Table table = new Table("SVWDEFSTYLES");
-		table.setTitle("Stock view definition - Styles detail");
+		table.setTitleDefault("Stock view definition - Styles detail");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBVIEW", "CBVIEW", null, null, null);
 		column(table, "CSTYLE", "CSTYLE", null, null, null);
@@ -5943,7 +5943,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_APPLYINGDICT() {
 		Table table = new Table("APPLYINGDICT");
-		table.setTitle("Applying dictionary control");
+		table.setTitleDefault("Applying dictionary control");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		primaryKey(table, "CCOMPANY", "NYEAR");
@@ -5955,7 +5955,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDBMASTER() {
 		Table table = new Table("BDBMASTER");
-		table.setTitle("Budget master definition");
+		table.setTitleDefault("Budget master definition");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NMONTHSTART", "NMONTH", "Start Month", "Starting month", null);
@@ -6000,7 +6000,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDBSTPLAN() {
 		Table table = new Table("BDBSTPLAN");
-		table.setTitle("Strategic plan definition");
+		table.setTitleDefault("Strategic plan definition");
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NVERSION", "NVERSION", "ST Plan version", "ST Plan version", null);
 		column(table, "NYEARS", "NYEARS", null, null, null);
@@ -6021,7 +6021,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDBBLOCK() {
 		Table table = new Table("BDBBLOCK");
-		table.setTitle("Sec - Option blocking");
+		table.setTitleDefault("Sec - Option blocking");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CGROUP", "C02_UPPER", "Group", "Group", null);
 		column(table, "CBUDGET", "C02_UPPER", "Scenario", "Scenario (GB/LF/BD)", null);
@@ -6037,7 +6037,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDBBLOCKDT() {
 		Table table = new Table("BDBBLOCKDT");
-		table.setTitle("Sec - Option blocking detail");
+		table.setTitleDefault("Sec - Option blocking detail");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "C02_UPPER", "Scenario", "Scenario", null);
 		column(table, "COPTION", "C40_UPPER", "Option", "Option", null);
@@ -6054,7 +6054,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDBUSERS() {
 		Table table = new Table("BDBUSERS");
-		table.setTitle("Sec - Users");
+		table.setTitleDefault("Sec - Users");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CUSER", "CUSER", "User", "User code", null);
 		column(table, "IADMIN", "C01_UPPER", "Admin", "Administrator", null);
@@ -6067,7 +6067,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDBUSERSCP() {
 		Table table = new Table("BDBUSERSCP");
-		table.setTitle("Sec - User companies");
+		table.setTitleDefault("Sec - User companies");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CUSER", "CUSER", "User", "User code", null);
 		column(table, "CCOMPANY", "CCOMPANY", "Company", "Company", null);
@@ -6080,7 +6080,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDBUSERSOP() {
 		Table table = new Table("BDBUSERSOP");
-		table.setTitle("Sec - User options");
+		table.setTitleDefault("Sec - User options");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CUSER", "CUSER", "User", "User code", null);
 		column(table, "CBUDGET", "C02_UPPER", "Scenario", "Scenario", null);
@@ -6094,7 +6094,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPSPRICESN() {
 		Table table = new Table("BDPSPRICESN");
-		table.setTitle("Base sales net prices for a budget version");
+		table.setTitleDefault("Base sales net prices for a budget version");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -6113,7 +6113,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPSCOSTSN() {
 		Table table = new Table("BDPSCOSTSN");
-		table.setTitle("Base sales costs for a budget version");
+		table.setTitleDefault("Base sales costs for a budget version");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -6134,7 +6134,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPOCOSTSN() {
 		Table table = new Table("BDPOCOSTSN");
-		table.setTitle("Base others costs for a budget version");
+		table.setTitleDefault("Base others costs for a budget version");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -6157,7 +6157,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPPCOSTSN() {
 		Table table = new Table("BDPPCOSTSN");
-		table.setTitle("Base production costs for a budget version");
+		table.setTitleDefault("Base production costs for a budget version");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -6192,7 +6192,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPTDCN() {
 		Table table = new Table("BDPTDCN");
-		table.setTitle("Base transport and duties costs");
+		table.setTitleDefault("Base transport and duties costs");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -6228,7 +6228,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPTDCPN() {
 		Table table = new Table("BDPTDCPN");
-		table.setTitle("Base transport and duties, purchases detail");
+		table.setTitleDefault("Base transport and duties, purchases detail");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -6252,7 +6252,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPTDCTPCHK() {
 		Table table = new Table("BDPTDCTPCHK");
-		table.setTitle("Transport and duties costs level TPiece checks to discard");
+		table.setTitleDefault("Transport and duties costs level TPiece checks to discard");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CPTYPE", "CPTYPE", null, null, null);
@@ -6270,7 +6270,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPTDCTPN() {
 		Table table = new Table("BDPTDCTPN");
-		table.setTitle("Transport and duties costs level TPiece");
+		table.setTitleDefault("Transport and duties costs level TPiece");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CPTYPE", "CPTYPE", null, null, null);
@@ -6300,7 +6300,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPTDCBUN() {
 		Table table = new Table("BDPTDCBUN");
-		table.setTitle("Transport and duties costs level business");
+		table.setTitleDefault("Transport and duties costs level business");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
@@ -6330,7 +6330,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPTRR() {
 		Table table = new Table("BDPTRR");
-		table.setTitle("Transport recharged ICBPs");
+		table.setTitleDefault("Transport recharged ICBPs");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CCUSTDICT", "CCUSTDICT", null, null, null);
@@ -6346,7 +6346,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPSTKAMT() {
 		Table table = new Table("BDPSTKAMT");
-		table.setTitle("Monthly stock amortizations");
+		table.setTitleDefault("Monthly stock amortizations");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -6361,7 +6361,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPINF() {
 		Table table = new Table("BDPINF");
-		table.setTitle("Inflation per countries and months");
+		table.setTitleDefault("Inflation per countries and months");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CCOUNTRY", "CCOUNTRY", null, null, null);
@@ -6377,7 +6377,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPSPRICESL() {
 		Table table = new Table("BDPSPRICESL");
-		table.setTitle("Base sales prices list for a budget version");
+		table.setTitleDefault("Base sales prices list for a budget version");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -6399,7 +6399,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPSCOSTSL() {
 		Table table = new Table("BDPSCOSTSL");
-		table.setTitle("List sales costs for a budget version");
+		table.setTitleDefault("List sales costs for a budget version");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -6420,7 +6420,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPSPINCR() {
 		Table table = new Table("BDPSPINCR");
-		table.setTitle("Base sales prices increases (+-)");
+		table.setTitleDefault("Base sales prices increases (+-)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CINCR", "CINCR", null, null, null);
@@ -6445,7 +6445,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPSCINCR() {
 		Table table = new Table("BDPSCINCR");
-		table.setTitle("Base sales costs increases (+-)");
+		table.setTitleDefault("Base sales costs increases (+-)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CINCR", "CINCR", null, null, null);
@@ -6469,7 +6469,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPOCINCR() {
 		Table table = new Table("BDPOCINCR");
-		table.setTitle("Base other costs by OS caption increases (+-)");
+		table.setTitleDefault("Base other costs by OS caption increases (+-)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -6494,7 +6494,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPOCFIXED() {
 		Table table = new Table("BDPOCFIXED");
-		table.setTitle("Base other costs by OS caption fixed");
+		table.setTitleDefault("Base other costs by OS caption fixed");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "COSBKDN", "COSBKDN", null, null, null);
@@ -6509,7 +6509,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPPCINCR() {
 		Table table = new Table("BDPPCINCR");
-		table.setTitle("Base production costs increases (+-)");
+		table.setTitleDefault("Base production costs increases (+-)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -6530,7 +6530,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPDTPERC() {
 		Table table = new Table("BDPDTPERC");
-		table.setTitle("Duties percentages (+-)");
+		table.setTitleDefault("Duties percentages (+-)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CSUPPLIER", "CSUPPLIER", null, null, null);
@@ -6546,7 +6546,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPTRINCR() {
 		Table table = new Table("BDPTRINCR");
-		table.setTitle("Transport increases");
+		table.setTitleDefault("Transport increases");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CSUPPLIER", "CSUPPLIER", null, null, null);
@@ -6562,7 +6562,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPASSEXC() {
 		Table table = new Table("BDPASSEXC");
-		table.setTitle("Assembling exceptions");
+		table.setTitleDefault("Assembling exceptions");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
@@ -6576,7 +6576,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPSEASON() {
 		Table table = new Table("BDPSEASON");
-		table.setTitle("Seasonalities");
+		table.setTitleDefault("Seasonalities");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -6600,7 +6600,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPCURRC() {
 		Table table = new Table("BDPCURRC");
-		table.setTitle("Table of average currency conversions");
+		table.setTitleDefault("Table of average currency conversions");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCURRENCY", "CCURRENCY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -6615,7 +6615,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPCURRM() {
 		Table table = new Table("BDPCURRM");
-		table.setTitle("Table of end of month currency conversions");
+		table.setTitleDefault("Table of end of month currency conversions");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCURRENCY", "CCURRENCY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -6630,7 +6630,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPCURRCLF() {
 		Table table = new Table("BDPCURRCLF");
-		table.setTitle("Table of centrals currency conversions for last forecast (inverse)");
+		table.setTitleDefault("Table of centrals currency conversions for last forecast (inverse)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCURRENCY", "CCURRENCY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -6645,7 +6645,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPCURRAVG() {
 		Table table = new Table("BDPCURRAVG");
-		table.setTitle("Table of average currency conversions consolidated");
+		table.setTitleDefault("Table of average currency conversions consolidated");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "ITYPE", "C01_UPPER", null, null, null);
 		column(table, "CCURRENCY", "CCURRENCY", null, null, null);
@@ -6661,7 +6661,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPCURRIC() {
 		Table table = new Table("BDPCURRIC");
-		table.setTitle("Table of selling currencies for IC");
+		table.setTitleDefault("Table of selling currencies for IC");
 		column(table, "NYEARB", "NYEARB", "STPlan", "STPlan", null);
 		column(table, "CBUDGET", "CBUDGET_LF_BD", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -6679,7 +6679,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPICPARAMS() {
 		Table table = new Table("BDPICPARAMS");
-		table.setTitle("IC process parameters");
+		table.setTitleDefault("IC process parameters");
 		column(table, "NYEARSPREV", "NORDER", "Years PREV", "Number of years for data PREVIOUS to ACTUAL", null);
 		column(table, "NMAXITERS", "NORDER", "Max iters", "Max iterations per loop pass", null);
 		column(table, "NMAXLOOPS", "NORDER", "Max loops", "Max loops", null);
@@ -6696,7 +6696,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPICCIRC() {
 		Table table = new Table("BDPICCIRC");
-		table.setTitle("Table of special accepted IC circular references");
+		table.setTitleDefault("Table of special accepted IC circular references");
 		column(table, "NYEARB", "NYEARB", "St-Plan", "Streategic Plan", null);
 		column(table, "CBUDGET", "CBUDGET_LF_BD", null, null, null);
 		column(table, "CCOMPANYP", "CCOMPANY", "Parent company", "Parent company", "Parent company");
@@ -6712,7 +6712,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXDISTH() {
 		Table table = new Table("BDXDISTH");
-		table.setTitle("Headers of STPLANC distributions");
+		table.setTitleDefault("Headers of STPLANC distributions");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CSCENARIO", "CSCENARIO", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -6734,7 +6734,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXDISTFMN() {
 		Table table = new Table("BDXDISTFMN");
-		table.setTitle("Filter scenario-months");
+		table.setTitleDefault("Filter scenario-months");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CKEY", "C04_UPPER", "Key", "Key", null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -6748,7 +6748,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXDISTFMK() {
 		Table table = new Table("BDXDISTFMK");
-		table.setTitle("Filter markets");
+		table.setTitleDefault("Filter markets");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CKEY", "C04_UPPER", "Key", "Key", null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -6762,7 +6762,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXDISTFCO() {
 		Table table = new Table("BDXDISTFCO");
-		table.setTitle("Filter countries");
+		table.setTitleDefault("Filter countries");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CKEY", "C04_UPPER", "Key", "Key", null);
 		column(table, "CCOUNTRY", "CCOUNTRY", null, null, null);
@@ -6776,7 +6776,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXDISTFGC() {
 		Table table = new Table("BDXDISTFGC");
-		table.setTitle("Filter group companies");
+		table.setTitleDefault("Filter group companies");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CKEY", "C04_UPPER", "Key", "Key", null);
 		column(table, "CCUSTDICT", "CCUSTDICT", null, null, null);
@@ -6790,7 +6790,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXDISTFBU() {
 		Table table = new Table("BDXDISTFBU");
-		table.setTitle("Filter businesses");
+		table.setTitleDefault("Filter businesses");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CKEY", "C04_UPPER", "Key", "Key", null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
@@ -6804,7 +6804,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXDISTFBR() {
 		Table table = new Table("BDXDISTFBR");
-		table.setTitle("Filter brands");
+		table.setTitleDefault("Filter brands");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CKEY", "C04_UPPER", "Key", "Key", null);
 		column(table, "CBRAND", "CBRAND", null, null, null);
@@ -6818,7 +6818,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXDISTFST() {
 		Table table = new Table("BDXDISTFST");
-		table.setTitle("Filter sets");
+		table.setTitleDefault("Filter sets");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CKEY", "C04_UPPER", "Key", "Key", null);
 		column(table, "CBUSINESS", "CBUSINESS", null, null, null);
@@ -6834,7 +6834,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXDISTFTP() {
 		Table table = new Table("BDXDISTFTP");
-		table.setTitle("Filter type of pieces");
+		table.setTitleDefault("Filter type of pieces");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CKEY", "C04_UPPER", "Key", "Key", null);
 		column(table, "CPTYPE", "CPTYPE", null, null, null);
@@ -6848,7 +6848,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXDISTFAR() {
 		Table table = new Table("BDXDISTFAR");
-		table.setTitle("Filter articles");
+		table.setTitleDefault("Filter articles");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CKEY", "C04_UPPER", "Key", "Key", null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -6862,7 +6862,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXDISTFDA() {
 		Table table = new Table("BDXDISTFDA");
-		table.setTitle("Filter detail affect (for sales costs and other costs)");
+		table.setTitleDefault("Filter detail affect (for sales costs and other costs)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CKEY", "C04_UPPER", "Key", "Key", null);
 		column(table, "IAFFECT_DET", "C15_UPPER", null, null, null);
@@ -6876,7 +6876,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXBDTB() {
 		Table table = new Table("BDXBDTB");
-		table.setTitle("Balanced duties and transports base AC (all amounts and prices in LC)");
+		table.setTitleDefault("Balanced duties and transports base AC (all amounts and prices in LC)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -6910,7 +6910,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXBDTL() {
 		Table table = new Table("BDXBDTL");
-		table.setTitle("Transport costs uploaded");
+		table.setTitleDefault("Transport costs uploaded");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -6925,7 +6925,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXBVOL() {
 		Table table = new Table("BDXBVOL");
-		table.setTitle("Base volumes");
+		table.setTitleDefault("Base volumes");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -6946,7 +6946,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXBACM() {
 		Table table = new Table("BDXBACM");
-		table.setTitle("Monthly actual sales");
+		table.setTitleDefault("Monthly actual sales");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -6973,7 +6973,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXBAOM() {
 		Table table = new Table("BDXBAOM");
-		table.setTitle("Monthly actual OS captions");
+		table.setTitleDefault("Monthly actual OS captions");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -6995,7 +6995,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXBAOG() {
 		Table table = new Table("BDXBAOG");
-		table.setTitle("Monthly actual OS captions groupped AC");
+		table.setTitleDefault("Monthly actual OS captions groupped AC");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -7010,7 +7010,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXBACT() {
 		Table table = new Table("BDXBACT");
-		table.setTitle("Total actual sales, productions, purchases IC and 3rd");
+		table.setTitleDefault("Total actual sales, productions, purchases IC and 3rd");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -7041,7 +7041,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXBOCF() {
 		Table table = new Table("BDXBOCF");
-		table.setTitle("Base other costs fixed per article");
+		table.setTitleDefault("Base other costs fixed per article");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -7060,7 +7060,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXBPKC() {
 		Table table = new Table("BDXBPKC");
-		table.setTitle("Unitary packaging costs");
+		table.setTitleDefault("Unitary packaging costs");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
@@ -7076,7 +7076,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRFSP() {
 		Table table = new Table("BDXRFSP");
-		table.setTitle("Final sales prices per month (SPCentral)");
+		table.setTitleDefault("Final sales prices per month (SPCentral)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7097,7 +7097,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRFSC() {
 		Table table = new Table("BDXRFSC");
-		table.setTitle("Final sales costs per month (SPCentral)");
+		table.setTitleDefault("Final sales costs per month (SPCentral)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7118,7 +7118,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRFOC() {
 		Table table = new Table("BDXRFOC");
-		table.setTitle("Final other costs var per month");
+		table.setTitleDefault("Final other costs var per month");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7140,7 +7140,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRFCH() {
 		Table table = new Table("BDXRFCH");
-		table.setTitle("Final costs headers (SPCentral)");
+		table.setTitleDefault("Final costs headers (SPCentral)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7170,7 +7170,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRFCC() {
 		Table table = new Table("BDXRFCC");
-		table.setTitle("Final costs of PACK/BOM components (SPCentral)");
+		table.setTitleDefault("Final costs of PACK/BOM components (SPCentral)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7209,7 +7209,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRFCP() {
 		Table table = new Table("BDXRFCP");
-		table.setTitle("Final costs purchases IC detail (SPCentral)");
+		table.setTitleDefault("Final costs purchases IC detail (SPCentral)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
 		column(table, "NMONTH", "NMONTH", null, null, null);
@@ -7258,7 +7258,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRFOH() {
 		Table table = new Table("BDXRFOH");
-		table.setTitle("Final other costs headers (SPCentral)");
+		table.setTitleDefault("Final other costs headers (SPCentral)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7287,7 +7287,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRWCPROV() {
 		Table table = new Table("BDXRWCPROV");
-		table.setTitle("Monthly provisions for slow moving");
+		table.setTitleDefault("Monthly provisions for slow moving");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -7387,7 +7387,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRWCPROVD() {
 		Table table = new Table("BDXRWCPROVD");
-		table.setTitle("Monthly provisions detail for slow moving");
+		table.setTitleDefault("Monthly provisions detail for slow moving");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -7416,7 +7416,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRWCSALES() {
 		Table table = new Table("BDXRWCSALES");
-		table.setTitle("Monthly sales quantities");
+		table.setTitleDefault("Monthly sales quantities");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7437,7 +7437,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRWCSALESBK() {
 		Table table = new Table("BDXRWCSALESBK");
-		table.setTitle("Monthly sales quantities breakdown");
+		table.setTitleDefault("Monthly sales quantities breakdown");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7458,7 +7458,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRWCSTOCK() {
 		Table table = new Table("BDXRWCSTOCK");
-		table.setTitle("Monthly stock quantities");
+		table.setTitleDefault("Monthly stock quantities");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -7475,7 +7475,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRWCSTOCKBK() {
 		Table table = new Table("BDXRWCSTOCKBK");
-		table.setTitle("WC Stocks breakdown");
+		table.setTitleDefault("WC Stocks breakdown");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -7492,7 +7492,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDXRICMBAL() {
 		Table table = new Table("BDXRICMBAL");
-		table.setTitle("IC Sales monthly balances");
+		table.setTitleDefault("IC Sales monthly balances");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CSUPPLIER", "CSUPPLIER", "Supplier", "Supplier selling company", null);
 		column(table, "CCUSTOMER", "CCUSTOMER", "Customer", "Customer : buying company", null);
@@ -7533,7 +7533,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTER() {
 		Table table = new Table("BDRMASTER");
-		table.setTitle("Budget results in local currency (local customer level)");
+		table.setTitleDefault("Budget results in local currency (local customer level)");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7595,7 +7595,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTER_OSC() {
 		Table table = new Table("BDRMASTER_OSC");
-		table.setTitle("Budget result OS Captions detail");
+		table.setTitleDefault("Budget result OS Captions detail");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7672,7 +7672,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTER_EXC() {
 		Table table = new Table("BDRMASTER_EXC");
-		table.setTitle("Budget result exceptions");
+		table.setTitleDefault("Budget result exceptions");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7694,7 +7694,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTER_ADJ() {
 		Table table = new Table("BDRMASTER_ADJ");
-		table.setTitle("Budget adjustments");
+		table.setTitleDefault("Budget adjustments");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7716,7 +7716,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERVW() {
 		Table table = new Table("BDRMASTERVW");
-		table.setTitle("Budget results view definitions");
+		table.setTitleDefault("Budget results view definitions");
 		column(table, "NYEAR", "NYEAR", null, "STPlan year", null);
 		column(table, "NVERSION", "NVERSION", null, "STPlan version", null);
 		column(table, "VW_TITLE", "C100_LOWER", "Title", "View title", null);
@@ -7731,7 +7731,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERC() {
 		Table table = new Table("BDRMASTERC");
-		table.setTitle("Budget results in local currency, component level");
+		table.setTitleDefault("Budget results in local currency, component level");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7755,7 +7755,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERCSV() {
 		Table table = new Table("BDRMASTERCSV");
-		table.setTitle("Budget sales volumes calculation file.");
+		table.setTitleDefault("Budget sales volumes calculation file.");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -7777,7 +7777,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRBKSP() {
 		Table table = new Table("BDRBKSP");
-		table.setTitle("Table of components sales prices");
+		table.setTitleDefault("Table of components sales prices");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CMARKET", "CMARKET", null, null, null);
@@ -7802,7 +7802,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRBKSP_ERR() {
 		Table table = new Table("BDRBKSP_ERR");
-		table.setTitle("Table of components sales prices errors in generation process");
+		table.setTitleDefault("Table of components sales prices errors in generation process");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -7820,7 +7820,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRBKSC() {
 		Table table = new Table("BDRBKSC");
-		table.setTitle("Table of components sales costs");
+		table.setTitleDefault("Table of components sales costs");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -7842,7 +7842,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRBKSC_ERR() {
 		Table table = new Table("BDRBKSC_ERR");
-		table.setTitle("Table of components sales costs errors in generation process");
+		table.setTitleDefault("Table of components sales costs errors in generation process");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -7857,7 +7857,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCALCCP() {
 		Table table = new Table("BDRCALCCP");
-		table.setTitle("Cockpit header");
+		table.setTitleDefault("Cockpit header");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -7884,7 +7884,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCALCIC() {
 		Table table = new Table("BDRCALCIC");
-		table.setTitle("Cockpit purchases IC");
+		table.setTitleDefault("Cockpit purchases IC");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -7902,7 +7902,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERICCMP() {
 		Table table = new Table("BDRMASTERICCMP");
-		table.setTitle("Intercompany sales volumes calculation file (component level).");
+		table.setTitleDefault("Intercompany sales volumes calculation file (component level).");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
@@ -7950,7 +7950,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERICSALES() {
 		Table table = new Table("BDRMASTERICSALES");
-		table.setTitle("Intercompany sales.");
+		table.setTitleDefault("Intercompany sales.");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
@@ -7969,7 +7969,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERICPURCH() {
 		Table table = new Table("BDRMASTERICPURCH");
-		table.setTitle("Intercompany purchases.");
+		table.setTitleDefault("Intercompany purchases.");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
@@ -7989,7 +7989,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERICAS() {
 		Table table = new Table("BDRMASTERICAS");
-		table.setTitle("Intercompany detail of assembled sales.");
+		table.setTitleDefault("Intercompany detail of assembled sales.");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
@@ -8008,7 +8008,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERICTD() {
 		Table table = new Table("BDRMASTERICTD");
-		table.setTitle("Transport and duties result IC purchases");
+		table.setTitleDefault("Transport and duties result IC purchases");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -8024,7 +8024,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERICCMPNAV() {
 		Table table = new Table("BDRMASTERICCMPNAV");
-		table.setTitle("Intercompany sales volumes calculation file (component level).");
+		table.setTitleDefault("Intercompany sales volumes calculation file (component level).");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
@@ -8059,7 +8059,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRICSTAT() {
 		Table table = new Table("BDRICSTAT");
-		table.setTitle("Master IC Sales Status");
+		table.setTitleDefault("Master IC Sales Status");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -8074,7 +8074,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCPM() {
 		Table table = new Table("BDRCPM");
-		table.setTitle("Master IC Monthly");
+		table.setTitleDefault("Master IC Monthly");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -8121,7 +8121,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCPMP() {
 		Table table = new Table("BDRCPMP");
-		table.setTitle("Master IC Monthly purchases");
+		table.setTitleDefault("Master IC Monthly purchases");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -8142,7 +8142,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCPMS() {
 		Table table = new Table("BDRCPMS");
-		table.setTitle("Master IC Monthly sales");
+		table.setTitleDefault("Master IC Monthly sales");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -8163,7 +8163,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCPMA() {
 		Table table = new Table("BDRCPMA");
-		table.setTitle("Monthly Intercompany detail of assembled sales.");
+		table.setTitleDefault("Monthly Intercompany detail of assembled sales.");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "NYEAR", "NYEAR", null, null, null);
@@ -8184,7 +8184,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCPME() {
 		Table table = new Table("BDRCPME");
-		table.setTitle("Master IC Monthly errors");
+		table.setTitleDefault("Master IC Monthly errors");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -8199,7 +8199,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCOCKPITLF() {
 		Table table = new Table("BDRCOCKPITLF");
-		table.setTitle("Cockpit LF header.");
+		table.setTitleDefault("Cockpit LF header.");
 		column(table, "NYEARB", "NYEARB", "StPlan gen", "StPlan gen", "StPlan gen");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CCOMPONENT", "CCOMPONENT", null, null, null);
@@ -8265,7 +8265,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCOCKPITLFSALES() {
 		Table table = new Table("BDRCOCKPITLFSALES");
-		table.setTitle("Cockpit LF IC sales.");
+		table.setTitleDefault("Cockpit LF IC sales.");
 		column(table, "NYEARB", "NYEARB", "StPlan gen", "StPlan gen", "StPlan gen");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CCOMPONENT", "CCOMPONENT", null, null, null);
@@ -8286,7 +8286,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCOCKPITLFPURCH() {
 		Table table = new Table("BDRCOCKPITLFPURCH");
-		table.setTitle("Cockpit LF IC purchases.");
+		table.setTitleDefault("Cockpit LF IC purchases.");
 		column(table, "NYEARB", "NYEARB", "StPlan gen", "StPlan gen", "StPlan gen");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CCOMPONENT", "CCOMPONENT", null, null, null);
@@ -8307,7 +8307,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCOCKPITCMP() {
 		Table table = new Table("BDRCOCKPITCMP");
-		table.setTitle("Intercompany sales volumes calculation file (component level).");
+		table.setTitleDefault("Intercompany sales volumes calculation file (component level).");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -8385,7 +8385,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCOCKPITCMPSALES() {
 		Table table = new Table("BDRCOCKPITCMPSALES");
-		table.setTitle("Cockpit component level IC sales");
+		table.setTitleDefault("Cockpit component level IC sales");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -8402,7 +8402,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCOCKPITCMPPURCH() {
 		Table table = new Table("BDRCOCKPITCMPPURCH");
-		table.setTitle("Cockpit component level IC purchases");
+		table.setTitleDefault("Cockpit component level IC purchases");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
@@ -8419,7 +8419,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRCOCKPITCMPMNGR() {
 		Table table = new Table("BDRCOCKPITCMPMNGR");
-		table.setTitle("Cockpit component level manager companies");
+		table.setTitleDefault("Cockpit component level manager companies");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
 		column(table, "CMANAGER", "CMANAGER", null, null, null);
@@ -8433,7 +8433,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERICCMPT() {
 		Table table = new Table("BDRMASTERICCMPT");
-		table.setTitle("Trace of Intercompany sales volumes (component level)");
+		table.setTitleDefault("Trace of Intercompany sales volumes (component level)");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
@@ -8461,7 +8461,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERICSALESNAV() {
 		Table table = new Table("BDRMASTERICSALESNAV");
-		table.setTitle("Intercompany sales.");
+		table.setTitleDefault("Intercompany sales.");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
@@ -8480,7 +8480,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERICPURCHNAV() {
 		Table table = new Table("BDRMASTERICPURCHNAV");
-		table.setTitle("Intercompany purchases.");
+		table.setTitleDefault("Intercompany purchases.");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
@@ -8500,7 +8500,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERICPURCHC() {
 		Table table = new Table("BDRMASTERICPURCHC");
-		table.setTitle("Intercompany purchases (temporary circular).");
+		table.setTitleDefault("Intercompany purchases (temporary circular).");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
@@ -8516,7 +8516,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDRMASTERICCNV() {
 		Table table = new Table("BDRMASTERICCNV");
-		table.setTitle("Pending article conversions.");
+		table.setTitleDefault("Pending article conversions.");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CCOMPONENT", "CCOMPONENT", null, null, null);
@@ -8531,7 +8531,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPOBSOLETES() {
 		Table table = new Table("BDPOBSOLETES");
-		table.setTitle("Obsoletes exceptions to productions and 3rd party purchases");
+		table.setTitleDefault("Obsoletes exceptions to productions and 3rd party purchases");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);
@@ -8546,7 +8546,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPTURNOVERSTOCK() {
 		Table table = new Table("BDPTURNOVERSTOCK");
-		table.setTitle("Inventory turns (central)");
+		table.setTitleDefault("Inventory turns (central)");
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CBUDGET", "CBUDGET", null, null, null);
@@ -8569,7 +8569,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 	 */
 	private void table_BDPSTOCK() {
 		Table table = new Table("BDPSTOCK");
-		table.setTitle("Table Stock previous to Last Forecast");
+		table.setTitleDefault("Table Stock previous to Last Forecast");
 		column(table, "NYEARB", "NYEARB", null, null, null);
 		column(table, "CCOMPANY", "CCOMPANY", null, null, null);
 		column(table, "CARTICLE", "CARTICLE", null, null, null);

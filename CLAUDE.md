@@ -75,13 +75,17 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   schema each application gives it
   ([0005](docs/adr/0005-catalog-providers-and-system-tables.md)): localized
   strings created from the code ([0011](docs/adr/0011-localized-strings.md)),
-  users, identification only ([0014](docs/adr/0014-users-identification-first.md)),
+  with keys generated from the metadata for its texts, like
+  `md.sys.table.LOGS.column.LOG_ID.header`
+  ([0017](docs/adr/0017-keys-of-metadata-texts.md)), users, identification only ([0014](docs/adr/0014-users-identification-first.md)),
   and the log, written in the background
   ([0015](docs/adr/0015-logging-to-a-system-table.md)).
 - **Database structure.** Metadata read as records with the standard JDBC
   columns ([0009](docs/adr/0009-database-metadata-as-records.md)); missing
   tables created at startup, only on owned databases
-  ([0010](docs/adr/0010-missing-tables-created-at-startup.md)).
+  ([0010](docs/adr/0010-missing-tables-created-at-startup.md)); texts
+  without a clear bound in the large type of every engine, `CLOB` in Oracle
+  ([0016](docs/adr/0016-localized-texts-as-large-strings.md)).
 - **Desktop.** A tree menu and views, no menu bar
   ([0003](docs/adr/0003-desktop-layout.md)); docks in one frame, detached views
   as free windows ([0006](docs/adr/0006-docking.md)).
@@ -90,7 +94,8 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   ([0008](docs/adr/0008-key-values-as-given.md)); files found in the class path
   ([0004](docs/adr/0004-connection-file-in-class-path.md)).
 
-Constraints: SQL Server is the target and Oracle stays correct; no mutable
+Constraints: SQL Server is the target and Oracle stays correct, as an
+exception (its `CLOB` is not compared or sorted); no mutable
 static state but the session registry; startup only creates missing tables,
 so column lists are settled before a table is created; DDL only with the
 author's permission.
@@ -100,7 +105,9 @@ format; immutability of `Value`; the md layer that builds tables from
 metadata records; the "Update database" process; access control and login;
 log retention and viewer; saved desktop layouts; for a server, generated
 session identifiers, `getCurrent()` per request and session expiry; the
-`Copier` bug with unlabelled possible values.
+`Copier` bug with unlabelled possible values; how the catalog resolves the
+metadata texts in the language of the session; localized labels of possible
+values (TODO, keeping the strings in step with changes in the values).
 
 ## Design rules
 
@@ -128,10 +135,13 @@ session identifiers, `getCurrent()` per request and session expiry; the
   can be, and read directly; all the other state lives in its `Properties`,
   non-standard values with `putObject`. Metadata is complete at definition
   time; later misuse is not guarded.
-- **Column texts.** Every column of a defined table has a header, short or
+- **Table and column texts.** Every defined table has a title, and a
+  description of what its rows are. Every column has a header, short or
   abbreviated, for table views, and a label, more explicit, for form views.
   A column whose meaning is not evident from its label also gets a
-  description.
+  description. Providers set the English texts with `set…Default`; the
+  `set…Locale` versions hold the language of the session, and the plain
+  getters return the locale text if set, otherwise the default.
 - **md equality.** By value, never by reference: front and back ends may
   exchange metadata. Only the database structure is compared: a domain by name
   (ignoring case) and data type, a column by name, data type and table, a
@@ -174,6 +184,10 @@ session identifiers, `getCurrent()` per request and session expiry; the
 
 ## Code style
 
+- English is the lingua franca of the development: names in the code,
+  comments, Javadoc, documents, commit messages, and the texts of md
+  definitions (titles, headers, labels, descriptions, labels of possible
+  values), which are the English defaults of the localized strings.
 - Apache license header, `@author Miquel Sas`, Javadoc on every member.
 - Indentation: tabs everywhere, never spaces.
 - Line length, as the Eclipse formatter in VS Code sets it: code up to 120

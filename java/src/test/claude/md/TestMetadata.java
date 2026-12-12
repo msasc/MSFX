@@ -162,8 +162,8 @@ public class TestMetadata {
 
 		Domain d1 = new Domain("CCOMPANY", Types.STRING, 10, -1);
 		Domain d2 = new Domain("ccompany", Types.STRING, 10, -1);
-		d2.setLabel("Company");
-		d2.setHeader("Comp");
+		d2.setLabelDefault("Company");
+		d2.setHeaderDefault("Comp");
 		Domain d3 = new Domain("CCOMPANY", Types.STRING, 12, -1);
 		Domain d4 = new Domain("CBUSINESS", Types.STRING, 10, -1);
 		check("Domains: name ignoring case, other properties not compared, same hash",
@@ -175,7 +175,7 @@ public class TestMetadata {
 
 		Column c1 = new Column("QSALES", Types.DECIMAL, 16, 2);
 		Column c2 = new Column("qsales", Types.DECIMAL, 16, 2);
-		c2.setLabel("Sales");
+		c2.setLabelDefault("Sales");
 		Column c3 = new Column("QSALES", Types.DECIMAL, 16, 4);
 		check("Columns without table: name ignoring case, label not compared, same hash",
 				c1.equals(c2) && c1.hashCode() == c2.hashCode(), true);
@@ -277,7 +277,7 @@ public class TestMetadata {
 		section("Domain of a column");
 		Table articles = new Table("ARTICLES");
 		Column status = new Column("CSTATUS", Types.STRING, 1, -1);
-		status.setLabel("Status");
+		status.setLabelDefault("Status");
 		status.setPossibleValue(new Value("A"), "Active");
 		status.setPossibleValue(new Value("B"), "Blocked");
 		status.setDefaultValue(new Value("B"));
@@ -309,7 +309,7 @@ public class TestMetadata {
 				"header CSTATE, label Status, description Status",
 				"possible {A=Active, B=Blocked}, default B, nullable false, table none"));
 		Domain first = status.getDomain();
-		status.setHeader("St");
+		status.setHeaderDefault("St");
 		Domain second = status.getDomain();
 		StringBuilder headers = new StringBuilder();
 		headers.append(first.getHeader());
@@ -318,6 +318,74 @@ public class TestMetadata {
 		headers.append(", ");
 		headers.append(first == second ? "same domain" : "new domain");
 		equal("A new domain on each call, with the current definition", headers.toString(), "null, St, new domain");
+	}
+
+	/**
+	 * Checks the texts of tables, columns and domains: the default in English,
+	 * the version in the language of the session, the plain getters and their
+	 * fallbacks, and the copies.
+	 */
+	private static void texts() {
+		section("Default and language texts");
+		Column code = new Column("CCODE", Types.STRING, 10, -1);
+		StringBuilder empty = new StringBuilder();
+		empty.append(code.getHeaderDefault());
+		empty.append(", ");
+		empty.append(code.getHeaderLocale());
+		empty.append(", ");
+		empty.append(code.getHeader());
+		equal("Nothing set: specific getters null, header the name", empty.toString(), "null, null, CCODE");
+		code.setHeaderDefault("Code");
+		code.setLabelDefault("Article code");
+		equal("Default only: the default", code.getHeader(), "Code");
+		code.setHeaderLocale("Código");
+		StringBuilder both = new StringBuilder();
+		both.append(code.getHeader());
+		both.append(", ");
+		both.append(code.getHeaderDefault());
+		equal("With the language version: it, the default kept", both.toString(), "Código, Code");
+		equal("Description: the label as fallback", code.getDescription(), "Article code");
+		code.setLabelLocale("Código del artículo");
+		equal("Description: the label in the language as fallback", code.getDescription(), "Código del artículo");
+
+		Domain domain = new Domain("CARTICLE", Types.STRING, 20, -1);
+		equal("Domain without texts: null", String.valueOf(domain.getLabel()), "null");
+		domain.setLabelDefault("Article");
+		domain.setLabelLocale("Artículo");
+		domain.setHeaderDefault("Art");
+		Column fromDomain = new Column("CARTICLE_FROM", domain);
+		StringBuilder copied = new StringBuilder();
+		copied.append(fromDomain.getLabel());
+		copied.append(", ");
+		copied.append(fromDomain.getLabelDefault());
+		copied.append(", ");
+		copied.append(fromDomain.getHeader());
+		copied.append(", ");
+		copied.append(fromDomain.getHeaderLocale());
+		equal("Column from a domain: both versions copied", copied.toString(), "Artículo, Article, Art, null");
+		Domain back = code.getDomain();
+		StringBuilder backTexts = new StringBuilder();
+		backTexts.append(back.getHeaderDefault());
+		backTexts.append(", ");
+		backTexts.append(back.getHeaderLocale());
+		backTexts.append(", ");
+		backTexts.append(back.getDescription());
+		equal("Domain of a column: both versions, no fallbacks", backTexts.toString(), "Code, Código, null");
+
+		Table table = new Table("ARTICLES");
+		equal("Table without title: empty", table.getTitle(), "");
+		table.setTitleDefault("Articles");
+		table.setDescriptionDefault("Articles sold by the companies");
+		table.setTitleLocale("Artículos");
+		equal("Description: the default, no language one", table.getDescription(), "Articles sold by the companies");
+		Table copy = table.copy();
+		StringBuilder tableTexts = new StringBuilder();
+		tableTexts.append(copy.getTitle());
+		tableTexts.append(", ");
+		tableTexts.append(copy.getTitleDefault());
+		equal("Copy of a table: both versions", tableTexts.toString(), "Artículos, Articles");
+		error("A null default", NullPointerException.class, () -> table.setTitleDefault(null));
+		error("A null language version", NullPointerException.class, () -> code.setHeaderLocale(null));
 	}
 
 	/**
@@ -399,6 +467,7 @@ public class TestMetadata {
 		equality();
 		tables();
 		domains();
+		texts();
 		columnList();
 		keys();
 	}

@@ -457,34 +457,99 @@ public class Table implements Copyable<Table> {
 	}
 
 	/**
-	 * @return The title of the table, or an empty string if not set.
+	 * @return The title of the table: in the language of the session if set,
+	 *         otherwise the default title, otherwise an empty string.
 	 */
 	public String getTitle() {
-		return props.getString("title", "");
+		String title = getTitleLocale();
+		if (title == null) {
+			title = getTitleDefault();
+		}
+		if (title == null) {
+			title = "";
+		}
+		return title;
 	}
 
 	/**
-	 * @param title The title of the table.
+	 * @return The default title, in English, or null if not set.
+	 */
+	public String getTitleDefault() {
+		return props.getString("title-default", null);
+	}
+
+	/**
+	 * @param title The default title, in English.
 	 * @throws NullPointerException If the title is null.
 	 */
-	public void setTitle(String title) {
+	public void setTitleDefault(String title) {
 		Objects.requireNonNull(title, "Title can not be null");
-		props.put("title", title);
+		props.put("title-default", title);
 	}
 
 	/**
-	 * @return The description of the table, or the title if not set.
+	 * @return The title in the language of the session, or null if not set.
+	 */
+	public String getTitleLocale() {
+		return props.getString("title-locale", null);
+	}
+
+	/**
+	 * @param title The title in the language of the session, set by the catalog
+	 *              for the tables it returns.
+	 * @throws NullPointerException If the title is null.
+	 */
+	public void setTitleLocale(String title) {
+		Objects.requireNonNull(title, "Title can not be null");
+		props.put("title-locale", title);
+	}
+
+	/**
+	 * @return The description of the table: in the language of the session if
+	 *         set, otherwise the default description, otherwise the title.
 	 */
 	public String getDescription() {
-		return props.getString("description", getTitle());
+		String description = getDescriptionLocale();
+		if (description == null) {
+			description = getDescriptionDefault();
+		}
+		if (description == null) {
+			description = getTitle();
+		}
+		return description;
 	}
 
 	/**
-	 * @param description The description of the table.
+	 * @return The default description, in English, or null if not set.
+	 */
+	public String getDescriptionDefault() {
+		return props.getString("description-default", null);
+	}
+
+	/**
+	 * @param description The default description, in English.
 	 * @throws NullPointerException If the description is null.
 	 */
-	public void setDescription(String description) {
+	public void setDescriptionDefault(String description) {
 		Objects.requireNonNull(description, "Description can not be null");
-		props.put("description", description);
+		props.put("description-default", description);
+	}
+
+	/**
+	 * @return The description in the language of the session, or null if not
+	 *         set.
+	 */
+	public String getDescriptionLocale() {
+		return props.getString("description-locale", null);
+	}
+
+	/**
+	 * @param description The description in the language of the session, set by
+	 *                    the catalog for the tables it returns.
+	 * @throws NullPointerException If the description is null.
+	 */
+	public void setDescriptionLocale(String description) {
+		Objects.requireNonNull(description, "Description can not be null");
+		props.put("description-locale", description);
 	}
 }
