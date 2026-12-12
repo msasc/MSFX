@@ -1,0 +1,23 @@
+# Architecture decision records
+
+One file per decision: context, decision, alternatives considered,
+consequences. New decisions get the next number; a replaced decision keeps
+its file with the status "Superseded by NNNN".
+
+| ADR | Decision | Date |
+|---|---|---|
+| [0001](0001-java-and-python-modules.md) | A Java module and a Python module, data flowing from Java to Python | 2026-12-06 |
+| [0002](0002-application-package-and-library-boundary.md) | The application in `msfx.app.trx`; the library never imports it | 2026-12-06 |
+| [0003](0003-desktop-layout.md) | Desktop layout: a tree menu and views, no menu bar or toolbar | 2026-12-06 |
+| [0004](0004-connection-file-in-class-path.md) | Connection file in JSON, files found in the class path | 2026-12-06 |
+| [0005](0005-catalog-providers-and-system-tables.md) | Catalog providers per engine, and a library provider of system tables | 2026-12-06 |
+| [0006](0006-docking.md) | Docking: views in docks of one frame, detached views as free windows | 2026-12-09 |
+| [0007](0007-lazy-map.md) | LazyMap: a lazy cache with a lock per key | 2026-12-09 |
+| [0008](0008-key-values-as-given.md) | `md.Key` keeps its values as given, without defensive copies | 2026-12-09 |
+| [0009](0009-database-metadata-as-records.md) | Database metadata read as records with the standard JDBC columns | 2026-12-11 |
+| [0010](0010-missing-tables-created-at-startup.md) | Missing tables created at startup, only on owned databases | 2026-12-11 |
+| [0011](0011-localized-strings.md) | Localized strings in a system table, created from the code | 2026-12-11 |
+| [0012](0012-sessions-self-contained.md) | Self-contained sessions, nothing shared, and a registry by identifier | 2026-12-12 |
+| [0013](0013-reaching-the-session.md) | Reaching the session: current on the desktop, passed in when shared | 2026-12-12 |
+| [0014](0014-users-identification-first.md) | Users: identification first, access control later | 2026-12-12 |
+| [0015](0015-logging-to-a-system-table.md) | Logging to a system table, written in the background | 2026-12-12 |

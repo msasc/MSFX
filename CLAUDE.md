@@ -56,6 +56,52 @@ desktop and task concurrency packages) must be as well defined as possible.
   a new `DBEngine.Adapter` value plus its abstract methods, with the compiler
   pointing at every place to handle.
 
+## Architecture
+
+Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
+
+- **Modules.** Java prepares data, renders charts, talks to providers and
+  shows results; Python (PyTorch) trains; data flows from Java to Python
+  ([0001](docs/adr/0001-java-and-python-modules.md)). Applications live in
+  `msfx.app`, never imported by the library
+  ([0002](docs/adr/0002-application-package-and-library-boundary.md)).
+- **Sessions.** Self-contained, nothing shared between them; a static
+  registry by identifier, the desktop session as `MASTER`
+  ([0012](docs/adr/0012-sessions-self-contained.md)). Desktop code uses
+  `Session.getMaster()`; shared code receives what it needs, and lower
+  packages get narrow interfaces
+  ([0013](docs/adr/0013-reaching-the-session.md)).
+- **System services** in system tables defined by `CatalogProviderSYS` in the
+  schema each application gives it
+  ([0005](docs/adr/0005-catalog-providers-and-system-tables.md)): localized
+  strings created from the code ([0011](docs/adr/0011-localized-strings.md)),
+  users, identification only ([0014](docs/adr/0014-users-identification-first.md)),
+  and the log, written in the background
+  ([0015](docs/adr/0015-logging-to-a-system-table.md)).
+- **Database structure.** Metadata read as records with the standard JDBC
+  columns ([0009](docs/adr/0009-database-metadata-as-records.md)); missing
+  tables created at startup, only on owned databases
+  ([0010](docs/adr/0010-missing-tables-created-at-startup.md)).
+- **Desktop.** A tree menu and views, no menu bar
+  ([0003](docs/adr/0003-desktop-layout.md)); docks in one frame, detached views
+  as free windows ([0006](docs/adr/0006-docking.md)).
+- **Utilities.** `LazyMap`, a lazy cache with a lock per key
+  ([0007](docs/adr/0007-lazy-map.md)); `md.Key` keeps values as given
+  ([0008](docs/adr/0008-key-values-as-given.md)); files found in the class path
+  ([0004](docs/adr/0004-connection-file-in-class-path.md)).
+
+Constraints: SQL Server is the target and Oracle stays correct; no mutable
+static state but the session registry; startup only creates missing tables,
+so column lists are settled before a table is created; DDL only with the
+author's permission.
+
+Open questions: how trained models come back from Python, and the exchange
+format; immutability of `Value`; the md layer that builds tables from
+metadata records; the "Update database" process; access control and login;
+log retention and viewer; saved desktop layouts; for a server, generated
+session identifiers, `getCurrent()` per request and session expiry; the
+`Copier` bug with unlabelled possible values.
+
 ## Design rules
 
 - **Engine differences.** SQL that depends on the database is an abstract
@@ -155,6 +201,10 @@ desktop and task concurrency packages) must be as well defined as possible.
 ## Workflow
 
 - The user asks for analysis first on design questions, then says to implement.
+- Every architecture decision gets an ADR in `docs/adr/` (context, decision,
+  alternatives considered, consequences), listed in `docs/adr/README.md`, and
+  the Architecture section above is updated: its summary, constraints and
+  open questions.
 - Don't commit unless asked. The test password is for a local development
   database and may be committed; production credentials (client databases,
   through a VPN) must never be in the code or the repository.
