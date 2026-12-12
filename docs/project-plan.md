@@ -1088,3 +1088,6 @@ table is created.
   `Session.setUser`; TRXApp runs with ADMIN.
 - 2026-12-12: rule for reaching the session; logging service done (`LOGS`,
   `msfx.lib.log`, the session log written in the background).
+- 2026-12-12: architecture decisions recorded as ADRs in `docs/adr/`.
+- 2026-12-12: rule for column texts (a short header for tables, a label for
+  forms, a description when needed); applied to the system tables.

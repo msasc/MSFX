@@ -128,6 +128,10 @@ session identifiers, `getCurrent()` per request and session expiry; the
   can be, and read directly; all the other state lives in its `Properties`,
   non-standard values with `putObject`. Metadata is complete at definition
   time; later misuse is not guarded.
+- **Column texts.** Every column of a defined table has a header, short or
+  abbreviated, for table views, and a label, more explicit, for form views.
+  A column whose meaning is not evident from its label also gets a
+  description.
 - **md equality.** By value, never by reference: front and back ends may
   exchange metadata. Only the database structure is compared: a domain by name
   (ignoring case) and data type, a column by name, data type and table, a
