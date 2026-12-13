@@ -16,9 +16,14 @@
 package msfx.app.trx.action;
 
 import java.sql.SQLException;
+import java.util.List;
 
+import javafx.scene.control.Alert;
+import javafx.stage.Stage;
 import msfx.app.trx.TRXApp;
 import msfx.app.trx.chart.QuotesBarSource;
+import msfx.app.trx.chart.Series;
+import msfx.app.trx.chart.SeriesChooser;
 import msfx.lib.app.Session;
 import msfx.lib.db.DBEngine;
 import msfx.lib.ui.Action;
@@ -28,26 +33,19 @@ import msfx.lib.ui.chart.BarSource;
 import msfx.lib.ui.chart.ChartView;
 
 /**
- * Opens the chart of a fixed series, the 5 minute bars of EURUSD of the test
- * server, to try the chart view. First stage, a sample, until a series can be
- * chosen.
+ * Opens the chart of a series of quotes chosen in a dialog: the server, the
+ * instrument and one of its time frames with quotes. The dialog opens on the
+ * series chosen last. First stage, a sample, until there are utilities to
+ * select from tables.
  *
  * @author Miquel Sas
  */
 public class ActionSampleChart extends Action {
 
 	/**
-	 * The server of the series.
+	 * The series chosen last, or null if none was chosen yet.
 	 */
-	private static final String SERVER = "TD";
-	/**
-	 * The instrument of the series.
-	 */
-	private static final String INSTRUMENT = "EURUSD";
-	/**
-	 * The time frame of the series.
-	 */
-	private static final String TIME_FRAME = "M05";
+	private Series lastSeries;
 
 	/**
 	 * @param desktop The desktop.
@@ -57,22 +55,42 @@ public class ActionSampleChart extends Action {
 	}
 
 	/**
-	 * Opens the chart in the active dock.
+	 * Reads the series with quotes, asks for one and opens its chart in the
+	 * active dock. Without quotes, says so.
 	 *
-	 * @throws SQLException If the time frame of the series can not be read.
+	 * @throws SQLException If the series or the time frame can not be read.
 	 */
 	@Override
 	protected void perform() throws SQLException {
 		Session session = Session.getMaster();
 		DBEngine db = session.getDBEngine(TRXApp.DB_MSFX);
-		BarSource source = new QuotesBarSource(db, SERVER, INSTRUMENT, TIME_FRAME);
-		StringBuilder title = new StringBuilder();
-		title.append(SERVER);
-		title.append(" ");
-		title.append(INSTRUMENT);
-		title.append(" ");
-		title.append(TIME_FRAME);
 		Desktop desktop = getDesktop();
+		Stage frame = desktop.getFrame();
+		SeriesChooser chooser = new SeriesChooser(db);
+		List<Series> series = chooser.readSeries();
+		if (series.isEmpty()) {
+			String message = session.getString("trx.chart.no_quotes", "There are no quotes to chart.");
+			Alert alert = new Alert(Alert.AlertType.INFORMATION);
+			alert.initOwner(frame);
+			alert.setTitle(frame.getTitle());
+			alert.setHeaderText(null);
+			alert.setContentText(message);
+			alert.showAndWait();
+			return;
+		}
+		Series chosen = chooser.choose(frame, series, lastSeries);
+		if (chosen == null) {
+			return;
+		}
+		lastSeries = chosen;
+
+		BarSource source = new QuotesBarSource(db, chosen.serverId(), chosen.instrumentId(), chosen.timeFrameId());
+		StringBuilder title = new StringBuilder();
+		title.append(chosen.serverId());
+		title.append(" ");
+		title.append(chosen.instrumentId());
+		title.append(" ");
+		title.append(chosen.timeFrameId());
 		ChartView view = new ChartView(desktop, title.toString(), source);
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);

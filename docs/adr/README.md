@@ -27,3 +27,4 @@ its file with the status "Superseded by NNNN".
 | [0019](0019-desktop-actions-and-exception-reporting.md) | Desktop actions: an abstract `Action` that reports exceptions in one place | 2026-12-12 |
 | [0020](0020-charting-data-tables.md) | Charting data tables: servers, instruments, time frames and quotes | 2026-12-12 |
 | [0021](0021-chart-view-canvas-layers.md) | Chart view: canvas layers over a slot axis, bars read per redraw | 2026-12-12 |
+| [0022](0022-icons-drawn-in-code.md) | Icons drawn in code with JavaFX shapes, as factories | 2026-12-13 |

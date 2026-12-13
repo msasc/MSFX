@@ -15,16 +15,152 @@
  */
 package msfx.lib.ui.chart;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+import javafx.beans.value.ChangeListener;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.RowConstraints;
+import javafx.scene.paint.Color;
+import javafx.util.Callback;
+import msfx.lib.app.Session;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.View;
+import msfx.lib.ui.chart.icons.ChartIcons;
 
 /**
- * The view of a chart, placed in the docks. First stage, a skeleton: a single
- * pane with the bars of one series.
+ * The view of a chart, placed in the docks. First stage, a skeleton: a toolbar
+ * on top, with the type of chart, the price scale and the scroll bar of the
+ * position, and under it a single pane
+ * with the bars of one series, its price axis at the right and its time axis
+ * under it, the corner under the price axis empty.
  *
  * @author Miquel Sas
  */
 public class ChartView extends View {
+
+	/**
+	 * The size of the icons of the toolbar, in pixels.
+	 */
+	private static final double ICON_SIZE = 16;
+	/**
+	 * The space between the controls of the toolbar, in pixels.
+	 */
+	private static final double TOOLBAR_SPACING = 4;
+	/**
+	 * The smallest width of the scroll bar, in pixels, so it never disappears.
+	 */
+	private static final double MIN_SCROLL_WIDTH = 80;
+
+	/**
+	 * Keeps the scroll bar and the chart in step: the scroll bar follows the
+	 * chart after each redraw, its thumb the share of the series visible and
+	 * its value the position; moving the scroll bar moves the chart. A flag
+	 * keeps the update from the chart from moving the chart back.
+	 */
+	private static class ScrollSync {
+		/**
+		 * The scroll bar, from 0 to 1.
+		 */
+		private final ScrollBar scroll;
+		/**
+		 * The pane.
+		 */
+		private final ChartPane pane;
+		/**
+		 * Whether the scroll bar is being updated from the chart.
+		 */
+		private boolean following = false;
+
+		/**
+		 * @param scroll The scroll bar, from 0 to 1.
+		 * @param pane   The pane.
+		 */
+		ScrollSync(ScrollBar scroll, ChartPane pane) {
+			this.scroll = scroll;
+			this.pane = pane;
+		}
+
+		/**
+		 * Updates the scroll bar from the chart: the thumb is the share visible,
+		 * a click on the track moves a page and an arrow a tenth of a page.
+		 */
+		void follow() {
+			double fraction = pane.getVisibleFraction();
+			double position = pane.getPosition();
+			// A page in units of the position: the visible part over the part
+			// that can move, the whole range when everything is visible.
+			double page = fraction < 1 ? fraction / (1 - fraction) : 1;
+			following = true;
+			scroll.setVisibleAmount(fraction);
+			scroll.setBlockIncrement(page);
+			scroll.setUnitIncrement(page / 10);
+			scroll.setValue(position);
+			following = false;
+		}
+
+		/**
+		 * Moves the chart when the scroll bar moves, unless it is following the
+		 * chart.
+		 *
+		 * @param position The position of the scroll bar, from 0 to 1.
+		 */
+		void moved(double position) {
+			if (following) {
+				return;
+			}
+			pane.setPosition(position);
+		}
+	}
+
+	/**
+	 * A cell of the drop-down of the type of chart: the icon of the type, with
+	 * its name as a tooltip.
+	 */
+	private static class TypeCell extends ListCell<ChartType> {
+		/**
+		 * Creates the cell.
+		 */
+		TypeCell() {
+		}
+
+		/**
+		 * Shows the icon of the type, or nothing in an empty cell.
+		 *
+		 * @param type  The type.
+		 * @param empty Whether the cell is empty.
+		 */
+		@Override
+		protected void updateItem(ChartType type, boolean empty) {
+			super.updateItem(type, empty);
+			setText(null);
+			if (empty || type == null) {
+				setGraphic(null);
+				setTooltip(null);
+				return;
+			}
+			Node icon = icon(type);
+			String text = text(type);
+			setGraphic(icon);
+			setTooltip(new Tooltip(text));
+		}
+	}
 
 	/**
 	 * Creates the view of the bars of a series.
@@ -34,6 +170,221 @@ public class ChartView extends View {
 	 * @param source  The source of the bars.
 	 */
 	public ChartView(Desktop desktop, String title, BarSource source) {
-		super(title, new ChartPane(desktop, source));
+		super(title, layout(new ChartPane(desktop, source)));
+	}
+
+	/**
+	 * Lays out the toolbar on top and, under it, the pane in a grid of two by
+	 * two: the pane and its price axis, the time axis and an empty corner below.
+	 * The pane takes the space left by the axes.
+	 *
+	 * @param pane The pane.
+	 * @return The layout, the content of the view.
+	 */
+	private static BorderPane layout(ChartPane pane) {
+		PriceAxis priceAxis = pane.getPriceAxis();
+		TimeAxis timeAxis = pane.getTimeAxis();
+		Pane corner = new Pane();
+		corner.setBackground(ChartStyle.background());
+		GridPane grid = new GridPane();
+		grid.add(pane, 0, 0);
+		grid.add(priceAxis, 1, 0);
+		grid.add(timeAxis, 0, 1);
+		grid.add(corner, 1, 1);
+		ColumnConstraints chartColumn = new ColumnConstraints();
+		chartColumn.setHgrow(Priority.ALWAYS);
+		ColumnConstraints axisColumn = new ColumnConstraints();
+		RowConstraints chartRow = new RowConstraints();
+		chartRow.setVgrow(Priority.ALWAYS);
+		RowConstraints axisRow = new RowConstraints();
+		grid.getColumnConstraints().addAll(chartColumn, axisColumn);
+		grid.getRowConstraints().addAll(chartRow, axisRow);
+
+		HBox toolbar = createToolBar(pane);
+		BorderPane layout = new BorderPane();
+		layout.setTop(toolbar);
+		layout.setCenter(grid);
+		return layout;
+	}
+
+	/**
+	 * Creates the toolbar, a row of controls on a shade of the background of
+	 * the chart: the drop-down of the type of chart, bars by default; the button
+	 * that switches the price scale between logarithmic and linear, showing the
+	 * current one; and the scroll bar that pans the chart, taking the rest of
+	 * the width. A row and not a JavaFX tool bar, which does not let a control
+	 * grow into the free space.
+	 *
+	 * @param pane The pane that the controls change.
+	 * @return The toolbar.
+	 */
+	private static HBox createToolBar(ChartPane pane) {
+		Session session = Session.getMaster();
+		ComboBox<ChartType> types = new ComboBox<>();
+		types.getItems().setAll(ChartType.values());
+		types.setValue(ChartType.BAR);
+		Callback<ListView<ChartType>, ListCell<ChartType>> cellFactory = list -> new TypeCell();
+		types.setCellFactory(cellFactory);
+		types.setButtonCell(new TypeCell());
+		String tooltip = session.getString("ui.chart.type", "Chart type");
+		types.setTooltip(new Tooltip(tooltip));
+		ChangeListener<ChartType> typeChanged = (observable, oldType, newType) -> pane.setChartType(newType);
+		types.valueProperty().addListener(typeChanged);
+
+		Button scale = new Button();
+		scale.setFont(ChartStyle.FONT);
+		String scaleTooltip = session.getString("ui.chart.scale", "Price scale, logarithmic or linear");
+		scale.setTooltip(new Tooltip(scaleTooltip));
+		PriceScale.Type initialType = pane.getScaleType();
+		String initialText = scaleText(initialType);
+		scale.setText(initialText);
+		EventHandler<ActionEvent> toggleScale = event -> {
+			PriceScale.Type current = pane.getScaleType();
+			PriceScale.Type next = switch (current) {
+				case LOGARITHMIC:
+					yield PriceScale.Type.LINEAR;
+				case LINEAR:
+					yield PriceScale.Type.LOGARITHMIC;
+			};
+			pane.setScaleType(next);
+			String text = scaleText(next);
+			scale.setText(text);
+		};
+		scale.setOnAction(toggleScale);
+
+		ScrollBar scroll = new ScrollBar();
+		scroll.setOrientation(Orientation.HORIZONTAL);
+		scroll.setMin(0);
+		scroll.setMax(1);
+		scroll.setMinWidth(MIN_SCROLL_WIDTH);
+		scroll.setMaxWidth(Double.MAX_VALUE);
+		HBox.setHgrow(scroll, Priority.ALWAYS);
+		String thumbSheet = thumbStyleSheet();
+		scroll.getStylesheets().add(thumbSheet);
+		String scrollTooltip = session.getString("ui.chart.scroll", "Position and share of the series shown");
+		scroll.setTooltip(new Tooltip(scrollTooltip));
+		ScrollSync sync = new ScrollSync(scroll, pane);
+		ChangeListener<Number> scrolled = (observable, oldValue, newValue) -> sync.moved(newValue.doubleValue());
+		scroll.valueProperty().addListener(scrolled);
+		Runnable followChart = () -> sync.follow();
+		pane.setOnRedraw(followChart);
+
+		HBox toolbar = new HBox(types, scale, scroll);
+		toolbar.setAlignment(Pos.CENTER_LEFT);
+		toolbar.setSpacing(TOOLBAR_SPACING);
+		String style = toolBarStyle();
+		toolbar.setStyle(style);
+		return toolbar;
+	}
+
+	/**
+	 * Returns the style of the toolbar. The controls, and the lists they drop
+	 * down, derive their colors from the looked-up colors set here, all shades
+	 * of the background of the chart, so they keep its low contrast: the base
+	 * of the controls, the background of the lists, the item under the mouse,
+	 * the selected item, the focus ring and the marks, like the arrow.
+	 *
+	 * @return The CSS style.
+	 */
+	private static String toolBarStyle() {
+		StringBuilder style = new StringBuilder();
+		appendColor(style, "-fx-background-color", ChartStyle.TOOLBAR);
+		appendColor(style, "-fx-base", ChartStyle.CONTROL);
+		appendColor(style, "-fx-control-inner-background", ChartStyle.LIST);
+		appendColor(style, "-fx-cell-hover-color", ChartStyle.HOVER);
+		appendColor(style, "-fx-accent", ChartStyle.SELECTION);
+		appendColor(style, "-fx-selection-bar", ChartStyle.SELECTION);
+		appendColor(style, "-fx-selection-bar-non-focused", ChartStyle.SELECTION);
+		appendColor(style, "-fx-focus-color", ChartStyle.FOCUS);
+		appendColor(style, "-fx-mark-color", ChartStyle.MARK);
+		style.append("-fx-faint-focus-color: transparent; ");
+		style.append("-fx-padding: 2 4 2 4;");
+		return style.toString();
+	}
+
+	/**
+	 * Returns the style sheet of the thumb of the scroll bar, as a data URL: an
+	 * inline style reaches only the scroll bar, not its thumb, which a sheet
+	 * selects. The thumb gets a little more contrast than the other controls.
+	 *
+	 * @return The data URL of the sheet.
+	 */
+	private static String thumbStyleSheet() {
+		StringBuilder css = new StringBuilder();
+		css.append(".scroll-bar > .thumb { -fx-background-color: ");
+		css.append(ChartStyle.toCSS(ChartStyle.THUMB));
+		css.append("; -fx-background-insets: 2; -fx-background-radius: 3; } ");
+		css.append(".scroll-bar > .thumb:hover, .scroll-bar > .thumb:pressed { -fx-background-color: ");
+		css.append(ChartStyle.toCSS(ChartStyle.THUMB_HOVER));
+		css.append("; }");
+		byte[] bytes = css.toString().getBytes(StandardCharsets.UTF_8);
+		String encoded = Base64.getEncoder().encodeToString(bytes);
+		StringBuilder url = new StringBuilder();
+		url.append("data:text/css;base64,");
+		url.append(encoded);
+		return url.toString();
+	}
+
+	/**
+	 * Appends a color property to a CSS style.
+	 *
+	 * @param style    The style.
+	 * @param property The property.
+	 * @param color    The color.
+	 */
+	private static void appendColor(StringBuilder style, String property, Color color) {
+		style.append(property);
+		style.append(": ");
+		style.append(ChartStyle.toCSS(color));
+		style.append("; ");
+	}
+
+	/**
+	 * @param type A type of chart.
+	 * @return A new node with the icon of the type.
+	 */
+	private static Node icon(ChartType type) {
+		Node icon = switch (type) {
+			case LINE:
+				yield ChartIcons.line(ICON_SIZE);
+			case BAR:
+				yield ChartIcons.bar(ICON_SIZE);
+			case CANDLE:
+				yield ChartIcons.candle(ICON_SIZE);
+		};
+		return icon;
+	}
+
+	/**
+	 * @param type A type of price scale.
+	 * @return The text of the button of the scale for the type, Log or Lin, in
+	 *         the language of the session.
+	 */
+	private static String scaleText(PriceScale.Type type) {
+		Session session = Session.getMaster();
+		String text = switch (type) {
+			case LOGARITHMIC:
+				yield session.getString("ui.chart.scale.log", "Log");
+			case LINEAR:
+				yield session.getString("ui.chart.scale.lin", "Lin");
+		};
+		return text;
+	}
+
+	/**
+	 * @param type A type of chart.
+	 * @return The name of the type, in the language of the session.
+	 */
+	private static String text(ChartType type) {
+		Session session = Session.getMaster();
+		String text = switch (type) {
+			case LINE:
+				yield session.getString("ui.chart.type.line", "Line");
+			case BAR:
+				yield session.getString("ui.chart.type.bar", "Bars");
+			case CANDLE:
+				yield session.getString("ui.chart.type.candle", "Candles");
+		};
+		return text;
 	}
 }

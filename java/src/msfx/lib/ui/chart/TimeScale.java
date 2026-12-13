@@ -256,6 +256,65 @@ public class TimeScale {
 	}
 
 	/**
+	 * Returns the fraction of the slots of the series visible in the plot band,
+	 * the size of the thumb of a scroll bar.
+	 *
+	 * @return The fraction, from 0 to 1; 1 while the series or the width are not
+	 *         known.
+	 */
+	public double getVisibleFraction() {
+		if (!seriesKnown || width <= 0) {
+			return 1;
+		}
+		double plotWidth = getPlotWidth();
+		double visible = plotWidth / slotWidth;
+		long total = seriesLastSlot - seriesFirstSlot + 1;
+		double fraction = visible / total;
+		fraction = Math.min(fraction, 1);
+		return fraction;
+	}
+
+	/**
+	 * Returns the position of the visible part within the series, the position
+	 * of the thumb of a scroll bar: 0 with the first bar at the left edge of the
+	 * band, 1 with the last bar at the right edge.
+	 *
+	 * @return The position, from 0 to 1; 1 when the whole series is visible, 0
+	 *         while the series is not known.
+	 */
+	public double getPosition() {
+		if (!seriesKnown) {
+			return 0;
+		}
+		double lowest = seriesFirstSlot;
+		double highest = getHighestFirstSlot();
+		if (highest <= lowest) {
+			return 1;
+		}
+		double position = (firstSlot - lowest) / (highest - lowest);
+		position = Math.max(position, 0);
+		position = Math.min(position, 1);
+		return position;
+	}
+
+	/**
+	 * Moves the visible part to a position within the series, as the thumb of a
+	 * scroll bar does. Does nothing while the series is not known.
+	 *
+	 * @param position The position, from 0, the first bar at the left edge of
+	 *                 the band, to 1, the last bar at the right edge.
+	 */
+	public void setPosition(double position) {
+		if (!seriesKnown) {
+			return;
+		}
+		double lowest = seriesFirstSlot;
+		double highest = getHighestFirstSlot();
+		firstSlot = lowest + position * (highest - lowest);
+		limit();
+	}
+
+	/**
 	 * @return The slot at the left edge of the band that places the end of the
 	 *         last bar at the right edge of the band, the highest the pan
 	 *         allows.

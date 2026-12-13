@@ -27,8 +27,6 @@ import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
-import javafx.scene.layout.Background;
-import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
@@ -53,10 +51,6 @@ import msfx.lib.ui.Desktop;
  */
 class ChartPane extends Pane {
 
-	/**
-	 * The color of the background.
-	 */
-	private static final Color BACKGROUND = Color.rgb(24, 24, 28);
 	/**
 	 * The color of the lines of the mouse.
 	 */
@@ -108,6 +102,18 @@ class ChartPane extends Pane {
 	 */
 	private final PriceScale priceScale = new PriceScale();
 	/**
+	 * The price axis, at the right of the pane, redrawn with it.
+	 */
+	private final PriceAxis priceAxis = new PriceAxis(priceScale);
+	/**
+	 * The time axis, under the pane, redrawn with it.
+	 */
+	private final TimeAxis timeAxis;
+	/**
+	 * The layer of the bars of the series.
+	 */
+	private final SeriesLayer seriesLayer;
+	/**
 	 * The layers, in the order they are drawn.
 	 */
 	private final List<ChartLayer> layers = new ArrayList<>();
@@ -135,6 +141,10 @@ class ChartPane extends Pane {
 	 * The x coordinate of the last mouse event of a drag.
 	 */
 	private double dragX;
+	/**
+	 * The action run after each redraw, or null for none.
+	 */
+	private Runnable onRedraw;
 
 	/**
 	 * Creates the pane of the bars of a series.
@@ -145,13 +155,14 @@ class ChartPane extends Pane {
 	ChartPane(Desktop desktop, BarSource source) {
 		this.desktop = desktop;
 		this.source = source;
-		BackgroundFill fill = new BackgroundFill(BACKGROUND, null, null);
-		setBackground(new Background(fill));
+		long period = source.getPeriod().toMillis();
+		this.timeAxis = new TimeAxis(timeScale, period);
+		setBackground(ChartStyle.background());
 		setMinSize(0, 0);
 		setCursor(Cursor.CROSSHAIR);
 
-		ChartLayer barLayer = new BarLayer(source);
-		layers.add(barLayer);
+		this.seriesLayer = new SeriesLayer(source);
+		layers.add(seriesLayer);
 		for (ChartLayer layer : layers) {
 			Canvas canvas = layer.getCanvas();
 			canvas.widthProperty().bind(widthProperty());
@@ -257,14 +268,23 @@ class ChartPane extends Pane {
 		horizontal.setStartY(lineY);
 		horizontal.setEndY(lineY);
 		showMouseLines(true);
+		priceAxis.showCursor(lineY);
+		timeAxis.showCursor((long) slot, lineX);
 	}
 
 	/**
+	 * Shows or hides the lines of the mouse; hiding them also hides the labels
+	 * of the mouse on the axes.
+	 *
 	 * @param show True to show the lines of the mouse, false to hide them.
 	 */
 	private void showMouseLines(boolean show) {
 		vertical.setVisible(show);
 		horizontal.setVisible(show);
+		if (!show) {
+			priceAxis.hideCursor();
+			timeAxis.hideCursor();
+		}
 	}
 
 	/**
@@ -300,6 +320,88 @@ class ChartPane extends Pane {
 		for (ChartLayer layer : layers) {
 			layer.redraw(timeScale, priceScale);
 		}
+		priceAxis.redraw();
+		timeAxis.redraw();
+		if (onRedraw != null) {
+			onRedraw.run();
+		}
+	}
+
+	/**
+	 * Changes the type of chart of the series and redraws the pane.
+	 *
+	 * @param type The type of chart.
+	 */
+	void setChartType(ChartType type) {
+		seriesLayer.setType(type);
+		dirty = true;
+	}
+
+	/**
+	 * @param onRedraw The action run after each redraw, to follow the scales, or
+	 *                 null for none.
+	 */
+	void setOnRedraw(Runnable onRedraw) {
+		this.onRedraw = onRedraw;
+	}
+
+	/**
+	 * @return The fraction of the slots of the series visible, from 0 to 1.
+	 */
+	double getVisibleFraction() {
+		double fraction = timeScale.getVisibleFraction();
+		return fraction;
+	}
+
+	/**
+	 * @return The position of the visible part within the series, from 0, the
+	 *         start, to 1, the end.
+	 */
+	double getPosition() {
+		double position = timeScale.getPosition();
+		return position;
+	}
+
+	/**
+	 * Moves the visible part to a position within the series and redraws the
+	 * pane.
+	 *
+	 * @param position The position, from 0, the start, to 1, the end.
+	 */
+	void setPosition(double position) {
+		timeScale.setPosition(position);
+		dirty = true;
+	}
+
+	/**
+	 * @return The type of the price scale.
+	 */
+	PriceScale.Type getScaleType() {
+		return priceScale.getType();
+	}
+
+	/**
+	 * Changes the type of the price scale and redraws the pane.
+	 *
+	 * @param type The type of the price scale.
+	 */
+	void setScaleType(PriceScale.Type type) {
+		priceScale.setType(type);
+		dirty = true;
+	}
+
+	/**
+	 * @return The price axis, placed by the view at the right of the pane.
+	 */
+	PriceAxis getPriceAxis() {
+		return priceAxis;
+	}
+
+	/**
+	 * @return The time axis, placed by the view under the pane.
+	 */
+	TimeAxis getTimeAxis() {
+		return timeAxis;
 	}
 
 	/**

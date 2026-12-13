@@ -38,9 +38,10 @@ thousands of bars and redraws them on every pan and zoom.
   high, low and close for bars; one array for a line indicator, three for a
   channel.
 - **Scales as objects.** A time scale (the slot at the left edge, fractional,
-  and the width of a slot) and a price scale per pane, linear first and
-  exponential later. Layers only call them, so the exponential scale changes
-  no layer.
+  and the width of a slot) and a price scale per pane, linear or logarithmic,
+  logarithmic by default (equal percentage moves, equal heights), switched
+  with a Log/Lin button of the toolbar. Layers only call them. A logarithmic scale shows only positive values, so a pane whose
+  values can be zero or negative uses the linear one.
 - **Spaces around the data**, always kept empty, a percentage of the canvas:
   at the top and the bottom of a pane, 5 % each, with the price range fitted
   between them; at the left and the right, 2 % each, the layers clipped to
@@ -50,6 +51,24 @@ thousands of bars and redraws them on every pan and zoom.
 - **Zoom out until the whole series fills the band**; the cost of reading
   millions of bars when zoomed far out is accepted (EURUSD M05, 1.8 million
   bars, about 0.7 s per redraw).
+- **Types of chart**, a closed list: line (of the closes), bar and candle,
+  drawn by one series layer; candles become bars when the slots are too
+  narrow for a body, and every type becomes pixel columns below a pixel per
+  slot. Bars by default; chosen in a toolbar on top of the view, a shade of
+  the background (a bit lighter on a dark chart, darker on a light one), with
+  icons drawn in code ([0022](0022-icons-drawn-in-code.md)).
+- **A scroll bar in the toolbar**, taking the rest of its width (the control
+  that grows or shrinks when others are added), rather than under the time
+  axis, which would take height from the chart: it pans the chart, and its
+  thumb is the share of the slots of the series visible. The toolbar is a row
+  of controls, not a JavaFX tool bar, which does not let a control grow.
+- **Axes** in panes of their own, canvases redrawn with the chart, each with
+  the label of the mouse as a scene node in a box with a border: the price
+  axis at the right, with round values and a width that fits its labels and
+  the label of the mouse, not resizable; the time axis under the chart,
+  with round calendar boundaries in UTC (two lines intraday, the day on the
+  first label of each day and the time; one line daily, the day; yy/mm for
+  weekly charts; the year on the first day of a quarter).
 - **One redraw per frame.** Events only mark the pane, and an animation timer
   redraws it when marked, reading the visible slots in every layer, fitting
   the price scale to their prices, then drawing.
@@ -82,7 +101,7 @@ thousands of bars and redraws them on every pan and zoom.
   syntax analyzer. If dragging stutters, it is measured before anything is
   added.
 - Mixing time frames in one chart is left out; it will be analyzed if needed.
-- The axes, the exponential scale, lines and candles, indicators, objects,
+- Logarithmic steps of the price labels, a display time zone, indicators, objects,
   several panes, colors and saved configurations come in later stages.
 - A failure reading the data stops the redraws of the pane and is reported on
   the desktop, once.

@@ -33,16 +33,18 @@ away from the computer, which earlier developments needed too.
 | 2026-12-12, from 09:05 | 1.5 h | desktop actions and exception reporting (ADR 0019); skeleton of the desktop and the tree menu; analysis of the interfaces of IB and Dukascopy; charting data tables: servers, instruments, time frames, quotes (ADR 0020) |
 | 2026-12-12, from 14:44 | 3.75 h | sources of historical quotes; test data downloaded from Dukascopy; upload of the test server (TD): reference rows and 7.5 million quotes in 12 s, each instrument from its last gap; chart view (ADR 0021): canvas layers over a slot axis, the bars read per redraw from a `BarSource` over QUOTES, pan, zoom until the series fills the band, spaces around the data |
 
-**Total: 66.25 h.**
+| 2026-12-13, from 05:40 | 1.5 h | chart: logarithmic price scale by default; series chooser; price axis and time axis with the labels of the mouse; toolbar with the type of chart (line, bar, candle) and icons drawn in code (ADR 0022), Log/Lin button and scroll bar; style rules of the user interface |
+
+**Total: 67.75 h.**
 
 ## Size of the code
 
-At the last update, 2026-12-12:
+At the last update, 2026-12-13:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 135 | 34,000 |
-| Tests, `java/src/test/claude` | 19 | 8,800 |
+| Library and application, `java/src/msfx` | 144 | 36,700 |
+| Tests, `java/src/test/claude` | 19 | 8,900 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is
 generated and not counted, neither in the tests nor in its copy in the

@@ -154,3 +154,21 @@ agent, the split between a Java and a Python module, the hardware, and chart
 images rendered in Java. The author deferred every design question to its
 moment, but asked for each comment to be noted, as "of great help when we
 arrive to that point".
+
+## 11. A visible step at a time, tried right away
+
+**Practice.** For user interface work, ask for one small visible feature at a
+time, try it in the application, and answer with what you see ("the cursor
+value doesn't fit", "I nearly can't see the drawing"). Claude renders each
+visual change off screen and looks at the image before handing it over.
+
+**Why it works.** A look settles in seconds what a description can't: a
+contrast, a width, a position. Small steps keep each correction small, and the
+off-screen rendering catches the obvious defects before the author spends a
+try on them.
+
+**Episode.** In one session the chart got a logarithmic scale, a series
+chooser, a price axis, a time axis with two-line labels, a toolbar with
+icons drawn in code, a Log/Lin button and a scroll bar. The open drop-down
+first had a light list where the gray icons nearly disappeared; rendering it
+off screen showed the cause at once, and the fix was checked the same way.

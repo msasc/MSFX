@@ -38,10 +38,16 @@ desktop and task concurrency packages) must be as well defined as possible.
   `Desktop` (the frame and the reporting of exceptions), `Action` (the
   abstract action), `MenuOption` and `MenuView` (the tree menu), `ActionExit`.
   The actions of TRX are in `app.trx.action`.
-  `ui.chart`: the chart view. `ChartView`, `ChartPane` (canvas layers and the
-  mouse lines), `ChartLayer`, `BarLayer`; without JavaFX, `BarSource` (the
-  narrow interface of the data), `Bars`, `Slots`, `TimeScale`, `PriceScale`.
-  TRX implements the source over QUOTES in `app.trx.chart`.
+  `ui.chart`: the chart view. `ChartView` (with its toolbar), `ChartPane`
+  (canvas layers and the mouse lines), `ChartLayer`, `SeriesLayer` (line, bar
+  or candle, `ChartType`), `PriceAxis`, `TimeAxis`, `ChartStyle` (shared
+  colors, font and sizes); `ui.chart.icons`: `ChartIcons`, the chart icons
+  drawn in code; without JavaFX, `BarSource`
+  (the narrow interface of the data), `Bars`, `Slots`, `TimeScale`,
+  `PriceScale`, `Ticks` (round values of the price labels), `TimeTicks`
+  (calendar labels of the time axis).
+  TRX implements the source over QUOTES in `app.trx.chart`, where
+  `SeriesChooser` asks for the server, instrument and time frame to chart.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
   the library. The library never imports from `msfx.app`. Its catalog
   providers are in `app.trx.md`: `CatalogProviderTRX` defines the charting
@@ -118,8 +124,13 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   redrawn whole, the mouse lines as scene nodes on top; every slot of the time
   frame shown, slot and time related by arithmetic; the data through a
   narrow `BarSource`, read per redraw with no cache (local database); one
-  redraw per frame; no JavaFX in the data and the scales
-  ([0021](docs/adr/0021-chart-view-canvas-layers.md)).
+  redraw per frame; no JavaFX in the data and the scales; price scale
+  logarithmic by default or linear; a price axis at the right and a time axis
+  below, with the labels of the mouse; a toolbar with the type of chart (line,
+  bar, candle), Log/Lin and a scroll bar that pans and shows the share visible
+  ([0021](docs/adr/0021-chart-view-canvas-layers.md)). Icons drawn in code
+  with JavaFX shapes, as factories of new nodes
+  ([0022](docs/adr/0022-icons-drawn-in-code.md)).
 - **Utilities.** `LazyMap`, a lazy cache with a lock per key
   ([0007](docs/adr/0007-lazy-map.md)); `md.Key` keeps values as given
   ([0008](docs/adr/0008-key-values-as-given.md)); files found in the class path
@@ -176,6 +187,21 @@ the fixed rows of `TIME_FRAMES` are inserted.
   description. Providers set the English texts with `set…Default`; the
   `set…Locale` versions hold the language of the session, and the plain
   getters return the locale text if set, otherwise the default.
+- **Icons** are drawn in code with JavaFX shapes, never taken from libraries
+  or image files: each icon is a method that creates a new node, designed on
+  a 16 by 16 grid, with muted colors.
+- **User interface rendering.** What is many and changes together (bars,
+  indicators, axis labels) is drawn on canvases, redrawn whole; what is few
+  and moves on its own (the mouse lines, the labels of the mouse) is scene
+  nodes, so moving them redraws nothing else. Events only mark a view to
+  redraw; it redraws at most once per frame.
+- **User interface colors.** Low contrast, muted colors. A toolbar is a shade
+  of the background of its view: a bit lighter on a dark view, a bit darker
+  on a light one. Controls take their colors from looked-up colors (`-fx-base`
+  and the colors of lists, selection, focus and marks), all shades of the
+  background. Colors are constants in one place per component (`ChartStyle`)
+  until themes and configurations are discussed. Text of axes and labels:
+  the smallest readable size (11 pixels).
 - **Keys of the localized strings** always start with a namespace: `ui.` for
   the library (`ui.menu.title`), the application's own for its strings
   (`trx.menu.exit`), and `md.<ns>.` for the metadata texts, generated.
@@ -241,7 +267,9 @@ the fixed rows of `TIME_FRAMES` are inserted.
 - Switches use the old colon labels (`case X:`), never arrows (`->`), for
   readability and step-by-step debugging. Over an enum, write a switch
   expression with `yield` and no `default`, so the compiler checks that every
-  constant is handled; assign it to a local before returning it.
+  constant is handled; assign it to a local before returning it. When each
+  constant leads to an action, the expression yields a `Runnable` (one call to
+  a private method per constant), run after the switch.
 - Code is written for step-by-step debugging: each call whose result matters
   goes to a local variable before it is used, instead of being nested in
   another expression (`qprod = getQuantity(); mprod = getAmount();
@@ -256,6 +284,16 @@ the fixed rows of `TIME_FRAMES` are inserted.
 ## Workflow
 
 - The user asks for analysis first on design questions, then says to implement.
+  Always ask before coding: comment the proposal and wait for the go;
+  answering the open points is not a go. Small changes the author asks to
+  develop directly are the exception.
+- A decision of the author that can be read two ways is stated back in its
+  reading before building on it.
+- Don't time queries or reads on the local SQL Server to choose a design: it
+  is fast enough for a long time; choose the simplest code, and measure only
+  if the author reports slowness.
+- Visual changes are checked before handing them over: the component is
+  rendered off screen (a JavaFX snapshot saved as an image) and looked at.
 - Every architecture decision gets an ADR in `docs/adr/` (context, decision,
   alternatives considered, consequences), listed in `docs/adr/README.md`, and
   the Architecture section above is updated: its summary, constraints and
