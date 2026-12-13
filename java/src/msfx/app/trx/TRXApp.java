@@ -161,7 +161,7 @@ public class TRXApp extends Application {
 			log.error(TRXApp.class.getName(), error, null);
 			Alert alert = new Alert(Alert.AlertType.ERROR);
 			alert.setTitle(TITLE);
-			String header = session.getString("trx.app.cant_start", "The application can't start");
+			String header = session.getString(TRXTexts.App.CANT_START);
 			alert.setHeaderText(header);
 			alert.setContentText(error);
 			alert.showAndWait();
@@ -187,26 +187,25 @@ public class TRXApp extends Application {
 	 * @return The view of the menu.
 	 */
 	private MenuView createMenu() {
-		MenuOption root = new MenuOption("trx.menu", "TRX");
+		MenuOption root = new MenuOption(TRXTexts.Menu.ROOT);
 
-		MenuOption samples = new MenuOption("trx.menu.samples", "Samples");
+		MenuOption samples = new MenuOption(TRXTexts.Menu.SAMPLES);
 		Action messageAction = new ActionSampleMessage(desktop);
-		MenuOption message = new MenuOption("trx.menu.samples.message", "Sample message", messageAction);
+		MenuOption message = new MenuOption(TRXTexts.Menu.SAMPLE_MESSAGE, messageAction);
 		samples.add(message);
 		Action chartAction = new ActionSampleChart(desktop);
-		MenuOption chart = new MenuOption("trx.menu.samples.chart", "Sample chart", chartAction);
+		MenuOption chart = new MenuOption(TRXTexts.Menu.SAMPLE_CHART, chartAction);
 		samples.add(chart);
 		root.add(samples);
 
-		MenuOption system = new MenuOption("trx.menu.system", "System utilities");
+		MenuOption system = new MenuOption(TRXTexts.Menu.SYSTEM);
 		Action uploadTestAction = new ActionUploadTestServer(desktop);
-		MenuOption uploadTest = new MenuOption("trx.menu.system.upload_test", "Upload the test server",
-				uploadTestAction);
+		MenuOption uploadTest = new MenuOption(TRXTexts.Menu.UPLOAD_TEST, uploadTestAction);
 		system.add(uploadTest);
 		root.add(system);
 
 		Action exitAction = new ActionExit(desktop);
-		MenuOption exit = new MenuOption("trx.menu.exit", "Exit", exitAction);
+		MenuOption exit = new MenuOption(TRXTexts.Menu.EXIT, exitAction);
 		root.add(exit);
 
 		MenuView menu = new MenuView(root);

@@ -13,16 +13,23 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.lib.ui.chart;
+package msfx.lib.ui.chart.series;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
+import msfx.lib.ui.chart.BarSource;
+import msfx.lib.ui.chart.Bars;
+import msfx.lib.ui.chart.ChartLayer;
+import msfx.lib.ui.chart.LineDrawer;
+import msfx.lib.ui.chart.PriceScale;
+import msfx.lib.ui.chart.SlotIndex;
+import msfx.lib.ui.chart.TimeScale;
 
 /**
  * The layer of the bars of a series, drawn in one of the types of chart:
  * <ul>
  * <li>{@link ChartType#LINE}: a line through the closes at the centers of the
- * slots, across the empty slots.</li>
+ * slots, joined across the empty positions of the axis by faint curves.</li>
  * <li>{@link ChartType#BAR}: each bar a vertical line from the low to the
  * high, with the open as a tick on the left and the close on the right when
  * the slots are wide enough.</li>
@@ -44,7 +51,7 @@ import javafx.scene.paint.Color;
  *
  * @author Miquel Sas
  */
-class SeriesLayer extends ChartLayer {
+public class SeriesLayer extends ChartLayer {
 
 	/**
 	 * The color of the bars that close at or above the open.
@@ -92,15 +99,22 @@ class SeriesLayer extends ChartLayer {
 	/**
 	 * @param source The source of the bars.
 	 */
-	SeriesLayer(BarSource source) {
+	public SeriesLayer(BarSource source) {
 		this.source = source;
 		this.period = source.getPeriod().toMillis();
 	}
 
 	/**
+	 * @return The type of chart.
+	 */
+	public ChartType getType() {
+		return type;
+	}
+
+	/**
 	 * @param type The type of chart, drawn from the next redraw.
 	 */
-	void setType(ChartType type) {
+	public void setType(ChartType type) {
 		this.type = type;
 	}
 
@@ -112,7 +126,7 @@ class SeriesLayer extends ChartLayer {
 	 * @throws Exception If the bars can not be read.
 	 */
 	@Override
-	void read(long firstSlot, long lastSlot) throws Exception {
+	protected void read(long firstSlot, long lastSlot) throws Exception {
 		int size = (int) (lastSlot - firstSlot + 1);
 		Bars read = new Bars(period, firstSlot, size);
 		source.readBars(read);
@@ -123,7 +137,7 @@ class SeriesLayer extends ChartLayer {
 	 * @return The lowest low of the bars read, or NaN if there are none.
 	 */
 	@Override
-	double getMinimum() {
+	protected double getMinimum() {
 		double minimum = Double.NaN;
 		if (bars == null) {
 			return minimum;
@@ -141,7 +155,7 @@ class SeriesLayer extends ChartLayer {
 	 * @return The highest high of the bars read, or NaN if there are none.
 	 */
 	@Override
-	double getMaximum() {
+	protected double getMaximum() {
 		double maximum = Double.NaN;
 		if (bars == null) {
 			return maximum;
@@ -164,7 +178,7 @@ class SeriesLayer extends ChartLayer {
 	 * @param priceScale The price scale of the pane.
 	 */
 	@Override
-	void draw(GraphicsContext gc, TimeScale timeScale, PriceScale priceScale) {
+	protected void draw(GraphicsContext gc, TimeScale timeScale, PriceScale priceScale) {
 		if (bars == null) {
 			return;
 		}
@@ -181,7 +195,9 @@ class SeriesLayer extends ChartLayer {
 	}
 
 	/**
-	 * Draws the line chart, by slot or by pixel column.
+	 * Draws the line chart through the closes, one point per slot at its
+	 * center, joined across the empty slots by faint curves, reduced by pixel
+	 * column with slots narrower than a pixel.
 	 *
 	 * @param gc         The graphics context.
 	 * @param timeScale  The time scale.
@@ -189,11 +205,28 @@ class SeriesLayer extends ChartLayer {
 	 */
 	private void drawLineChart(GraphicsContext gc, TimeScale timeScale, PriceScale priceScale) {
 		double slotWidth = timeScale.getSlotWidth();
-		if (slotWidth < 1) {
-			drawLineColumns(gc, timeScale, priceScale);
-			return;
+		SlotIndex index = timeScale.getIndex();
+		long firstSlot = bars.getFirstSlot();
+		LineDrawer line = new LineDrawer(gc, slotWidth < 1, LINE);
+		long previous = Long.MIN_VALUE;
+		for (int i = 0; i < bars.size(); i++) {
+			boolean empty = bars.isEmpty(i);
+			if (empty) {
+				continue;
+			}
+			double close = bars.getClose(i);
+			long position = index.positionOf(firstSlot + i);
+			double x = timeScale.toX(position + 0.5);
+			double y = priceScale.toY(close);
+			boolean afterEmpty = previous != Long.MIN_VALUE && position - previous > 1;
+			if (afterEmpty) {
+				line.addAfterEmpty(x, y);
+			} else {
+				line.add(x, y);
+			}
+			previous = position;
 		}
-		drawLine(gc, timeScale, priceScale);
+		line.finish();
 	}
 
 	/**
@@ -233,118 +266,6 @@ class SeriesLayer extends ChartLayer {
 	}
 
 	/**
-	 * Draws the line through the closes, one point per slot at its center, as a
-	 * single path.
-	 *
-	 * @param gc         The graphics context.
-	 * @param timeScale  The time scale.
-	 * @param priceScale The price scale.
-	 */
-	private void drawLine(GraphicsContext gc, TimeScale timeScale, PriceScale priceScale) {
-		long firstSlot = bars.getFirstSlot();
-		gc.setStroke(LINE);
-		gc.beginPath();
-		boolean started = false;
-		for (int i = 0; i < bars.size(); i++) {
-			boolean empty = bars.isEmpty(i);
-			if (empty) {
-				continue;
-			}
-			double close = bars.getClose(i);
-			double x = timeScale.toX(firstSlot + i + 0.5);
-			double y = priceScale.toY(close);
-			if (started) {
-				gc.lineTo(x, y);
-			} else {
-				gc.moveTo(x, y);
-				started = true;
-			}
-		}
-		gc.stroke();
-	}
-
-	/**
-	 * Draws the line with slots narrower than a pixel, as a single path: in each
-	 * pixel column, from the first close of its slots to their highest and
-	 * lowest closes and to the last close, joined to the next column.
-	 *
-	 * @param gc         The graphics context.
-	 * @param timeScale  The time scale.
-	 * @param priceScale The price scale.
-	 */
-	private void drawLineColumns(GraphicsContext gc, TimeScale timeScale, PriceScale priceScale) {
-		long firstSlot = bars.getFirstSlot();
-		gc.setStroke(LINE);
-		gc.beginPath();
-		boolean started = false;
-		boolean pending = false;
-		double column = 0;
-		double first = 0;
-		double highest = 0;
-		double lowest = 0;
-		double last = 0;
-		for (int i = 0; i < bars.size(); i++) {
-			boolean empty = bars.isEmpty(i);
-			if (empty) {
-				continue;
-			}
-			double close = bars.getClose(i);
-			double center = timeScale.toX(firstSlot + i + 0.5);
-			double slotColumn = Math.floor(center);
-			if (pending && slotColumn == column) {
-				highest = Math.max(highest, close);
-				lowest = Math.min(lowest, close);
-				last = close;
-				continue;
-			}
-			if (pending) {
-				addLineColumn(gc, priceScale, started, column + 0.5, first, highest, lowest, last);
-				started = true;
-			}
-			pending = true;
-			column = slotColumn;
-			first = close;
-			highest = close;
-			lowest = close;
-			last = close;
-		}
-		if (pending) {
-			addLineColumn(gc, priceScale, started, column + 0.5, first, highest, lowest, last);
-		}
-		gc.stroke();
-	}
-
-	/**
-	 * Adds a pixel column of the line to the path: from the first close, joined
-	 * to the previous column, to the highest and the lowest, and to the last.
-	 *
-	 * @param gc         The graphics context.
-	 * @param priceScale The price scale.
-	 * @param joined     True to join it to the previous column, false if it is
-	 *                   the first one.
-	 * @param x          The x coordinate, at the middle of the column.
-	 * @param first      The first close of the column.
-	 * @param highest    The highest close.
-	 * @param lowest     The lowest close.
-	 * @param last       The last close.
-	 */
-	private static void addLineColumn(GraphicsContext gc, PriceScale priceScale, boolean joined, double x,
-			double first, double highest, double lowest, double last) {
-		double yFirst = priceScale.toY(first);
-		double yHighest = priceScale.toY(highest);
-		double yLowest = priceScale.toY(lowest);
-		double yLast = priceScale.toY(last);
-		if (joined) {
-			gc.lineTo(x, yFirst);
-		} else {
-			gc.moveTo(x, yFirst);
-		}
-		gc.lineTo(x, yHighest);
-		gc.lineTo(x, yLowest);
-		gc.lineTo(x, yLast);
-	}
-
-	/**
 	 * Draws the bars of one direction, one per slot, as a single path.
 	 *
 	 * @param gc         The graphics context.
@@ -373,7 +294,7 @@ class SeriesLayer extends ChartLayer {
 			}
 			double high = bars.getHigh(i);
 			double low = bars.getLow(i);
-			double center = timeScale.toX(firstSlot + i + 0.5);
+			double center = timeScale.slotX(firstSlot + i);
 			double x = crisp(center);
 			addLine(gc, priceScale, x, high, low);
 			if (ticks) {
@@ -424,7 +345,7 @@ class SeriesLayer extends ChartLayer {
 			}
 			double high = bars.getHigh(i);
 			double low = bars.getLow(i);
-			double center = timeScale.toX(firstSlot + i + 0.5);
+			double center = timeScale.slotX(firstSlot + i);
 			double pixel = Math.floor(center);
 			addLine(gc, priceScale, pixel + 0.5, high, low);
 			double yOpen = priceScale.toY(open);
@@ -467,7 +388,7 @@ class SeriesLayer extends ChartLayer {
 			double slotHigh = bars.getHigh(i);
 			double slotLow = bars.getLow(i);
 			double slotClose = bars.getClose(i);
-			double center = timeScale.toX(firstSlot + i + 0.5);
+			double center = timeScale.slotX(firstSlot + i);
 			double slotColumn = Math.floor(center);
 			if (started && slotColumn == column) {
 				high = Math.max(high, slotHigh);

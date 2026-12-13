@@ -18,15 +18,30 @@ package test.claude.ui;
 
 import static test.claude.Check.*;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.LongStream;
 
+import msfx.lib.app.Text;
+import msfx.lib.md.Column;
+import msfx.lib.md.ColumnList;
+import msfx.lib.md.Record;
+import msfx.lib.md.Value;
+import msfx.lib.ui.chart.BarSource;
 import msfx.lib.ui.chart.Bars;
 import msfx.lib.ui.chart.PriceScale;
+import msfx.lib.ui.chart.SlotIndex;
 import msfx.lib.ui.chart.Slots;
 import msfx.lib.ui.chart.Ticks;
 import msfx.lib.ui.chart.TimeScale;
 import msfx.lib.ui.chart.TimeTicks;
+import msfx.lib.ui.chart.indicators.BarSequence;
+import msfx.lib.ui.chart.indicators.BarsAround;
+import msfx.lib.ui.chart.indicators.IndicatorData;
+import msfx.lib.ui.chart.indicators.IndicatorKind;
+import msfx.lib.ui.chart.indicators.MovingAverage;
+import msfx.lib.ui.chart.indicators.TrendSpine;
 import msfx.lib.util.Dates;
 import test.claude.Check;
 
@@ -53,11 +68,301 @@ public class TestChart {
 	public static void run() {
 		Check.start("TestChart");
 		slots();
+		slotIndex();
 		bars();
 		timeScale();
 		priceScale();
 		ticks();
 		timeTicks();
+		indicators();
+	}
+
+	/**
+	 * A source of hourly bars made in the test, from slot 0: a bar in the slots
+	 * whose remainder by ten is less than a density, the rest empty, as week
+	 * ends; each price of a bar is its slot.
+	 */
+	private static class TestSource implements BarSource {
+		/**
+		 * The slots with a bar in every ten.
+		 */
+		private final int density;
+
+		/**
+		 * @param density The slots with a bar in every ten.
+		 */
+		TestSource(int density) {
+			this.density = density;
+		}
+
+		/**
+		 * @return One hour.
+		 */
+		@Override
+		public Duration getPeriod() {
+			return Duration.ofHours(1);
+		}
+
+		/**
+		 * @return The start of slot 0.
+		 */
+		@Override
+		public long getFirstTime() {
+			return Slots.timeOf(0, HOUR);
+		}
+
+		/**
+		 * @return The start of slot 999.
+		 */
+		@Override
+		public long getLastTime() {
+			return Slots.timeOf(999, HOUR);
+		}
+
+		/**
+		 * @return The start times of the slots with a bar, from 0 to 999.
+		 */
+		@Override
+		public long[] readTimes() {
+			LongStream.Builder times = LongStream.builder();
+			for (long slot = 0; slot <= 999; slot++) {
+				if (slot % 10 < density) {
+					times.add(Slots.timeOf(slot, HOUR));
+				}
+			}
+			LongStream stream = times.build();
+			long[] array = stream.toArray();
+			return array;
+		}
+
+		/**
+		 * Sets the bars of the range in the slots with a bar.
+		 *
+		 * @param bars The bars, empty, that give the range.
+		 */
+		@Override
+		public void readBars(Bars bars) {
+			long first = bars.getFirstSlot();
+			for (int i = 0; i < bars.size(); i++) {
+				long slot = first + i;
+				if (slot >= 0 && slot % 10 < density) {
+					bars.set(Slots.timeOf(slot, HOUR), slot, slot, slot, slot);
+				}
+			}
+		}
+	}
+
+	/**
+	 * Checks the sequence of bars, the moving average and the reading of the
+	 * bars back.
+	 */
+	private static void indicators() {
+		section("Indicators");
+		TestSource weekly = new TestSource(7);
+		Bars bars = new Bars(HOUR, 0, 20);
+		weekly.readBars(bars);
+		BarSequence sequence = new BarSequence(bars);
+		equal("Sequence without the empty slots", String.valueOf(sequence.size()), "14");
+		equal("The bar after a gap keeps its slot", String.valueOf(sequence.getSlot(7)), "10");
+
+		MovingAverage average = new MovingAverage(3, false, 2.0);
+		equal("Bars back of an average of 3", String.valueOf(average.getBarsBack()), "2");
+		IndicatorData data = new IndicatorData(average.getLineCount(), sequence.size());
+		average.compute(sequence, data);
+		StringBuilder values = new StringBuilder();
+		for (int i = 0; i < 8; i++) {
+			if (i > 0) {
+				values.append(" ");
+			}
+			values.append(data.get(0, i));
+		}
+		equal("Average of 3 bars, across the gap", values.toString(), "NaN NaN 1.0 2.0 3.0 4.0 5.0 7.0");
+		error("An average of no bars", IllegalArgumentException.class, () -> new MovingAverage(0, false, 2.0));
+		error("A band of no deviations", IllegalArgumentException.class, () -> new MovingAverage(3, true, 0));
+
+		ColumnList parameters = IndicatorKind.SMA.getParameters();
+		StringBuilder described = new StringBuilder();
+		for (Column column : parameters) {
+			if (!described.isEmpty()) {
+				described.append(", ");
+			}
+			described.append(column.getLabel());
+			described.append(" ");
+			described.append(column.getType());
+			described.append(" ");
+			described.append(column.getDefaultValue());
+		}
+		equal("Parameters of the average, as metadata", described.toString(),
+				"Period INTEGER 34, Band BOOLEAN false, Deviations DOUBLE 2.0");
+		Record zero = new Record(parameters, new Value[] { new Value(0), new Value(false), new Value(2.0) });
+		Text problem = IndicatorKind.SMA.validate(zero);
+		equal("A period of 0 is a problem", problem == null ? "none" : problem.english(),
+				"The period must be at least 1");
+		Record noDeviations = new Record(parameters, new Value[] { new Value(34), new Value(true), new Value(0.0) });
+		problem = IndicatorKind.SMA.validate(noDeviations);
+		equal("No deviations is a problem", problem == null ? "none" : problem.english(),
+				"The deviations must be greater than 0");
+		Record hundred = new Record(parameters, new Value[] { new Value(100), new Value(false), new Value(2.0) });
+		equal("A period of 100 is valid", String.valueOf(IndicatorKind.SMA.validate(hundred)), "null");
+		MovingAverage created = (MovingAverage) IndicatorKind.SMA.create(hundred);
+		equal("Average created from the values", String.valueOf(created.getPeriod()), "100");
+		String name = IndicatorKind.displayName(IndicatorKind.SMA.getName().english(), hundred);
+		equal("Name of an installed average", name, "Simple moving average 100");
+		band();
+
+		String from;
+		try {
+			Bars read = BarsAround.read(weekly, 100, 109, 20, 0, 0, 999);
+			from = String.valueOf(read.getFirstSlot());
+		} catch (Exception exc) {
+			from = exc.getMessage();
+		}
+		equal("Bars back found in the first window, twice the bars back", from, "60");
+		try {
+			TestSource sparse = new TestSource(2);
+			Bars read = BarsAround.read(sparse, 100, 109, 10, 0, 0, 999);
+			from = String.valueOf(read.getFirstSlot());
+		} catch (Exception exc) {
+			from = exc.getMessage();
+		}
+		equal("Sparse bars: the window doubles until it holds enough", from, "20");
+		try {
+			Bars read = BarsAround.read(weekly, 5, 20, 20, 0, 0, 999);
+			from = String.valueOf(read.getFirstSlot());
+		} catch (Exception exc) {
+			from = exc.getMessage();
+		}
+		equal("Near the start, back to the first bar of the series", from, "0");
+		String to;
+		try {
+			Bars read = BarsAround.read(weekly, 100, 109, 0, 20, 0, 999);
+			to = String.valueOf(read.getFirstSlot() + read.size() - 1);
+		} catch (Exception exc) {
+			to = exc.getMessage();
+		}
+		equal("Bars ahead found in the first window, twice the bars ahead", to, "149");
+		try {
+			TestSource sparse = new TestSource(2);
+			Bars read = BarsAround.read(sparse, 100, 109, 0, 10, 0, 999);
+			to = String.valueOf(read.getFirstSlot() + read.size() - 1);
+		} catch (Exception exc) {
+			to = exc.getMessage();
+		}
+		equal("Sparse bars ahead: the window doubles until it holds enough", to, "189");
+		try {
+			Bars read = BarsAround.read(weekly, 980, 990, 0, 20, 0, 999);
+			to = String.valueOf(read.getFirstSlot() + read.size() - 1);
+		} catch (Exception exc) {
+			to = exc.getMessage();
+		}
+		equal("Near the end, up to the last bar of the series", to, "999");
+		trendSpine();
+	}
+
+	/**
+	 * Checks the band of the averages: the residuals of a known series against
+	 * a moving average, the bars back and the provisional bars it adds, a band
+	 * of no width on a straight line, and its symmetry.
+	 */
+	private static void band() {
+		section("Band");
+		// Closes 1, 3, 2, 4, 3, 5 and an average of 2: averages 2, 2.5, 3, 3.5
+		// and 4 from the second bar, residuals 1, -0.5, 1, -0.5, 1. At the last
+		// bar the mean of the last two squared residuals is 0.625.
+		double[] closes = { 1, 3, 2, 4, 3, 5 };
+		Bars bars = new Bars(HOUR, 0, closes.length);
+		for (int slot = 0; slot < closes.length; slot++) {
+			double close = closes[slot];
+			bars.set(Slots.timeOf(slot, HOUR), close, close, close, close);
+		}
+		BarSequence sequence = new BarSequence(bars);
+		MovingAverage average = new MovingAverage(2, true, 2.0);
+		equal("Three lines with the band", String.valueOf(average.getLineCount()), "3");
+		IndicatorData data = new IndicatorData(average.getLineCount(), sequence.size());
+		average.compute(sequence, data);
+		double expected = 4 + 2 * Math.sqrt(0.625);
+		equal("Upper line: the average plus two deviations of the residuals", rounded(data.get(1, 5)),
+				rounded(expected));
+		boolean symmetric = Math.abs((data.get(1, 5) - data.get(0, 5)) - (data.get(0, 5) - data.get(2, 5))) < 1e-12;
+		equal("The band is symmetric around the curve", String.valueOf(symmetric), "true");
+		equal("Twice the bars back with the band", String.valueOf(new MovingAverage(34, true, 2.0).getBarsBack()),
+				"66");
+
+		TrendSpine spine = new TrendSpine(34, true, 2.0);
+		StringBuilder spineWindow = new StringBuilder();
+		spineWindow.append(spine.getBarsBack());
+		spineWindow.append(" ");
+		spineWindow.append(spine.getBarsAhead());
+		spineWindow.append(" ");
+		spineWindow.append(spine.getProvisionalBars(0));
+		spineWindow.append(" ");
+		spineWindow.append(spine.getProvisionalBars(1));
+		equal("Spine with the band: bars back, ahead, provisional of the curve and of the band",
+				spineWindow.toString(), "34 34 17 34");
+		Bars line = new Bars(HOUR, 0, 100);
+		for (int slot = 0; slot < 100; slot++) {
+			line.set(Slots.timeOf(slot, HOUR), slot, slot + 3, slot, slot + 3);
+		}
+		BarSequence lineSequence = new BarSequence(line);
+		IndicatorData lineData = new IndicatorData(spine.getLineCount(), lineSequence.size());
+		spine.compute(lineSequence, lineData);
+		double width = lineData.get(1, 50) - lineData.get(2, 50);
+		equal("A straight line: a band of no width", rounded(width), "0.0");
+
+		Record values = new Record(IndicatorKind.TREND_SPINE.getParameters(),
+				new Value[] { new Value(34), new Value(true), new Value(2.5) });
+		String name = IndicatorKind.displayName(IndicatorKind.TREND_SPINE.getName().english(), values);
+		equal("Name with the band", name, "Trend spine 34 ± 2.5σ");
+	}
+
+	/**
+	 * Checks the trend spine: its window, the fit of a straight line of the mean
+	 * of the open, high, low and close, the cut window at the ends and its
+	 * parameters.
+	 */
+	private static void trendSpine() {
+		section("Trend spine");
+		TrendSpine spine = new TrendSpine(40, false, 2.0);
+		StringBuilder window = new StringBuilder();
+		window.append(spine.getBarsBack());
+		window.append(" ");
+		window.append(spine.getBarsAhead());
+		equal("Bars back and ahead of a period of 40", window.toString(), "20 20");
+		TrendSpine odd = new TrendSpine(41, false, 2.0);
+		equal("An odd period, the same half width", String.valueOf(odd.getBarsBack()), "20");
+		error("A period of 2", IllegalArgumentException.class, () -> new TrendSpine(2, false, 2.0));
+
+		// A straight line: the open and the low of each bar its slot, the high
+		// and the close its slot plus three, so the mean of the four is the slot
+		// plus one and a half.
+		Bars line = new Bars(HOUR, 0, 100);
+		for (int slot = 0; slot < 100; slot++) {
+			line.set(Slots.timeOf(slot, HOUR), slot, slot + 3, slot, slot + 3);
+		}
+		BarSequence sequence = new BarSequence(line);
+		IndicatorData data = new IndicatorData(1, sequence.size());
+		spine.compute(sequence, data);
+		equal("A straight line of the mean of the four prices is fitted by itself", rounded(data.get(0, 50)),
+				"51.5");
+		boolean inside = data.get(0, 0) > 1.5 && data.get(0, 99) < 100.5;
+		equal("At the ends the cut window leans inside", String.valueOf(inside), "true");
+
+		ColumnList parameters = IndicatorKind.TREND_SPINE.getParameters();
+		Column period = parameters.get(IndicatorKind.PERIOD);
+		StringBuilder described = new StringBuilder();
+		described.append(parameters.size());
+		described.append(" ");
+		described.append(period.getDefaultValue().getInteger());
+		equal("Parameters of the trend spine: period, band and deviations", described.toString(), "3 34");
+		Record tooShort = new Record(parameters, new Value[] { new Value(2), new Value(false), new Value(2.0) });
+		Text problem = IndicatorKind.TREND_SPINE.validate(tooShort);
+		equal("A period of 2 is a problem", problem == null ? "none" : problem.english(),
+				"The period must be at least 3");
+		Record values = new Record(parameters, new Value[] { new Value(60), new Value(false), new Value(2.0) });
+		TrendSpine created = (TrendSpine) IndicatorKind.TREND_SPINE.create(values);
+		equal("Trend spine created from the values", String.valueOf(created.getPeriod()), "60");
+		String name = IndicatorKind.displayName(IndicatorKind.TREND_SPINE.getName().english(), values);
+		equal("Name of an installed trend spine", name, "Trend spine 60");
 	}
 
 	/**
@@ -65,6 +370,7 @@ public class TestChart {
 	 */
 	private static void timeTicks() {
 		section("Time ticks");
+		SlotIndex all = SlotIndex.allSlots();
 		long minutes5 = 5 * 60 * 1000L;
 		long day = 24 * HOUR;
 		StringBuilder kinds = new StringBuilder();
@@ -77,28 +383,40 @@ public class TestChart {
 
 		long first = Slots.slotOf(millis("2026-12-11T09:50"), minutes5);
 		long last = Slots.slotOf(millis("2026-12-11T12:10"), minutes5);
-		List<TimeTicks.Tick> ticks = TimeTicks.ticks(first, last, minutes5, 6, 70);
+		List<TimeTicks.Tick> ticks = TimeTicks.ticks(first, last, minutes5, 6, 70, all);
 		equal("Intraday, hourly labels, the day on the first one", ticks(ticks),
 				"12/11 10:00 ; 11:00 ; 12:00");
 
 		first = Slots.slotOf(millis("2026-09-30T10:00"), HOUR);
 		last = Slots.slotOf(millis("2026-10-01T14:00"), HOUR);
-		ticks = TimeTicks.ticks(first, last, HOUR, 6, 70);
+		ticks = TimeTicks.ticks(first, last, HOUR, 6, 70, all);
 		equal("Intraday, 12 hours, the year on the first day of a quarter", ticks(ticks),
 				"09/30 12:00 ; 26/10/01 00:00 ; 12:00");
 
 		first = Slots.slotOf(millis("2026-01-15T00:00"), day);
 		last = Slots.slotOf(millis("2026-05-15T00:00"), day);
-		ticks = TimeTicks.ticks(first, last, day, 3, 70);
+		ticks = TimeTicks.ticks(first, last, day, 3, 70, all);
 		equal("Daily, monthly labels", ticks(ticks), "02/01 ; 03/01 ; 26/04/01 ; 05/01");
 
 		first = Slots.slotOf(millis("2025-11-03T00:00"), WEEK);
 		last = Slots.slotOf(millis("2026-07-27T00:00"), WEEK);
-		ticks = TimeTicks.ticks(first, last, WEEK, 6, 70);
+		ticks = TimeTicks.ticks(first, last, WEEK, 6, 70, all);
 		equal("Weekly, quarterly labels of year and month", ticks(ticks), "26/01 ; 26/04 ; 26/07");
 		long firstTickSlot = ticks.get(0).slot();
 		equal("Weekly, at the first week starting in the month", time(Slots.timeOf(firstTickSlot, WEEK)),
 				"2026-01-05T00:00");
+
+		// Hourly bars from Friday 18:00 to 21:00 and from Monday 01:00 to 05:00,
+		// the weekend removed: the boundaries of the weekend go to the first bar
+		// of Monday, labelled with its time.
+		long friday = Slots.slotOf(millis("2026-12-11T18:00"), HOUR);
+		long monday = Slots.slotOf(millis("2026-12-14T01:00"), HOUR);
+		long[] barSlots = { friday, friday + 1, friday + 2, friday + 3, monday, monday + 1, monday + 2, monday + 3,
+				monday + 4 };
+		SlotIndex gapless = SlotIndex.barSlots(barSlots);
+		ticks = TimeTicks.ticks(friday, monday + 4, HOUR, 20, 70, gapless);
+		equal("Without the weekend, the first label of Monday at its first bar", ticks(ticks),
+				"12/11 20:00 ; 12/14 01:00 ; 04:00");
 
 		long slot = Slots.slotOf(millis("2026-12-11T21:00"), HOUR);
 		equal("Mouse label, intraday", String.join(" ", TimeTicks.cursorLines(slot, HOUR)), "26/12/11 21:00");
@@ -172,6 +490,67 @@ public class TestChart {
 	}
 
 	/**
+	 * Checks the positions of the time axis: all the slots, and only the slots
+	 * with a bar, alone and in a time scale.
+	 */
+	private static void slotIndex() {
+		section("Slot index");
+		SlotIndex all = SlotIndex.allSlots();
+		StringBuilder identity = new StringBuilder();
+		identity.append(all.slotAt(7));
+		identity.append(" ");
+		identity.append(all.positionOf(-3));
+		equal("All the slots: a position is its slot", identity.toString(), "7 -3");
+
+		SlotIndex index = SlotIndex.barSlots(new long[] { 10, 11, 15, 20 });
+		StringBuilder slots = new StringBuilder();
+		for (long position = -2; position <= 5; position++) {
+			if (!slots.isEmpty()) {
+				slots.append(" ");
+			}
+			slots.append(index.slotAt(position));
+		}
+		equal("Slots of positions -2 to 5, one by one beyond the bars", slots.toString(), "8 9 10 11 15 20 21 22");
+		StringBuilder positions = new StringBuilder();
+		positions.append(index.positionOf(8));
+		positions.append(" ");
+		positions.append(index.positionOf(15));
+		positions.append(" ");
+		positions.append(index.positionOf(12));
+		positions.append(" ");
+		positions.append(index.positionOf(25));
+		equal("Positions: before, a bar, an empty slot at the next bar, after", positions.toString(), "-2 2 2 8");
+		error("No slots", IllegalArgumentException.class, () -> SlotIndex.barSlots(new long[0]));
+
+		// The bars of the test source with density 7, 700 bars in slots 0 to
+		// 999, in a pane of 600 pixels: a band from 12 to 588 of 96 positions of
+		// 6 pixels.
+		long[] times = new TestSource(7).readTimes();
+		long[] barSlots = new long[times.length];
+		for (int i = 0; i < times.length; i++) {
+			barSlots[i] = Slots.slotOf(times[i], HOUR);
+		}
+		SlotIndex gapless = SlotIndex.barSlots(barSlots);
+		TimeScale scale = new TimeScale();
+		scale.setWidth(600);
+		scale.setIndex(gapless);
+		scale.setSeries(gapless.positionOf(0), gapless.positionOf(996));
+		scale.showLast();
+		StringBuilder visible = new StringBuilder();
+		visible.append(scale.getFirstVisibleSlot());
+		visible.append(" ");
+		visible.append(scale.getLastVisibleSlot());
+		equal("Without the empty slots, the visible slots", visible.toString(), "862 997");
+		equal("The last bar at the right edge of the band", String.valueOf(scale.slotX(996)), "585.0");
+		boolean together = scale.slotX(970) - scale.slotX(966) == 6;
+		equal("The bars before and after a gap side by side", String.valueOf(together), "true");
+		equal("An empty slot at the position of the next bar", String.valueOf(scale.slotX(968) == scale.slotX(970)),
+				"true");
+		scale.zoom(0.000001, 300);
+		equal("Fully zoomed out, 700 positions fill the band", rounded(scale.getSlotWidth()), "0.822857");
+	}
+
+	/**
 	 * Checks the bars of a range of slots.
 	 */
 	private static void bars() {
@@ -228,7 +607,7 @@ public class TestChart {
 		equal("End of the last bar at the right edge of the band", String.valueOf(scale.toX(1000)), "588.0");
 		scale.pan(60);
 		equal("A drag to the right shows earlier slots", String.valueOf(scale.getFirstVisibleSlot()), "894");
-		equal("The left edge of the band is the first visible slot", String.valueOf(scale.toSlot(12)), "894.0");
+		equal("The left edge of the band is the first visible slot", String.valueOf(scale.toPosition(12)), "894.0");
 		scale.pan(-600);
 		equal("The pan stops at the right edge of the band", String.valueOf(scale.toX(1000)), "588.0");
 		scale.pan(100000);
@@ -244,7 +623,7 @@ public class TestChart {
 		scale.setPosition(1);
 		scale.zoom(2, 300);
 		equal("Zoom in doubles the slot width", String.valueOf(scale.getSlotWidth()), "12.0");
-		equal("The slot under the mouse stays", String.valueOf(scale.toSlot(300)), "952.0");
+		equal("The slot under the mouse stays", String.valueOf(scale.toPosition(300)), "952.0");
 		scale.zoom(1000, 0);
 		equal("Zoom in up to the largest slot width", String.valueOf(scale.getSlotWidth()), "60.0");
 		scale.zoom(0.000001, 300);

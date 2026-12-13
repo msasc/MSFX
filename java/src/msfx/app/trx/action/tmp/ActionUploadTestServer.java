@@ -23,6 +23,7 @@ import javafx.application.Platform;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
 import msfx.app.trx.TRXApp;
+import msfx.app.trx.TRXTexts;
 import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.app.Session;
 import msfx.lib.db.DBEngine;
@@ -73,14 +74,6 @@ public class ActionUploadTestServer extends Action {
 			new TestInstrument("DAX", "DEU.IDX/EUR", "Germany 40 index", CatalogProviderTRX.TYPE_INDEX, 3, 1));
 
 	/**
-	 * The key of the title of the folder chooser.
-	 */
-	private static final String CHOOSER_KEY = "trx.upload_test.chooser";
-	/**
-	 * The English title of the folder chooser.
-	 */
-	private static final String CHOOSER = "Folder of the Dukascopy files";
-	/**
 	 * The key of the execution.
 	 */
 	private static final String EXECUTION_KEY = "trx.upload_test";
@@ -122,7 +115,7 @@ public class ActionUploadTestServer extends Action {
 			throw new IllegalStateException("The upload of the test server is already running");
 		}
 		Session session = Session.getMaster();
-		String chooserTitle = session.getString(CHOOSER_KEY, CHOOSER);
+		String chooserTitle = session.getString(TRXTexts.UploadTest.CHOOSER);
 		DirectoryChooser chooser = new DirectoryChooser();
 		chooser.setTitle(chooserTitle);
 		Stage frame = getDesktop().getFrame();

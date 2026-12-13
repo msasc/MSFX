@@ -26,7 +26,9 @@ import msfx.lib.util.Dates;
 /**
  * The labels of the time axis: round calendar boundaries in UTC, chosen so that
  * the labels are about a given distance apart, each placed at the first slot
- * that starts at or after its boundary, and their texts by the kind of chart:
+ * that starts at or after its boundary, or without the empty slots at the
+ * first slot with a bar, showing its time, and their texts by the kind of
+ * chart:
  * <ul>
  * <li>Intraday: the time, hh:mm, and the day, mm/dd, on the first label of
  * each day; with steps of a day or longer, only the day.</li>
@@ -182,19 +184,25 @@ public class TimeTicks {
 	}
 
 	/**
-	 * Returns the labels of a range of slots.
+	 * Returns the labels of a range of slots. Without the empty slots, a
+	 * boundary that falls in a removed gap goes to the next slot with a bar, and
+	 * the label then shows the time of that bar; a label closer than half a step
+	 * to the previous one, as the first after a gap can be, is left out.
 	 *
 	 * @param firstSlot The first slot.
 	 * @param lastSlot  The last slot.
 	 * @param period    The period of the slots, in milliseconds.
 	 * @param slotWidth The width of a slot, in pixels.
 	 * @param spacing   The approximate distance between two labels, in pixels.
+	 * @param index     The positions of the axis and their slots.
 	 * @return The labels, from the first slot.
 	 */
-	public static List<Tick> ticks(long firstSlot, long lastSlot, long period, double slotWidth, double spacing) {
+	public static List<Tick> ticks(long firstSlot, long lastSlot, long period, double slotWidth, double spacing,
+			SlotIndex index) {
 		Kind kind = kindOf(period);
 		Step step = chooseStep(kind, period, slotWidth, spacing);
 		boolean subDaily = step.length() < DAY;
+		long halfStep = Math.max(1, step.length() / period / 2);
 		// A boundary just after the start of the slot before the first one still
 		// falls in the first slot.
 		long from = Slots.timeOf(firstSlot - 1, period) + 1;
@@ -202,14 +210,20 @@ public class TimeTicks {
 		List<Long> boundaries = boundaries(step, from, to);
 		List<Tick> ticks = new ArrayList<>();
 		LocalDate previousDay = null;
-		long previousSlot = Long.MIN_VALUE;
+		long previousPosition = Long.MIN_VALUE;
 		for (long boundary : boundaries) {
-			long slot = Math.ceilDiv(boundary - Slots.ORIGIN, period);
-			if (slot < firstSlot || slot > lastSlot || slot == previousSlot) {
+			long boundarySlot = Math.ceilDiv(boundary - Slots.ORIGIN, period);
+			long position = index.positionOf(boundarySlot);
+			long slot = index.slotAt(position);
+			if (slot < firstSlot || slot > lastSlot) {
 				continue;
 			}
-			previousSlot = slot;
-			LocalDateTime time = Dates.fromEpochMilli(boundary);
+			if (previousPosition != Long.MIN_VALUE && position - previousPosition < halfStep) {
+				continue;
+			}
+			previousPosition = position;
+			long labelTime = (slot == boundarySlot ? boundary : Slots.timeOf(slot, period));
+			LocalDateTime time = Dates.fromEpochMilli(labelTime);
 			LocalDate day = time.toLocalDate();
 			String dateText = switch (kind) {
 				case INTRADAY: {

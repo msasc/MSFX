@@ -19,6 +19,7 @@ import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.LongStream;
 
 import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.db.DBEngine;
@@ -205,6 +206,37 @@ public class QuotesBarSource implements BarSource {
 		LocalDateTime time = value.getDateTime();
 		long millis = Dates.toEpochMilli(time);
 		return millis;
+	}
+
+	/**
+	 * Reads the start times of all the quotes of the series, only the bar time
+	 * along the primary key, streamed without building records.
+	 *
+	 * @return The times, in ascending order, empty if there are no quotes.
+	 * @throws SQLException If the quotes can not be read.
+	 */
+	@Override
+	public long[] readTimes() throws SQLException {
+		ColumnList columns = quotes.columns();
+		Column timeColumn = columns.get(CatalogProviderTRX.QUOTES_BAR_TIME);
+		QSelect select = new QSelect(db);
+		select.from(quotes, ALIAS);
+		select.addColumn("Q.BAR_TIME", CatalogProviderTRX.QUOTES_BAR_TIME, timeColumn);
+		QWhere where = select.getWhere();
+		addSeries(where);
+		select.orderBy(CatalogProviderTRX.QUOTES_BAR_TIME);
+		LongStream.Builder times = LongStream.builder();
+		QSelect.Callback addTime = rs -> {
+			Value[] values = select.getValues(rs);
+			LocalDateTime time = values[0].getDateTime();
+			long millis = Dates.toEpochMilli(time);
+			times.add(millis);
+			return true;
+		};
+		select.readCallback(addTime);
+		LongStream stream = times.build();
+		long[] array = stream.toArray();
+		return array;
 	}
 
 	/**

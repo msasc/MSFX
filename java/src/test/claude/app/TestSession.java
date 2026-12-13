@@ -27,10 +27,10 @@ import java.util.Locale;
 
 import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.app.Session;
+import msfx.lib.app.Text;
 import msfx.lib.app.md.CatalogProviderSYS;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.adapters.DBEngineSQLServer;
-import msfx.lib.db.query.Logical;
 import msfx.lib.db.query.QCreateTable;
 import msfx.lib.db.query.QDelete;
 import msfx.lib.db.query.QInsert;
@@ -182,8 +182,7 @@ public class TestSession {
 
 		section("Strings without system tables");
 		Session plain = new Session("test.plain");
-		equal("With a default, the default", plain.getString("test.plain", "Plain text"), "Plain text");
-		equal("Without a default, the key", plain.getString("test.plain"), "test.plain");
+		equal("The English text", plain.getString(new Text("test.plain", "Plain text")), "Plain text");
 		equal("English by default", plain.getLocale().getLanguage(), "en");
 		error("System tables of an unknown alias", IllegalArgumentException.class,
 				() -> plain.setSystemTables("MSFX", "TRX_SYS"));
@@ -232,8 +231,8 @@ public class TestSession {
 	}
 
 	/**
-	 * Deletes the strings of the tests, whose keys start with test., and the
-	 * texts of the metadata of namespace test, whose keys start with md.test.
+	 * Deletes the strings of the tests, whose keys start with test., the texts
+	 * of the metadata of namespace test included, test.md.
 	 *
 	 * @param session A session on the msfx database.
 	 * @throws SQLException If a database access error occurs.
@@ -244,7 +243,6 @@ public class TestSession {
 		QDelete delete = new QDelete(db);
 		delete.from(table, "S");
 		delete.getWhere().cond("S.STRING_KEY LIKE ?", new Value("test.%"));
-		delete.getWhere().cond(Logical.OR, "S.STRING_KEY LIKE ?", new Value("md.test.%"));
 		delete.execute();
 	}
 
@@ -443,9 +441,9 @@ public class TestSession {
 
 	/**
 	 * Checks the localized strings on the msfx database, with test keys deleted
-	 * before and after: placeholders, defaults, the database owning the text,
-	 * and the languages. Each new session starts with an empty cache, so it
-	 * reads what the previous ones stored.
+	 * before and after: the English text stored, the code owning it, and the
+	 * languages. Each new session starts with an empty cache, so it reads what
+	 * the previous ones stored.
 	 */
 	private static void strings() {
 		section("Strings in the database");
@@ -453,18 +451,17 @@ public class TestSession {
 		try {
 			deleteTestStrings(english);
 
-			equal("Without a default: the key, as placeholder", english.getString("test.session.placeholder"),
-					"test.session.placeholder");
-			equal("The placeholder replaced by a default",
-					english.getString("test.session.placeholder", "Placeholder replaced"), "Placeholder replaced");
-			equal("A default defines the text", english.getString("test.session.defined", "Defined"), "Defined");
-			equal("Another default does not change it", english.getString("test.session.defined", "Other default"),
-					"Defined");
-			equal("Without a default, the text", english.getString("test.session.defined"), "Defined");
+			Text defined = new Text("test.session.defined", "Defined");
+			Text other = new Text("test.session.other", "Other");
+			equal("The English text stored and returned", english.getString(defined), "Defined");
+			equal("Again, from the cache", english.getString(defined), "Defined");
+			equal("Another key", english.getString(other), "Other");
 
 			Session fresh = stringsSession("en");
-			equal("Read from the database by a new session", fresh.getString("test.session.defined", "Other default"),
-					"Defined");
+			equal("Read from the database by a new session", fresh.getString(defined), "Defined");
+			Text changed = new Text("test.session.defined", "Defined again");
+			equal("The code owns the English text: a changed one replaces it", fresh.getString(changed),
+					"Defined again");
 			fresh.close();
 
 			DBEngine db = english.getDBEngine("MSFX");
@@ -474,16 +471,16 @@ public class TestSession {
 			QInsert insert = new QInsert(db);
 			insert.execute(spanishRecord);
 			Session spanish = stringsSession("es");
-			equal("Spanish text", spanish.getString("test.session.defined"), "Definido");
-			equal("No Spanish text: English", spanish.getString("test.session.placeholder"), "Placeholder replaced");
+			equal("Spanish text", spanish.getString(changed), "Definido");
+			equal("No Spanish text: English", spanish.getString(other), "Other");
 			spanish.close();
 			Session french = stringsSession("fr");
-			equal("Language without texts: English", french.getString("test.session.defined"), "Defined");
+			equal("Language without texts: English", french.getString(changed), "Defined again");
 			french.close();
 
-			equal("Stored", storedTestStrings(english),
-					"test.session.defined en Defined; test.session.defined es Definido; "
-							.concat("test.session.placeholder en Placeholder replaced"));
+			equal("Stored: the changed English text, the translation kept", storedTestStrings(english),
+					"test.session.defined en Defined again; test.session.defined es Definido; "
+							.concat("test.session.other en Other"));
 		} catch (SQLException exc) {
 			report(false, "Strings in the database", exc.getMessage(), "no error");
 		} finally {
@@ -497,15 +494,16 @@ public class TestSession {
 	}
 
 	/**
+	 * @param title The English title of the table.
 	 * @return A provider of the tests, namespace test: a domain CTEST with a
-	 *         label, and a table T_A whose column CTEST takes its label from the
-	 *         domain and has its own header.
+	 *         label, and a table T_A with the title whose column CTEST takes its
+	 *         label from the domain and has its own header.
 	 */
-	private static CatalogProvider textsProvider() {
+	private static CatalogProvider textsProvider(String title) {
 		Domain domain = new Domain("CTEST", Types.STRING, 10, -1);
 		domain.setLabelDefault("Test code");
 		Table table = new Table("T_A");
-		table.setTitleDefault("Table A");
+		table.setTitleDefault(title);
 		Column column = new Column(domain);
 		column.setHeaderDefault("Code");
 		table.columns().add(column);
@@ -553,36 +551,45 @@ public class TestSession {
 
 	/**
 	 * Checks the texts of the metadata on the msfx database, with the keys of
-	 * namespace test deleted before and after: the English defaults stored, a
-	 * translation read, and a change of language.
+	 * namespace test deleted before and after: the English defaults stored with
+	 * the owner first in their keys, a translation read, a change of language,
+	 * and a default changed in the code replacing the stored English text.
 	 */
 	private static void metadataTexts() {
 		section("Metadata texts in the database");
 		Session english = stringsSession("en");
-		english.getDBEngine("MSFX").getCatalog().addProvider(textsProvider());
+		english.getDBEngine("MSFX").getCatalog().addProvider(textsProvider("Table A"));
 		try {
 			deleteTestStrings(english);
 			equal("English texts", textsOfTable(english), "Table A, Code, Test code");
 			equal("English defaults stored, the label with the key of the domain",
-					storedTestStrings(english, "md.test.%"),
-					"md.test.domain.CTEST.label en Test code; md.test.table.T_A.column.CTEST.header en Code; "
-							.concat("md.test.table.T_A.title en Table A"));
+					storedTestStrings(english, "test.md.%"),
+					"test.md.domain.CTEST.label en Test code; test.md.table.T_A.column.CTEST.header en Code; "
+							.concat("test.md.table.T_A.title en Table A"));
 
 			DBEngine db = english.getDBEngine("MSFX");
 			Table strings = db.getCatalog().getTable("TRX_SYS", CatalogProviderSYS.STRINGS);
 			QInsert insert = new QInsert(db);
-			Value[] title = { new Value("md.test.table.T_A.title"), new Value("es"), new Value("Tabla A") };
+			Value[] title = { new Value("test.md.table.T_A.title"), new Value("es"), new Value("Tabla A") };
 			insert.execute(new Record(strings.columns(), title));
-			Value[] label = { new Value("md.test.domain.CTEST.label"), new Value("es"), new Value("Código") };
+			Value[] label = { new Value("test.md.domain.CTEST.label"), new Value("es"), new Value("Código") };
 			insert.execute(new Record(strings.columns(), label));
 
 			Session spanish = stringsSession("es");
-			spanish.getDBEngine("MSFX").getCatalog().addProvider(textsProvider());
+			spanish.getDBEngine("MSFX").getCatalog().addProvider(textsProvider("Table A"));
 			equal("Spanish texts, English where there is none", textsOfTable(spanish), "Tabla A, Code, Código");
 			spanish.close();
 
 			english.setLocale(Locale.of("es"));
 			equal("The language changed: resolved again", textsOfTable(english), "Tabla A, Code, Código");
+
+			Session changed = stringsSession("en");
+			changed.getDBEngine("MSFX").getCatalog().addProvider(textsProvider("Table A, renamed"));
+			equal("A default changed in the code", textsOfTable(changed), "Table A, renamed, Code, Test code");
+			changed.close();
+			equal("The English title replaced, the translation kept",
+					storedTestStrings(english, "test.md.table.T_A.title"),
+					"test.md.table.T_A.title en Table A, renamed; test.md.table.T_A.title es Tabla A");
 		} catch (SQLException exc) {
 			report(false, "Metadata texts in the database", exc.getMessage(), "no error");
 		} finally {

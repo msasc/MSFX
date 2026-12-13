@@ -685,15 +685,14 @@ public class Catalog {
 	}
 
 	/**
-	 * @param namespace The namespace of the provider.
+	 * @param namespace The namespace of the provider, its owner first.
 	 * @param name      The table name.
-	 * @return The prefix of the keys of the table, like md.sys.table.LOGS.
+	 * @return The prefix of the keys of the table, like lib.sys.md.table.LOGS.
 	 */
 	private static String tablePrefix(String namespace, String name) {
 		StringBuilder b = new StringBuilder();
-		b.append("md.");
 		b.append(namespace);
-		b.append(".table.");
+		b.append(".md.table.");
 		b.append(name);
 		b.append(".");
 		return b.toString();
@@ -703,7 +702,7 @@ public class Catalog {
 	 * @param tablePrefix The prefix of the keys of the table.
 	 * @param name        The column name.
 	 * @return The prefix of the keys of the column, like
-	 *         md.sys.table.LOGS.column.LOG_ID.
+	 *         lib.sys.md.table.LOGS.column.LOG_ID.
 	 */
 	private static String columnPrefix(String tablePrefix, String name) {
 		StringBuilder b = new StringBuilder();
@@ -715,15 +714,15 @@ public class Catalog {
 	}
 
 	/**
-	 * @param namespace The namespace of the provider.
+	 * @param namespace The namespace of the provider, its owner first.
 	 * @param name      The domain name.
-	 * @return The prefix of the keys of the domain, like md.cma.domain.CARTICLE.
+	 * @return The prefix of the keys of the domain, like
+	 *         trx.cma.md.domain.CARTICLE.
 	 */
 	private static String domainPrefix(String namespace, String name) {
 		StringBuilder b = new StringBuilder();
-		b.append("md.");
 		b.append(namespace);
-		b.append(".domain.");
+		b.append(".md.domain.");
 		b.append(name);
 		b.append(".");
 		return b.toString();

@@ -22,11 +22,13 @@ desktop and task concurrency packages) must be as well defined as possible.
   vocabulary in Keyword, Operator and Function.
 - `java/src/msfx/lib/app`: `Session`: the database engines by alias, the user
   (`setUser`, ADMIN until there is a login), the working locale and the
-  localized strings (`getString`), and the static
+  localized strings (`getString(Text)`), and the static
   registry of sessions by identifier; a desktop application registers its
   session as `Session.MASTER` and gets it with `Session.getMaster()`. Its
   package-private `SessionLog` and `SessionLocalizer` serve the log and the
-  texts of the catalogs.
+  texts of the catalogs. `Text` (key and English text) and `LibTexts`, the
+  texts of the library as constants by area; each application has its own,
+  like `app.trx.TRXTexts`.
   `app.md`: `CatalogProviderSYS`, the system tables shared by every
   application, in the schema each application gives it: `STRINGS`, `USERS`,
   `LOGS`.
@@ -36,14 +38,26 @@ desktop and task concurrency packages) must be as well defined as possible.
 - `java/src/msfx/lib/ui`: the JavaFX desktop components, tested in TRXApp.
   First the docks: `View`, `Dock`, `DockPane`, `DockManager`, `ViewWindow`.
   `Desktop` (the frame and the reporting of exceptions), `Action` (the
-  abstract action), `MenuOption` and `MenuView` (the tree menu), `ActionExit`.
+  abstract action), `MenuOption` and `MenuView` (the tree menu), `ActionExit`,
+  `Forms` (the rules shared by the form dialogs, like the first focus).
   The actions of TRX are in `app.trx.action`.
-  `ui.chart`: the chart view. `ChartView` (with its toolbar), `ChartPane`
-  (canvas layers and the mouse lines), `ChartLayer`, `SeriesLayer` (line, bar
-  or candle, `ChartType`), `PriceAxis`, `TimeAxis`, `ChartStyle` (shared
-  colors, font and sizes); `ui.chart.icons`: `ChartIcons`, the chart icons
-  drawn in code; without JavaFX, `BarSource`
-  (the narrow interface of the data), `Bars`, `Slots`, `TimeScale`,
+  `ui.chart`: the chart view, its root classes. `ChartView` (with its
+  toolbar), `ChartPane` (canvas layers and the mouse lines), `ChartLayer`
+  (the public layer contract), `LineDrawer`, `PriceAxis`, `TimeAxis`,
+  `ChartStyle` (shared colors, font and sizes); one sub-package per kind of
+  layer: `ui.chart.series` (`SeriesLayer`: line, bar or candle,
+  `ChartType`), `ui.chart.indicators` (`Indicator`, `IndicatorData`,
+  `BarSequence`, `BarsAround` (bars back and ahead), `IndicatorLayer`,
+  `IndicatorKind` the closed list of the menu with the parameters of each
+  kind as metadata, `ParameterDialog`, `AverageIndicator` (the parent of the
+  averages, with the optional band), `MovingAverage`, `TrendSpine` the
+  centered Gaussian fit); `ChartObjectsDialog` lists the bars and the
+  indicators, hides or shows them and removes the indicators;
+  `ui.chart.icons`: `ChartIcons`, the chart icons drawn in code; without
+  JavaFX, `BarSource`
+  (the narrow interface of the data), `Bars`, `Slots`, `SlotIndex` (positions
+  of the axis to slots, all or only those with a bar, by `TimeAxisMode`),
+  `TimeScale` (in positions),
   `PriceScale`, `Ticks` (round values of the price labels), `TimeTicks`
   (calendar labels of the time axis).
   TRX implements the source over QUOTES in `app.trx.chart`, where
@@ -94,8 +108,10 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   schema each application gives it
   ([0005](docs/adr/0005-catalog-providers-and-system-tables.md)): localized
   strings created from the code ([0011](docs/adr/0011-localized-strings.md)),
-  with keys generated from the metadata for its texts, like
-  `md.sys.table.LOGS.column.LOG_ID.header`
+  as `Text` constants whose English text the code owns, every key starting
+  with its owner ([0026](docs/adr/0026-texts-owned-by-the-code.md)), with
+  keys generated from the metadata for its texts, like
+  `lib.sys.md.table.LOGS.column.LOG_ID.header`
   ([0017](docs/adr/0017-keys-of-metadata-texts.md)), resolved lazily by the
   catalog, one read per table
   ([0018](docs/adr/0018-catalog-resolves-metadata-texts.md)), users, identification only ([0014](docs/adr/0014-users-identification-first.md)),
@@ -121,14 +137,34 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   ([0020](docs/adr/0020-charting-data-tables.md),
   [providers](docs/providers.md)).
 - **Chart view.** Panes of canvas layers (series, indicators, objects)
-  redrawn whole, the mouse lines as scene nodes on top; every slot of the time
-  frame shown, slot and time related by arithmetic; the data through a
+  redrawn whole, the mouse lines as scene nodes on top; slot and time related
+  by arithmetic; the axis in positions, every slot of the time frame or only
+  the slots with a bar, chosen when the chart opens (on by default in TRX),
+  the union of the slots of the series when they are superposed
+  ([0027](docs/adr/0027-time-axis-without-empty-slots.md)); the data through a
   narrow `BarSource`, read per redraw with no cache (local database); one
   redraw per frame; no JavaFX in the data and the scales; price scale
   logarithmic by default or linear; a price axis at the right and a time axis
   below, with the labels of the mouse; a toolbar with the type of chart (line,
   bar, candle), Log/Lin and a scroll bar that pans and shows the share visible
-  ([0021](docs/adr/0021-chart-view-canvas-layers.md)). Icons drawn in code
+  ([0021](docs/adr/0021-chart-view-canvas-layers.md)). Indicators on a
+  layer over the bars: computed apart from drawing, on the bars without the
+  empty slots, with their bars back read in growing windows, taking part in
+  fitting the price scale, installed from a popup menu of the chart (no
+  toolbar of objects, which takes space from the chart), listed in a modal
+  dialog of the chart objects, where any object, the bars too, is hidden or
+  shown (a hidden layer is not read, and the price scale fits the layers
+  shown) and the indicators are removed
+  ([0023](docs/adr/0023-chart-indicators.md)). The trend spine, the curve
+  fitting: a centered Gaussian kernel smoother of the mean of the open, high,
+  low and close, its window cut at the ends, the values of the last half window
+  provisional and drawn fainter; centered indicators read bars ahead
+  ([0024](docs/adr/0024-trend-spine.md)); a bilateral variant that kept the
+  swings was tried and rejected ([0025](docs/adr/0025-swing-spine.md)). Every
+  average has an optional band at a number of deviations of the residuals
+  against the curve, over the window of the fit with its weights
+  ([0028](docs/adr/0028-band-of-the-averages.md)). Icons
+  drawn in code
   with JavaFX shapes, as factories of new nodes
   ([0022](docs/adr/0022-icons-drawn-in-code.md)).
 - **Utilities.** `LazyMap`, a lazy cache with a lock per key
@@ -202,9 +238,17 @@ the fixed rows of `TIME_FRAMES` are inserted.
   background. Colors are constants in one place per component (`ChartStyle`)
   until themes and configurations are discussed. Text of axes and labels:
   the smallest readable size (11 pixels).
-- **Keys of the localized strings** always start with a namespace: `ui.` for
-  the library (`ui.menu.title`), the application's own for its strings
-  (`trx.menu.exit`), and `md.<ns>.` for the metadata texts, generated.
+- **Form dialogs** open with the focus on their first field and its text
+  selected, so typing replaces it, set with `Forms.focusFirst` once the
+  dialog is shown.
+- **Localized texts** are `Text` constants of key and English text, one per
+  key, in `LibTexts` for the library and in the texts class of each
+  application (`TRXTexts`), in inner classes by area; never literals in a
+  call. The code owns the English text: changing it in the constant updates
+  `STRINGS`. Keys always start with their owner: `lib.` for the library
+  (`lib.chart.objects`), the application's prefix (`trx.menu.exit`); the
+  generated metadata keys start with the owner-first namespace of their
+  provider, then `md` (`lib.sys.md.table.LOGS.title`, `trx.md.table.…`).
 - **md equality.** By value, never by reference: front and back ends may
   exchange metadata. Only the database structure is compared: a domain by name
   (ignoring case) and data type, a column by name, data type and table, a

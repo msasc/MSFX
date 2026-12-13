@@ -567,7 +567,7 @@ public class CatalogCMAGenerator {
 		line(b);
 		line(b, "\t@Override");
 		line(b, "\tpublic String getNamespace() {");
-		line(b, "\t\treturn \"cma\";");
+		line(b, "\t\treturn \"test.cma\";");
 		line(b, "\t}");
 		line(b);
 		line(b, "\t@Override");

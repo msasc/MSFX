@@ -16,17 +16,20 @@
 package msfx.lib.ui.chart;
 
 /**
- * The horizontal scale of a chart: converts between slots and x coordinates,
- * in pixels from the left edge of the pane. The bars are drawn only in the
- * plot band, the width of the pane less a space at the left and at the right,
- * the same percentage of the width, always kept empty. The scale is defined by
- * the slot at the left edge of the band, fractional so that a pan moves
- * smoothly, and the width of a slot in pixels, which a zoom changes.
+ * The horizontal scale of a chart: converts between positions of the time axis
+ * and x coordinates, in pixels from the left edge of the pane, and between
+ * slots and x through its {@link SlotIndex}: with all the slots a position is
+ * its slot, without the empty slots the positions are the slots with a bar.
+ * The bars are drawn only in the plot band, the width of the pane less a space
+ * at the left and at the right, the same percentage of the width, always kept
+ * empty. The scale is defined by the position at the left edge of the band,
+ * fractional so that a pan moves smoothly, and the width of a position, the
+ * slot width, in pixels, which a zoom changes.
  * <p>
- * Once the slots of the series are known, the chart opens with the last bar at
- * the right edge of the band, zooms out until the whole series fills the band,
- * and the pan stops when the first bar reaches the left edge of the band or
- * the last bar the right one.
+ * Once the positions of the series are known, the chart opens with the last
+ * bar at the right edge of the band, zooms out until the whole series fills the
+ * band, and the pan stops when the first bar reaches the left edge of the band
+ * or the last bar the right one.
  *
  * @author Miquel Sas
  */
@@ -52,11 +55,15 @@ public class TimeScale {
 	public static final double MARGIN = 0.02;
 
 	/**
-	 * The slot at the left edge of the plot band, fractional.
+	 * The positions of the axis and their slots.
 	 */
-	private double firstSlot = 0;
+	private SlotIndex index = SlotIndex.allSlots();
 	/**
-	 * The width of a slot, in pixels.
+	 * The position at the left edge of the plot band, fractional.
+	 */
+	private double firstPosition = 0;
+	/**
+	 * The width of a position, a slot, in pixels.
 	 */
 	private double slotWidth = DEFAULT_SLOT_WIDTH;
 	/**
@@ -64,22 +71,40 @@ public class TimeScale {
 	 */
 	private double width = 0;
 	/**
-	 * Whether the slots of the series are known.
+	 * Whether the positions of the series are known.
 	 */
 	private boolean seriesKnown = false;
 	/**
-	 * The slot of the first bar of the series.
+	 * The position of the first bar of the series.
 	 */
-	private long seriesFirstSlot;
+	private long seriesFirstPosition;
 	/**
-	 * The slot of the last bar of the series.
+	 * The position of the last bar of the series.
 	 */
-	private long seriesLastSlot;
+	private long seriesLastPosition;
 
 	/**
-	 * Creates the scale, with the default slot width and no width.
+	 * Creates the scale, with all the slots, the default slot width and no
+	 * width.
 	 */
 	public TimeScale() {
+	}
+
+	/**
+	 * @return The positions of the axis and their slots.
+	 */
+	public SlotIndex getIndex() {
+		return index;
+	}
+
+	/**
+	 * Sets the positions of the axis and their slots, before the positions of
+	 * the series are set.
+	 *
+	 * @param index The index.
+	 */
+	public void setIndex(SlotIndex index) {
+		this.index = index;
 	}
 
 	/**
@@ -132,22 +157,22 @@ public class TimeScale {
 	}
 
 	/**
-	 * @return The width of a slot, in pixels.
+	 * @return The width of a position, a slot, in pixels.
 	 */
 	public double getSlotWidth() {
 		return slotWidth;
 	}
 
 	/**
-	 * Sets the slots of the series, which limit the zoom out and the pan.
+	 * Sets the positions of the series, which limit the zoom out and the pan.
 	 *
-	 * @param firstSlot The slot of the first bar.
-	 * @param lastSlot  The slot of the last bar.
+	 * @param firstPosition The position of the first bar.
+	 * @param lastPosition  The position of the last bar.
 	 */
-	public void setSeries(long firstSlot, long lastSlot) {
+	public void setSeries(long firstPosition, long lastPosition) {
 		seriesKnown = true;
-		seriesFirstSlot = firstSlot;
-		seriesLastSlot = lastSlot;
+		seriesFirstPosition = firstPosition;
+		seriesLastPosition = lastPosition;
 	}
 
 	/**
@@ -162,8 +187,8 @@ public class TimeScale {
 			return MIN_SLOT_WIDTH;
 		}
 		double plotWidth = getPlotWidth();
-		long slots = seriesLastSlot - seriesFirstSlot + 1;
-		double fit = plotWidth / slots;
+		long positions = seriesLastPosition - seriesFirstPosition + 1;
+		double fit = plotWidth / positions;
 		double minimum = Math.min(fit, MAX_SLOT_WIDTH);
 		return minimum;
 	}
@@ -171,13 +196,26 @@ public class TimeScale {
 	/**
 	 * Returns the x coordinate of a position on the time axis.
 	 *
-	 * @param slot The position, in slots: the start of slot <i>i</i> is
-	 *             <i>i</i>, its center <i>i</i> + 0.5.
+	 * @param position The position: the start of position <i>i</i> is <i>i</i>,
+	 *                 its center <i>i</i> + 0.5.
 	 * @return The x coordinate, in pixels from the left edge of the pane.
 	 */
-	public double toX(double slot) {
+	public double toX(double position) {
 		double left = getPlotLeft();
-		double x = left + (slot - firstSlot) * slotWidth;
+		double x = left + (position - firstPosition) * slotWidth;
+		return x;
+	}
+
+	/**
+	 * Returns the x coordinate of the center of a slot, at its position, or at
+	 * the position of the next slot with a bar if the empty slots are removed.
+	 *
+	 * @param slot The slot.
+	 * @return The x coordinate, in pixels from the left edge of the pane.
+	 */
+	public double slotX(long slot) {
+		long position = index.positionOf(slot);
+		double x = toX(position + 0.5);
 		return x;
 	}
 
@@ -185,20 +223,21 @@ public class TimeScale {
 	 * Returns the position on the time axis of an x coordinate.
 	 *
 	 * @param x The x coordinate, in pixels from the left edge of the pane.
-	 * @return The position, in slots, fractional.
+	 * @return The position, fractional.
 	 */
-	public double toSlot(double x) {
+	public double toPosition(double x) {
 		double left = getPlotLeft();
-		double slot = firstSlot + (x - left) / slotWidth;
-		return slot;
+		double position = firstPosition + (x - left) / slotWidth;
+		return position;
 	}
 
 	/**
 	 * @return The first slot visible in the plot band, at least partly.
 	 */
 	public long getFirstVisibleSlot() {
-		double slot = Math.floor(firstSlot);
-		return (long) slot;
+		long position = (long) Math.floor(firstPosition);
+		long slot = index.slotAt(position);
+		return slot;
 	}
 
 	/**
@@ -206,8 +245,9 @@ public class TimeScale {
 	 */
 	public long getLastVisibleSlot() {
 		double plotWidth = getPlotWidth();
-		double slot = Math.floor(firstSlot + plotWidth / slotWidth);
-		return (long) slot;
+		long position = (long) Math.floor(firstPosition + plotWidth / slotWidth);
+		long slot = index.slotAt(position);
+		return slot;
 	}
 
 	/**
@@ -221,43 +261,43 @@ public class TimeScale {
 		}
 		double minimum = getMinSlotWidth();
 		slotWidth = Math.max(slotWidth, minimum);
-		firstSlot = getHighestFirstSlot();
+		firstPosition = getHighestFirstPosition();
 	}
 
 	/**
 	 * Moves the scale with the mouse, within the limits of the pan: a drag to
-	 * the right shows earlier slots.
+	 * the right shows earlier positions.
 	 *
 	 * @param dx The horizontal movement, in pixels.
 	 */
 	public void pan(double dx) {
-		firstSlot -= dx / slotWidth;
+		firstPosition -= dx / slotWidth;
 		limit();
 	}
 
 	/**
-	 * Zooms around an x coordinate, which keeps its slot, within the limits of
-	 * the slot width and the pan.
+	 * Zooms around an x coordinate, which keeps its position, within the limits
+	 * of the slot width and the pan.
 	 *
 	 * @param factor The factor of the slot width, greater than one to zoom in.
 	 * @param x      The x coordinate that stays fixed, in pixels from the left
 	 *               edge of the pane.
 	 */
 	public void zoom(double factor, double x) {
-		double anchor = toSlot(x);
+		double anchor = toPosition(x);
 		double minimum = getMinSlotWidth();
 		double newWidth = slotWidth * factor;
 		newWidth = Math.max(newWidth, minimum);
 		newWidth = Math.min(newWidth, MAX_SLOT_WIDTH);
 		slotWidth = newWidth;
 		double left = getPlotLeft();
-		firstSlot = anchor - (x - left) / slotWidth;
+		firstPosition = anchor - (x - left) / slotWidth;
 		limit();
 	}
 
 	/**
-	 * Returns the fraction of the slots of the series visible in the plot band,
-	 * the size of the thumb of a scroll bar.
+	 * Returns the fraction of the positions of the series visible in the plot
+	 * band, the size of the thumb of a scroll bar.
 	 *
 	 * @return The fraction, from 0 to 1; 1 while the series or the width are not
 	 *         known.
@@ -268,7 +308,7 @@ public class TimeScale {
 		}
 		double plotWidth = getPlotWidth();
 		double visible = plotWidth / slotWidth;
-		long total = seriesLastSlot - seriesFirstSlot + 1;
+		long total = seriesLastPosition - seriesFirstPosition + 1;
 		double fraction = visible / total;
 		fraction = Math.min(fraction, 1);
 		return fraction;
@@ -286,12 +326,12 @@ public class TimeScale {
 		if (!seriesKnown) {
 			return 0;
 		}
-		double lowest = seriesFirstSlot;
-		double highest = getHighestFirstSlot();
+		double lowest = seriesFirstPosition;
+		double highest = getHighestFirstPosition();
 		if (highest <= lowest) {
 			return 1;
 		}
-		double position = (firstSlot - lowest) / (highest - lowest);
+		double position = (firstPosition - lowest) / (highest - lowest);
 		position = Math.max(position, 0);
 		position = Math.min(position, 1);
 		return position;
@@ -308,26 +348,26 @@ public class TimeScale {
 		if (!seriesKnown) {
 			return;
 		}
-		double lowest = seriesFirstSlot;
-		double highest = getHighestFirstSlot();
-		firstSlot = lowest + position * (highest - lowest);
+		double lowest = seriesFirstPosition;
+		double highest = getHighestFirstPosition();
+		firstPosition = lowest + position * (highest - lowest);
 		limit();
 	}
 
 	/**
-	 * @return The slot at the left edge of the band that places the end of the
-	 *         last bar at the right edge of the band, the highest the pan
+	 * @return The position at the left edge of the band that places the end of
+	 *         the last bar at the right edge of the band, the highest the pan
 	 *         allows.
 	 */
-	private double getHighestFirstSlot() {
+	private double getHighestFirstPosition() {
 		double plotWidth = getPlotWidth();
-		double slot = seriesLastSlot + 1 - plotWidth / slotWidth;
-		return slot;
+		double position = seriesLastPosition + 1 - plotWidth / slotWidth;
+		return position;
 	}
 
 	/**
-	 * Keeps the slot at the left edge of the band within the limits of the pan,
-	 * once the series is known: the first bar not to the right of the left
+	 * Keeps the position at the left edge of the band within the limits of the
+	 * pan, once the series is known: the first bar not to the right of the left
 	 * edge, the last bar not to the left of the right edge. When the series is
 	 * narrower than the band, the last bar goes to the right edge.
 	 */
@@ -335,8 +375,8 @@ public class TimeScale {
 		if (!seriesKnown) {
 			return;
 		}
-		double highest = getHighestFirstSlot();
-		firstSlot = Math.max(firstSlot, seriesFirstSlot);
-		firstSlot = Math.min(firstSlot, highest);
+		double highest = getHighestFirstPosition();
+		firstPosition = Math.max(firstPosition, seriesFirstPosition);
+		firstPosition = Math.min(firstPosition, highest);
 	}
 }

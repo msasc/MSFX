@@ -28,6 +28,7 @@ import java.util.Set;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
@@ -35,6 +36,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
+import msfx.app.trx.TRXTexts;
 import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.app.Session;
 import msfx.lib.db.DBEngine;
@@ -44,12 +46,15 @@ import msfx.lib.md.ColumnList;
 import msfx.lib.md.Record;
 import msfx.lib.md.Table;
 import msfx.lib.md.Value;
+import msfx.lib.ui.Forms;
+import msfx.lib.ui.chart.TimeAxisMode;
 
 /**
  * Chooses a series of quotes to chart: reads the series that have quotes, an
  * instrument of a server in a time frame, and shows a dialog with a combo box
  * for the server, one for its instruments and one for the time frames of the
- * instrument, each showing the code and the description. First stage, until
+ * instrument, each showing the code and the description, and a check box that
+ * removes the empty slots of the time axis, on by default. First stage, until
  * there are utilities to select from tables.
  *
  * @author Miquel Sas
@@ -279,18 +284,27 @@ public class SeriesChooser {
 	}
 
 	/**
+	 * What the dialog chooses: the series and the slots of the time axis.
+	 *
+	 * @param series The series.
+	 * @param mode   The slots of the time axis, all or only those with a bar.
+	 */
+	public record Choice(Series series, TimeAxisMode mode) {
+	}
+
+	/**
 	 * Shows the dialog to choose a series and waits until it is closed. Changing
 	 * the server lists its instruments and changing the instrument its time
 	 * frames, keeping the instrument and the time frame chosen when they are
-	 * still available.
+	 * still available. A check box removes the empty slots of the time axis.
 	 *
 	 * @param owner   The window that owns the dialog.
 	 * @param series  The series that can be chosen, not empty.
-	 * @param initial The series selected when the dialog opens, or null for the
-	 *                first one.
-	 * @return The series chosen, or null if the dialog was cancelled.
+	 * @param initial The choice shown when the dialog opens, or null for the
+	 *                first series without the empty slots.
+	 * @return The choice, or null if the dialog was cancelled.
 	 */
-	public Series choose(Stage owner, List<Series> series, Series initial) {
+	public Choice choose(Stage owner, List<Series> series, Choice initial) {
 		Session session = Session.getMaster();
 		CodeConverter serverTexts = new CodeConverter();
 		CodeConverter instrumentTexts = new CodeConverter();
@@ -345,7 +359,7 @@ public class SeriesChooser {
 
 		// The instrument and the time frame are set first, so that filling the
 		// lists of the server keeps them.
-		Series start = initial;
+		Series start = (initial != null ? initial.series() : null);
 		if (start == null || !series.contains(start)) {
 			start = series.get(0);
 		}
@@ -354,9 +368,9 @@ public class SeriesChooser {
 		timeFrames.setValue(start.timeFrameId());
 		servers.setValue(start.serverId());
 
-		String serverLabel = session.getString("trx.chart.series.server", "Server");
-		String instrumentLabel = session.getString("trx.chart.series.instrument", "Instrument");
-		String timeFrameLabel = session.getString("trx.chart.series.time_frame", "Time frame");
+		String serverLabel = session.getString(TRXTexts.Chart.SERIES_SERVER);
+		String instrumentLabel = session.getString(TRXTexts.Chart.SERIES_INSTRUMENT);
+		String timeFrameLabel = session.getString(TRXTexts.Chart.SERIES_TIME_FRAME);
 		GridPane grid = new GridPane();
 		grid.setHgap(10);
 		grid.setVgap(10);
@@ -364,14 +378,20 @@ public class SeriesChooser {
 		grid.addRow(0, new Label(serverLabel), servers);
 		grid.addRow(1, new Label(instrumentLabel), instruments);
 		grid.addRow(2, new Label(timeFrameLabel), timeFrames);
+		String removeEmptyText = session.getString(TRXTexts.Chart.SERIES_REMOVE_EMPTY);
+		CheckBox removeEmpty = new CheckBox(removeEmptyText);
+		boolean barSlots = (initial == null || initial.mode() == TimeAxisMode.BAR_SLOTS);
+		removeEmpty.setSelected(barSlots);
+		grid.add(removeEmpty, 1, 3);
 
-		String title = session.getString("trx.chart.series.title", "Open a chart");
+		String title = session.getString(TRXTexts.Chart.SERIES_TITLE);
 		Dialog<ButtonType> dialog = new Dialog<>();
 		dialog.initOwner(owner);
 		dialog.setTitle(title);
 		DialogPane pane = dialog.getDialogPane();
 		pane.getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
 		pane.setContent(grid);
+		Forms.focusFirst(dialog, servers);
 		Optional<ButtonType> result = dialog.showAndWait();
 		boolean accepted = result.isPresent() && result.get() == ButtonType.OK;
 		if (!accepted) {
@@ -381,11 +401,13 @@ public class SeriesChooser {
 		String serverId = servers.getValue();
 		String instrumentId = instruments.getValue();
 		String timeFrameId = timeFrames.getValue();
+		TimeAxisMode mode = removeEmpty.isSelected() ? TimeAxisMode.BAR_SLOTS : TimeAxisMode.ALL_SLOTS;
 		for (Series one : series) {
 			boolean chosen = one.serverId().equals(serverId) && one.instrumentId().equals(instrumentId)
 					&& one.timeFrameId().equals(timeFrameId);
 			if (chosen) {
-				return one;
+				Choice choice = new Choice(one, mode);
+				return choice;
 			}
 		}
 		return null;

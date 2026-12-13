@@ -1,0 +1,117 @@
+# 0023. Chart indicators: computation and layer, bars back in growing windows
+
+- Date: 2026-12-13
+- Status: Accepted (first indicator: the simple moving average)
+
+## Context
+
+After the chart itself, the next layer is the indicators on the series of
+bars, drawn on a canvas over the bars in the same pane: averages, zigzags, the
+curve fitting. Many indicators need some bars before the first visible one to
+give it a correct value, the bars back (an average of 30 bars needs the 29
+before). The number of indicators will grow, so the chart package needs an
+organization. What the training data will contain is decided later, after
+exploring the chart; it is not considered here.
+
+## Decision
+
+- **Packages.** The root data and drawing classes stay in `lib.ui.chart`
+  (view, pane, layer base, scales, axes, style, `BarSource`, `Bars`,
+  `LineDrawer`); each kind of layer gets a sub-package: `ui.chart.series`
+  (`SeriesLayer`, `ChartType`) and `ui.chart.indicators`; later
+  `ui.chart.objects`. The layer contract (`ChartLayer`) is public with
+  protected methods, implemented in the sub-packages and called by the pane.
+- **Computation apart from drawing.** `Indicator`, the root, computes one or
+  more lines from a `BarSequence`, the bars without the empty slots, into an
+  `IndicatorData`, one `double[]` per line, NaN where there is no value; no
+  JavaFX, so it is tested without a user interface. `IndicatorLayer` draws an
+  indicator; each implementation, like `MovingAverage`, is a subclass of
+  `Indicator`.
+- **Bars, not slots.** An indicator works on the sequence of bars: an average
+  of 30 bars averages the last 30 bars, whatever empty slots lie between
+  them. Its values sit at the slots of their bars; the lines break where
+  there is no value, and join across empty slots (weekends, nights, missing
+  bars) by faint curves (`LineDrawer`, also for the line chart of the
+  series): each leaves the last point in the direction of the line and
+  reaches the next in the direction the line goes on, with bends of at most
+  12 pixels and a third of the gap, straight between them, so it invents no
+  movement where there are no data. A straight join looked flat across a
+  weekend of an intraday chart. Removing the empty slots from the time axis,
+  asked when the chart is opened, is the other answer, to analyze; the joins
+  stay for the gaps it keeps (superposed series with other sessions, missing
+  bars).
+- **Bars back in growing windows** (`BarsAround`, first named `BarsBack`):
+  read twice the bars back in slots before the visible range, and double the
+  window until it holds enough bars or reaches the first bar of the series.
+  The bars without enough history get no value. The bars ahead of a centered
+  indicator are read the same way after the range
+  ([0024](0024-trend-spine.md)).
+- **Each indicator layer reads its own bars** on each redraw, as the series
+  layer does, with no cache.
+- **Indicators take part in fitting the price scale** with their visible
+  values, so an overlay never runs off the pane.
+- **Installed from the menu of the chart**, a popup opened with the secondary
+  button over the pane, rather than a toolbar of objects, which would take
+  space from the chart: Indicators, with one item per kind. The kinds are a
+  closed list, the enum `IndicatorKind` (the localized name and the factory
+  of each kind as exhaustive switches), so adding an indicator is adding a
+  constant. Each installed indicator takes the next color of a palette of
+  muted colors. The pan moves with the primary button only.
+- **The objects of the chart listed in a modal dialog** (`ChartObjectsDialog`,
+  first `InstalledDialog`, which listed only the indicators), opened from the
+  menu entry "Chart objects". The first row is the bars of the series: the
+  icon of the type of chart and the title of the view. Then one row per
+  indicator, in the order installed: a square of its color and its name (the
+  localized name of the kind followed by the values of its parameters in the
+  order of their columns, "Simple moving average 34").
+  Every row has an eye, an icon drawn in code, that hides or shows its object
+  at once, the row dimmed while hidden; the rows of the indicators also have
+  a trash that removes them, the row disappearing and the dialog fitting the
+  rest. The bars are never removed. The palette keeps its turn, so a removed
+  color is not given to the next indicator. The name is the place for editing
+  the parameters later.
+- **Hiding is part of the layer contract** (`ChartLayer.isShown`): a hidden
+  layer is neither read nor drawn, and the price scale fits only the layers
+  shown, so with the bars hidden the curves fill the pane. New indicators
+  are shown; the hidden state is not kept when the chart closes, which waits
+  for the saved layouts.
+- **Parameters described with metadata.** Each kind gives its parameters as
+  a `ColumnList` (type, label with `set…Default`, default value), validates
+  their values as a `Record` (`validate`, a localized problem or null) and
+  creates the indicator from them (`create`), all exhaustive switches over the
+  kinds. Choosing a kind in the menu opens `ParameterDialog`, built from the
+  columns (integers for now), its first field focused with the text
+  selected, which keeps itself open with the message of a problem; the forms
+  built from metadata will take its place without changing the indicators.
+  The default periods are Fibonacci numbers, the author's preference: 34 for
+  the moving average and the trend spine.
+
+## Alternatives considered
+
+- **A row-limited query** for the last N bars before a time: exact in one
+  read, but it needs row limiting in `QSelect` (`TOP`, `FETCH FIRST`), an
+  abstract method in `DBEngine`.
+- **Bars back in slots**: wrong across weekends and holidays.
+- **One read shared by all the layers**: fewer reads, more code; not needed on
+  the local database.
+- **The indicators in a package outside the user interface**, for the
+  training data: not considered at this step.
+- **A parameter class of our own**: simpler today, but a second way to
+  describe values next to the metadata, and no path to the forms built from
+  metadata.
+- **The installed objects as a submenu** of the menu of the chart, with a
+  trash per item: everything in the popup, but less room for the actions to
+  come; the author chose the modal dialog. Short names ("SMA 30") were also
+  set aside for the long ones.
+- **Hidden layers kept in the fitting of the price scale**: toggling an
+  object would change only what is drawn, which compares better, but the
+  smooth curves alone would use little of the pane.
+
+## Consequences
+
+- Each indicator adds one read per redraw, of the visible bars and its bars
+  back; cheap indicators cost nothing, expensive ones (the curve fitting) need
+  their own analysis.
+- Indicators whose last values change with new bars (a zigzag, a centered
+  fit) are fine on screen; whether they suit the training images is decided
+  later.

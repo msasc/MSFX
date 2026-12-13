@@ -29,10 +29,13 @@ import java.util.List;
 public interface CatalogProvider {
 
 	/**
-	 * @return The namespace of the provider, a short logical name like sys, trx
-	 *         or cma, used in the keys of the localized texts of its domains and
-	 *         tables. It is never a schema: the texts of a table are the same in
-	 *         every schema and application that use it.
+	 * @return The namespace of the provider, its owner first, lib for the
+	 *         library or the prefix of the application, then a short logical
+	 *         name if the owner has more than one provider: lib.sys, trx or
+	 *         trx.cma. It starts the keys of the localized texts of its domains
+	 *         and tables, like lib.sys.md.table.LOGS.title. It is never a schema:
+	 *         the texts of a table are the same in every schema and application
+	 *         that use it.
 	 */
 	String getNamespace();
 

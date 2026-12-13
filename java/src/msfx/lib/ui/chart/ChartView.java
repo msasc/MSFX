@@ -26,10 +26,15 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollBar;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -37,12 +42,18 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.RowConstraints;
-import javafx.scene.paint.Color;
+import javafx.stage.Window;
 import javafx.util.Callback;
+import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
+import msfx.lib.app.Text;
+import msfx.lib.md.Record;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.View;
 import msfx.lib.ui.chart.icons.ChartIcons;
+import msfx.lib.ui.chart.indicators.IndicatorKind;
+import msfx.lib.ui.chart.indicators.ParameterDialog;
+import msfx.lib.ui.chart.series.ChartType;
 
 /**
  * The view of a chart, placed in the docks. First stage, a skeleton: a toolbar
@@ -168,20 +179,30 @@ public class ChartView extends View {
 	 * @param desktop The desktop, to report the exceptions of the chart.
 	 * @param title   The title.
 	 * @param source  The source of the bars.
+	 * @param mode    The slots of the time axis, all or only those with a bar.
 	 */
-	public ChartView(Desktop desktop, String title, BarSource source) {
-		super(title, layout(new ChartPane(desktop, source)));
+	public ChartView(Desktop desktop, String title, BarSource source, TimeAxisMode mode) {
+		super(title, layout(new ChartPane(desktop, source, mode), title));
 	}
 
 	/**
 	 * Lays out the toolbar on top and, under it, the pane in a grid of two by
 	 * two: the pane and its price axis, the time axis and an empty corner below.
-	 * The pane takes the space left by the axes.
+	 * The pane takes the space left by the axes, and opens the menu of the chart
+	 * with the secondary button.
 	 *
-	 * @param pane The pane.
+	 * @param pane  The pane.
+	 * @param title The title of the view, the name of the series.
 	 * @return The layout, the content of the view.
 	 */
-	private static BorderPane layout(ChartPane pane) {
+	private static BorderPane layout(ChartPane pane, String title) {
+		ContextMenu menu = createMenu(pane, title);
+		EventHandler<ContextMenuEvent> menuRequested = event -> {
+			menu.show(pane, event.getScreenX(), event.getScreenY());
+			event.consume();
+		};
+		pane.setOnContextMenuRequested(menuRequested);
+
 		PriceAxis priceAxis = pane.getPriceAxis();
 		TimeAxis timeAxis = pane.getTimeAxis();
 		Pane corner = new Pane();
@@ -226,14 +247,14 @@ public class ChartView extends View {
 		Callback<ListView<ChartType>, ListCell<ChartType>> cellFactory = list -> new TypeCell();
 		types.setCellFactory(cellFactory);
 		types.setButtonCell(new TypeCell());
-		String tooltip = session.getString("ui.chart.type", "Chart type");
+		String tooltip = session.getString(LibTexts.Chart.TYPE);
 		types.setTooltip(new Tooltip(tooltip));
 		ChangeListener<ChartType> typeChanged = (observable, oldType, newType) -> pane.setChartType(newType);
 		types.valueProperty().addListener(typeChanged);
 
 		Button scale = new Button();
 		scale.setFont(ChartStyle.FONT);
-		String scaleTooltip = session.getString("ui.chart.scale", "Price scale, logarithmic or linear");
+		String scaleTooltip = session.getString(LibTexts.Chart.SCALE);
 		scale.setTooltip(new Tooltip(scaleTooltip));
 		PriceScale.Type initialType = pane.getScaleType();
 		String initialText = scaleText(initialType);
@@ -261,7 +282,7 @@ public class ChartView extends View {
 		HBox.setHgrow(scroll, Priority.ALWAYS);
 		String thumbSheet = thumbStyleSheet();
 		scroll.getStylesheets().add(thumbSheet);
-		String scrollTooltip = session.getString("ui.chart.scroll", "Position and share of the series shown");
+		String scrollTooltip = session.getString(LibTexts.Chart.SCROLL);
 		scroll.setTooltip(new Tooltip(scrollTooltip));
 		ScrollSync sync = new ScrollSync(scroll, pane);
 		ChangeListener<Number> scrolled = (observable, oldValue, newValue) -> sync.moved(newValue.doubleValue());
@@ -272,34 +293,54 @@ public class ChartView extends View {
 		HBox toolbar = new HBox(types, scale, scroll);
 		toolbar.setAlignment(Pos.CENTER_LEFT);
 		toolbar.setSpacing(TOOLBAR_SPACING);
-		String style = toolBarStyle();
+		String style = ChartStyle.controlStyle();
 		toolbar.setStyle(style);
 		return toolbar;
 	}
 
 	/**
-	 * Returns the style of the toolbar. The controls, and the lists they drop
-	 * down, derive their colors from the looked-up colors set here, all shades
-	 * of the background of the chart, so they keep its low contrast: the base
-	 * of the controls, the background of the lists, the item under the mouse,
-	 * the selected item, the focus ring and the marks, like the arrow.
+	 * Creates the menu of the chart, opened with the secondary button over the
+	 * pane, so the objects that can be installed take no space from the chart:
+	 * for now the indicators, one item per kind, which asks for the parameters
+	 * of the kind and installs it; and the objects of the chart, the bars and
+	 * the indicators, listed in a dialog where they can be hidden or shown, and
+	 * the indicators removed. The menu has the muted colors of the toolbar.
 	 *
-	 * @return The CSS style.
+	 * @param pane  The pane where the objects are installed.
+	 * @param title The title of the view, the name of the series.
+	 * @return The menu.
 	 */
-	private static String toolBarStyle() {
-		StringBuilder style = new StringBuilder();
-		appendColor(style, "-fx-background-color", ChartStyle.TOOLBAR);
-		appendColor(style, "-fx-base", ChartStyle.CONTROL);
-		appendColor(style, "-fx-control-inner-background", ChartStyle.LIST);
-		appendColor(style, "-fx-cell-hover-color", ChartStyle.HOVER);
-		appendColor(style, "-fx-accent", ChartStyle.SELECTION);
-		appendColor(style, "-fx-selection-bar", ChartStyle.SELECTION);
-		appendColor(style, "-fx-selection-bar-non-focused", ChartStyle.SELECTION);
-		appendColor(style, "-fx-focus-color", ChartStyle.FOCUS);
-		appendColor(style, "-fx-mark-color", ChartStyle.MARK);
-		style.append("-fx-faint-focus-color: transparent; ");
-		style.append("-fx-padding: 2 4 2 4;");
-		return style.toString();
+	private static ContextMenu createMenu(ChartPane pane, String title) {
+		Session session = Session.getMaster();
+		String indicatorsText = session.getString(LibTexts.Chart.MENU_INDICATORS);
+		Menu indicators = new Menu(indicatorsText);
+		for (IndicatorKind kind : IndicatorKind.values()) {
+			Text kindName = kind.getName();
+			String name = session.getString(kindName);
+			MenuItem item = new MenuItem(name);
+			EventHandler<ActionEvent> install = event -> {
+				Window owner = pane.getScene().getWindow();
+				Record values = ParameterDialog.ask(owner, kind);
+				if (values != null) {
+					pane.installIndicator(kind, values);
+				}
+			};
+			item.setOnAction(install);
+			indicators.getItems().add(item);
+		}
+
+		String objectsText = session.getString(LibTexts.Chart.OBJECTS);
+		MenuItem objects = new MenuItem(objectsText);
+		EventHandler<ActionEvent> showObjects = event -> {
+			Window owner = pane.getScene().getWindow();
+			ChartObjectsDialog.show(owner, pane, title);
+		};
+		objects.setOnAction(showObjects);
+
+		ContextMenu menu = new ContextMenu(indicators, new SeparatorMenuItem(), objects);
+		String style = ChartStyle.controlStyle();
+		menu.setStyle(style);
+		return menu;
 	}
 
 	/**
@@ -326,24 +367,10 @@ public class ChartView extends View {
 	}
 
 	/**
-	 * Appends a color property to a CSS style.
-	 *
-	 * @param style    The style.
-	 * @param property The property.
-	 * @param color    The color.
-	 */
-	private static void appendColor(StringBuilder style, String property, Color color) {
-		style.append(property);
-		style.append(": ");
-		style.append(ChartStyle.toCSS(color));
-		style.append("; ");
-	}
-
-	/**
 	 * @param type A type of chart.
 	 * @return A new node with the icon of the type.
 	 */
-	private static Node icon(ChartType type) {
+	static Node icon(ChartType type) {
 		Node icon = switch (type) {
 			case LINE:
 				yield ChartIcons.line(ICON_SIZE);
@@ -362,12 +389,13 @@ public class ChartView extends View {
 	 */
 	private static String scaleText(PriceScale.Type type) {
 		Session session = Session.getMaster();
-		String text = switch (type) {
+		Text scaleText = switch (type) {
 			case LOGARITHMIC:
-				yield session.getString("ui.chart.scale.log", "Log");
+				yield LibTexts.Chart.SCALE_LOG;
 			case LINEAR:
-				yield session.getString("ui.chart.scale.lin", "Lin");
+				yield LibTexts.Chart.SCALE_LIN;
 		};
+		String text = session.getString(scaleText);
 		return text;
 	}
 
@@ -377,14 +405,15 @@ public class ChartView extends View {
 	 */
 	private static String text(ChartType type) {
 		Session session = Session.getMaster();
-		String text = switch (type) {
+		Text typeText = switch (type) {
 			case LINE:
-				yield session.getString("ui.chart.type.line", "Line");
+				yield LibTexts.Chart.TYPE_LINE;
 			case BAR:
-				yield session.getString("ui.chart.type.bar", "Bars");
+				yield LibTexts.Chart.TYPE_BAR;
 			case CANDLE:
-				yield session.getString("ui.chart.type.candle", "Candles");
+				yield LibTexts.Chart.TYPE_CANDLE;
 		};
+		String text = session.getString(typeText);
 		return text;
 	}
 }

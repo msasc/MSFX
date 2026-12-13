@@ -543,10 +543,10 @@ public class TestMetadata {
 		localizer.language = "es";
 		Table articles = catalog.getTable("S", "ARTICLES");
 		equal("Reads: the table by its prefix, then the domain by its keys", String.join("\n", localizer.calls), lines(
-				"md.test.table.ARTICLES. [md.test.table.ARTICLES.title, "
-						.concat("md.test.table.ARTICLES.column.CARTICLE.header, ")
-						.concat("md.test.table.ARTICLES.column.DARTICLE.label]"),
-				"keys [md.test.domain.CARTICLE.header, md.test.domain.CARTICLE.label]"));
+				"test.md.table.ARTICLES. [test.md.table.ARTICLES.title, "
+						.concat("test.md.table.ARTICLES.column.CARTICLE.header, ")
+						.concat("test.md.table.ARTICLES.column.DARTICLE.label]"),
+				"keys [test.md.domain.CARTICLE.header, test.md.domain.CARTICLE.label]"));
 		Column code = articles.columns().get("CARTICLE");
 		StringBuilder texts = new StringBuilder();
 		texts.append(articles.getTitle());
@@ -565,7 +565,7 @@ public class TestMetadata {
 		check("Same language: the same table", catalog.getTable("S", "ARTICLES") == articles, true);
 		Table stock = catalog.getTable("S", "STOCK");
 		equal("Domain already resolved: only the table read", String.join("\n", localizer.calls),
-				"md.test.table.STOCK. [md.test.table.STOCK.title]");
+				"test.md.table.STOCK. [test.md.table.STOCK.title]");
 		equal("Its column with the texts of the domain", stock.columns().get("CARTICLE").getHeader(), "es:Article");
 		Domain domain = catalog.getDomain("CARTICLE");
 		StringBuilder domainTexts = new StringBuilder();

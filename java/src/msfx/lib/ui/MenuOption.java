@@ -20,24 +20,21 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+import msfx.lib.app.Text;
+
 /**
  * An option of the tree menu: a folder that holds other options, or an
- * option that launches an action. The key identifies the option and is the
- * key of its text in the localized strings; the text given is the English
- * default. First stage, a skeleton.
+ * option that launches an action. Its text, a constant of the texts of the
+ * application, identifies it. First stage, a skeleton.
  *
  * @author Miquel Sas
  */
 public class MenuOption {
 
 	/**
-	 * The key, also the key of the text in the localized strings.
+	 * The text, its key and its English text.
 	 */
-	private final String key;
-	/**
-	 * The English text.
-	 */
-	private final String text;
+	private final Text text;
 	/**
 	 * The action, or null for a folder.
 	 */
@@ -50,12 +47,10 @@ public class MenuOption {
 	/**
 	 * Creates a folder.
 	 *
-	 * @param key  The key.
-	 * @param text The English text.
-	 * @throws NullPointerException If the key or the text is null.
+	 * @param text The text.
+	 * @throws NullPointerException If the text is null.
 	 */
-	public MenuOption(String key, String text) {
-		this.key = Objects.requireNonNull(key, "Key can not be null");
+	public MenuOption(Text text) {
 		this.text = Objects.requireNonNull(text, "Text can not be null");
 		this.action = null;
 	}
@@ -63,13 +58,11 @@ public class MenuOption {
 	/**
 	 * Creates an option that launches an action.
 	 *
-	 * @param key    The key.
-	 * @param text   The English text.
+	 * @param text   The text.
 	 * @param action The action.
-	 * @throws NullPointerException If the key, the text or the action is null.
+	 * @throws NullPointerException If the text or the action is null.
 	 */
-	public MenuOption(String key, String text, Action action) {
-		this.key = Objects.requireNonNull(key, "Key can not be null");
+	public MenuOption(Text text, Action action) {
 		this.text = Objects.requireNonNull(text, "Text can not be null");
 		this.action = Objects.requireNonNull(action, "Action can not be null");
 	}
@@ -90,16 +83,9 @@ public class MenuOption {
 	}
 
 	/**
-	 * @return The key.
+	 * @return The text, its key and its English text.
 	 */
-	public String getKey() {
-		return key;
-	}
-
-	/**
-	 * @return The English text.
-	 */
-	public String getText() {
+	public Text getText() {
 		return text;
 	}
 
@@ -125,10 +111,10 @@ public class MenuOption {
 	}
 
 	/**
-	 * @return The key, for debugging.
+	 * @return The key of the text, for debugging.
 	 */
 	@Override
 	public String toString() {
-		return key;
+		return text.key();
 	}
 }

@@ -24,6 +24,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.util.Callback;
+import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
 
 /**
@@ -35,15 +36,6 @@ import msfx.lib.app.Session;
  * @author Miquel Sas
  */
 public class MenuView extends View {
-
-	/**
-	 * The key of the title.
-	 */
-	private static final String TITLE_KEY = "ui.menu.title";
-	/**
-	 * The English title.
-	 */
-	private static final String TITLE = "Menu";
 
 	/**
 	 * A cell of the tree, that shows the text of the option in the language of
@@ -71,7 +63,7 @@ public class MenuView extends View {
 				return;
 			}
 			Session session = Session.getMaster();
-			String text = session.getString(option.getKey(), option.getText());
+			String text = session.getString(option.getText());
 			setText(text);
 		}
 	}
@@ -119,7 +111,7 @@ public class MenuView extends View {
 	 */
 	private static String getTitleText() {
 		Session session = Session.getMaster();
-		String title = session.getString(TITLE_KEY, TITLE);
+		String title = session.getString(LibTexts.Menu.TITLE);
 		return title;
 	}
 

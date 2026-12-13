@@ -50,7 +50,8 @@ public class CatalogProviderSYS implements CatalogProvider {
 	 */
 	public static final String STRINGS = "STRINGS";
 	/**
-	 * Column of {@link #STRINGS}: the key, like ui.dock.detach_view.
+	 * Column of {@link #STRINGS}: the key, its owner first, like
+	 * lib.chart.objects.
 	 */
 	public static final String STRINGS_STRING_KEY = "STRING_KEY";
 	/**
@@ -173,7 +174,7 @@ public class CatalogProviderSYS implements CatalogProvider {
 		Column key = new Column(STRINGS_STRING_KEY, Types.STRING, 1024, -1);
 		key.setHeaderDefault("Key");
 		key.setLabelDefault("String key");
-		key.setDescriptionDefault("Key of the string, in lower case with dots by package, like ui.dock.detach_view");
+		key.setDescriptionDefault("Key of the string, its owner first, in lower case with dots, like lib.chart.objects");
 		table.columns().add(key);
 
 		Column language = new Column(STRINGS_LANGUAGE, Types.STRING, 3, -1);
@@ -305,11 +306,11 @@ public class CatalogProviderSYS implements CatalogProvider {
 
 	/**
 	 * @return The namespace of the system tables in the keys of their texts,
-	 *         sys.
+	 *         lib.sys, owned by the library.
 	 */
 	@Override
 	public String getNamespace() {
-		return "sys";
+		return "lib.sys";
 	}
 
 	/**

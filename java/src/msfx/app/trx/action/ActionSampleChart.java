@@ -21,6 +21,7 @@ import java.util.List;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 import msfx.app.trx.TRXApp;
+import msfx.app.trx.TRXTexts;
 import msfx.app.trx.chart.QuotesBarSource;
 import msfx.app.trx.chart.Series;
 import msfx.app.trx.chart.SeriesChooser;
@@ -34,8 +35,8 @@ import msfx.lib.ui.chart.ChartView;
 
 /**
  * Opens the chart of a series of quotes chosen in a dialog: the server, the
- * instrument and one of its time frames with quotes. The dialog opens on the
- * series chosen last. First stage, a sample, until there are utilities to
+ * instrument and one of its time frames with quotes, and whether the time
+ * axis removes the empty slots. The dialog opens on the choice made last. First stage, a sample, until there are utilities to
  * select from tables.
  *
  * @author Miquel Sas
@@ -43,9 +44,10 @@ import msfx.lib.ui.chart.ChartView;
 public class ActionSampleChart extends Action {
 
 	/**
-	 * The series chosen last, or null if none was chosen yet.
+	 * The series and the slots of the time axis chosen last, or null if none
+	 * was chosen yet.
 	 */
-	private Series lastSeries;
+	private SeriesChooser.Choice lastChoice;
 
 	/**
 	 * @param desktop The desktop.
@@ -69,7 +71,7 @@ public class ActionSampleChart extends Action {
 		SeriesChooser chooser = new SeriesChooser(db);
 		List<Series> series = chooser.readSeries();
 		if (series.isEmpty()) {
-			String message = session.getString("trx.chart.no_quotes", "There are no quotes to chart.");
+			String message = session.getString(TRXTexts.Chart.NO_QUOTES);
 			Alert alert = new Alert(Alert.AlertType.INFORMATION);
 			alert.initOwner(frame);
 			alert.setTitle(frame.getTitle());
@@ -78,11 +80,12 @@ public class ActionSampleChart extends Action {
 			alert.showAndWait();
 			return;
 		}
-		Series chosen = chooser.choose(frame, series, lastSeries);
-		if (chosen == null) {
+		SeriesChooser.Choice choice = chooser.choose(frame, series, lastChoice);
+		if (choice == null) {
 			return;
 		}
-		lastSeries = chosen;
+		lastChoice = choice;
+		Series chosen = choice.series();
 
 		BarSource source = new QuotesBarSource(db, chosen.serverId(), chosen.instrumentId(), chosen.timeFrameId());
 		StringBuilder title = new StringBuilder();
@@ -91,7 +94,7 @@ public class ActionSampleChart extends Action {
 		title.append(chosen.instrumentId());
 		title.append(" ");
 		title.append(chosen.timeFrameId());
-		ChartView view = new ChartView(desktop, title.toString(), source);
+		ChartView view = new ChartView(desktop, title.toString(), source, choice.mode());
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 	}

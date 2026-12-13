@@ -1,7 +1,10 @@
 # 0011. Localized strings in a system table, created from the code
 
 - Date: 2026-12-09 (agreed), 2026-12-11 (implemented)
-- Status: Accepted
+- Status: Accepted; partly superseded by
+  [0026](0026-texts-owned-by-the-code.md): the code owns the English text,
+  texts are `Text` constants read with `getString(Text)`, no placeholders, and
+  keys start with their owner (`lib.`, `trx.`).
 
 ## Context
 

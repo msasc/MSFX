@@ -1,7 +1,9 @@
 # 0021. Chart view: canvas layers over a slot axis, bars read per redraw
 
 - Date: 2026-12-12
-- Status: Accepted (first stage: one pane, the bars of one series)
+- Status: Accepted (first stage: one pane, the bars of one series); every
+  slot shown only when the chart is opened so, see
+  [0027](0027-time-axis-without-empty-slots.md)
 
 ## Context
 

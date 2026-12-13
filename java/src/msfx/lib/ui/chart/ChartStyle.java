@@ -28,11 +28,12 @@ import javafx.scene.text.Font;
 
 /**
  * The colors, the font and the sizes shared by the panes of a chart and its
- * axes, until colors and configurations are discussed.
+ * axes, until colors and configurations are discussed. Public only for the
+ * style of the controls, which the dialogs of the sub-packages use.
  *
  * @author Miquel Sas
  */
-class ChartStyle {
+public class ChartStyle {
 	private ChartStyle() { }
 
 	/**
@@ -71,6 +72,11 @@ class ChartStyle {
 	 */
 	static final Color MARK = shade(BACKGROUND, 0.60);
 	/**
+	 * The color of the default button of a dialog, a little lighter than the
+	 * other buttons instead of the bright default of JavaFX.
+	 */
+	static final Color DEFAULT_BUTTON = shade(BACKGROUND, 0.24);
+	/**
 	 * The color of the thumb of a scroll bar, with a little more contrast than
 	 * the other controls so it is seen at a glance.
 	 */
@@ -95,6 +101,23 @@ class ChartStyle {
 	 * The color of the text of the labels of the mouse.
 	 */
 	static final Color CURSOR_TEXT = Color.rgb(240, 240, 240);
+	/**
+	 * The colors of the indicators, muted, given in turn as they are installed.
+	 */
+	static final Color[] INDICATOR_COLORS = {
+			Color.rgb(200, 170, 90), Color.rgb(90, 170, 170), Color.rgb(160, 130, 200), Color.rgb(200, 120, 150),
+			Color.rgb(130, 180, 100), Color.rgb(110, 150, 210) };
+	/**
+	 * The opacity of what a line draws without firm data under it, so it is seen
+	 * fainter than the rest: the provisional values of an indicator, those that
+	 * change as new bars come, and the joins across empty slots.
+	 */
+	public static final double FAINT_OPACITY = 0.4;
+	/**
+	 * The opacity of the lines of the band of an indicator, so the curve stays
+	 * the focus.
+	 */
+	public static final double BAND_OPACITY = 0.55;
 	/**
 	 * The font of the labels of the axes, small but readable.
 	 */
@@ -150,6 +173,47 @@ class ChartStyle {
 		css.append(blue);
 		css.append(")");
 		return css.toString();
+	}
+
+	/**
+	 * Returns the style of a container of controls: the toolbar, the menu, a
+	 * dialog. The controls, and the lists they drop down, derive their colors
+	 * from the looked-up colors set here, all shades of the background of the
+	 * chart, so they keep its low contrast: the base of the controls, the
+	 * background of the lists, the item under the mouse, the selected item, the
+	 * focus ring, the marks, like the arrow, and the default button.
+	 *
+	 * @return The CSS style.
+	 */
+	public static String controlStyle() {
+		StringBuilder style = new StringBuilder();
+		appendColor(style, "-fx-background-color", TOOLBAR);
+		appendColor(style, "-fx-base", CONTROL);
+		appendColor(style, "-fx-control-inner-background", LIST);
+		appendColor(style, "-fx-cell-hover-color", HOVER);
+		appendColor(style, "-fx-accent", SELECTION);
+		appendColor(style, "-fx-selection-bar", SELECTION);
+		appendColor(style, "-fx-selection-bar-non-focused", SELECTION);
+		appendColor(style, "-fx-focus-color", FOCUS);
+		appendColor(style, "-fx-mark-color", MARK);
+		appendColor(style, "-fx-default-button", DEFAULT_BUTTON);
+		style.append("-fx-faint-focus-color: transparent; ");
+		style.append("-fx-padding: 2 4 2 4;");
+		return style.toString();
+	}
+
+	/**
+	 * Appends a color property to a CSS style.
+	 *
+	 * @param style    The style.
+	 * @param property The property.
+	 * @param color    The color.
+	 */
+	private static void appendColor(StringBuilder style, String property, Color color) {
+		style.append(property);
+		style.append(": ");
+		style.append(toCSS(color));
+		style.append("; ");
 	}
 
 	/**

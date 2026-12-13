@@ -63,13 +63,13 @@ import msfx.lib.util.function.Function;
  * <b>Localized strings.</b> The strings live in the system table
  * {@link CatalogProviderSYS#STRINGS}, of the engine and schema given with
  * {@link #setSystemTables(String, String)}, one row per key and language.
- * They are created from the code: {@link #getString(String, String)} defines
- * the English text of a key the first time it runs, and
- * {@link #getString(String)} uses the key itself as an English placeholder
- * until the default is given. The text of the working language is returned,
- * or else the English one. The database owns the texts: a default changed in
- * the code later does not change the stored text. The strings of a key are
- * read when first requested and kept, see {@link LazyMap}.
+ * They are created from the code, from the constants {@link Text} of key and
+ * English text: {@link #getString(Text)} returns the text of the working
+ * language, or else the English one. The code owns the English texts: a key
+ * without one, or whose stored one differs from the constant, gets the
+ * constant's, so a text changed in the code reaches the table on its own; the
+ * other languages belong to the table. The strings of a key are read when
+ * first requested and kept, see {@link LazyMap}.
  * <p>
  * <b>User.</b> The session works for a user of the system table
  * {@link CatalogProviderSYS#USERS}, set with {@link #setUser(String)}, whose
@@ -440,111 +440,93 @@ public final class Session {
 	}
 
 	/**
-	 * Returns the text of a key in the working language, or else in English.
-	 * If the key has no English text, the key itself is stored as an English
-	 * placeholder, until a call with the default defines it.
+	 * Returns a text in the working language, or else in English. The code owns
+	 * the English text: if the key has none stored, or the stored one differs
+	 * from the text given, the text given is stored. Without system tables, or
+	 * when the database fails, the English text given is returned and nothing
+	 * is kept, so the texts are read once the database is there; a failure is
+	 * logged.
 	 *
-	 * @param key The key, like ui.dock.detach_view.
-	 * @return The text, or the key if it has no text yet, or if the strings can
-	 *         not be read.
-	 * @throws NullPointerException If the key is null.
+	 * @param text The text, its key and its English text.
+	 * @return The text in the working language.
+	 * @throws NullPointerException If the text is null.
 	 */
-	public String getString(String key) {
-		return getText(key, null);
-	}
-
-	/**
-	 * Returns the text of a key in the working language, or else in English.
-	 * If the key has no English text, the default is stored as its English
-	 * text; if its English text is the placeholder, the key itself, it is
-	 * replaced by the default. Any other English text is kept.
-	 *
-	 * @param key The key, like ui.dock.detach_view.
-	 * @param def The default English text.
-	 * @return The text, or the default if the strings can not be read.
-	 * @throws NullPointerException If the key or the default is null.
-	 */
-	public String getString(String key, String def) {
-		Objects.requireNonNull(def, "Default can not be null");
-		return getText(key, def);
-	}
-
-	/**
-	 * Returns the text of a key, defining its English text if needed. Without
-	 * system tables, or when the database fails, the default, or the key, is
-	 * returned and nothing is kept, so the texts are read once the database is
-	 * there; a failure is printed.
-	 *
-	 * @param key The key.
-	 * @param def The default English text, or null.
-	 * @return The text.
-	 */
-	private String getText(String key, String def) {
-		Objects.requireNonNull(key, "Key can not be null");
-		String fallback = (def != null ? def : key);
+	public String getString(Text text) {
+		Objects.requireNonNull(text, "Text can not be null");
+		String key = text.key();
+		String def = text.english();
 		try {
 			Map<String, String> texts = strings.get(key);
 			if (texts == null) {
-				return fallback;
+				return def;
 			}
 			String english = texts.get(ENGLISH);
-			if (english == null || isReplaced(key, def, english)) {
+			if (!def.equals(english)) {
 				Function.P1<Map<String, String>, Map<String, String>, SQLException> definer;
 				definer = current -> define(key, def, current);
 				texts = strings.update(key, definer);
 			}
 			String language = locale.getLanguage();
-			String text = texts.get(language);
-			if (text == null) {
-				text = texts.get(ENGLISH);
+			String localized = texts.get(language);
+			if (localized == null) {
+				localized = texts.get(ENGLISH);
 			}
-			return text != null ? text : fallback;
+			return localized != null ? localized : def;
 		} catch (SQLException exc) {
 			StringBuilder msg = new StringBuilder();
 			msg.append("The text of key ");
 			msg.append(key);
 			msg.append(" can not be read or stored");
 			log.error(Session.class.getName(), msg.toString(), exc);
-			return fallback;
+			return def;
 		}
 	}
 
 	/**
-	 * @param key     The key.
-	 * @param def     The default English text, or null.
-	 * @param english The current English text.
-	 * @return Whether the English text is the placeholder and the default
-	 *         replaces it.
-	 */
-	private static boolean isReplaced(String key, String def, String english) {
-		return def != null && english.equals(key) && !def.equals(key);
-	}
-
-	/**
-	 * Defines the English text of a key, under its lock, if it is still
-	 * missing or the placeholder: stores it and returns the new texts.
+	 * Stores the English text of a key, under its lock, if it is still missing
+	 * or differs from the text of the code, and returns the new texts. A changed
+	 * text is logged, since its translations may no longer match it.
 	 *
 	 * @param key     The key.
-	 * @param def     The default English text, or null for the placeholder.
+	 * @param def     The English text of the code.
 	 * @param current The current texts, by language.
 	 * @return The new texts, or null if nothing changed.
 	 * @throws SQLException If the text can not be stored.
 	 */
 	private Map<String, String> define(String key, String def, Map<String, String> current) throws SQLException {
 		String english = current.get(ENGLISH);
-		String text;
-		if (english == null) {
-			text = (def != null ? def : key);
-		} else if (isReplaced(key, def, english)) {
-			text = def;
-		} else {
+		if (def.equals(english)) {
 			return null;
 		}
-		save(key, ENGLISH, text);
+		save(key, ENGLISH, def);
+		if (english != null) {
+			logChanged(log, key, english, def);
+		}
 		Map<String, String> texts = new HashMap<>(current);
-		texts.put(ENGLISH, text);
+		texts.put(ENGLISH, def);
 		Map<String, String> copy = Map.copyOf(texts);
 		return copy;
+	}
+
+	/**
+	 * Logs that the English text of a key changed in the code, so its
+	 * translations can be reviewed.
+	 *
+	 * @param log      The log.
+	 * @param key      The key.
+	 * @param previous The English text stored before.
+	 * @param english  The new English text.
+	 */
+	static void logChanged(Log log, String key, String previous, String english) {
+		StringBuilder msg = new StringBuilder();
+		msg.append("English text of key ");
+		msg.append(key);
+		msg.append(" changed from \"");
+		msg.append(previous);
+		msg.append("\" to \"");
+		msg.append(english);
+		msg.append("\"; its translations may need a review");
+		log.info(Session.class.getName(), msg.toString());
 	}
 
 	/**

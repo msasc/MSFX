@@ -36,7 +36,8 @@ import msfx.lib.md.Value;
 /**
  * The localizer of the catalogs of a session: reads the texts of the metadata
  * from its system table of strings, in English and in the working language,
- * and stores the English defaults of the keys that have no text.
+ * and stores the English defaults of the keys that have no text or whose text
+ * differs from the default: the code owns the English texts.
  * <p>
  * The texts of one table are read in one pass by the prefix of their keys.
  * The condition combines a LIKE, so the database seeks the primary key up to
@@ -45,8 +46,8 @@ import msfx.lib.md.Value;
  * several domains are read by the exact keys, in groups of
  * {@link #KEYS_PER_SELECT}.
  * <p>
- * The missing English texts are stored in one batch, in the same call: once
- * per key in a database. A failure to store them is logged, and the defaults
+ * The missing or changed English texts are stored in one batch, in the same
+ * call: once per key and change in a database. A failure to store them is logged, and the defaults
  * are returned anyway; a failure to read returns null, so the catalog asks
  * again on the next request.
  *
@@ -208,9 +209,10 @@ final class SessionLocalizer implements Localizer {
 	}
 
 	/**
-	 * Resolves the text of each key: in the language, else in English. A key
-	 * without an English text, or whose English text is the placeholder, the
-	 * key itself, gets its default, stored in one batch.
+	 * Resolves the text of each key: in the language, else in English. The code
+	 * owns the English texts: a key without one, or whose stored one differs
+	 * from its default, gets its default, stored in one batch; a changed one is
+	 * logged, since its translations may no longer match it.
 	 *
 	 * @param db       The engine of the system tables.
 	 * @param table    The table of strings.
@@ -228,8 +230,10 @@ final class SessionLocalizer implements Localizer {
 			String def = entry.getValue();
 			Map<String, String> languages = stored.getOrDefault(key, Map.of());
 			String english = languages.get(Session.ENGLISH);
-			boolean placeholder = english != null && english.equals(key) && !def.equals(key);
-			if (english == null || placeholder) {
+			if (!def.equals(english)) {
+				if (english != null) {
+					Session.logChanged(session.getLog(), key, english, def);
+				}
 				english = def;
 				Record record = record(table, key, english);
 				missing.add(record);

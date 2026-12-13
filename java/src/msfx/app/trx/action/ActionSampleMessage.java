@@ -17,6 +17,7 @@ package msfx.app.trx.action;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
+import msfx.app.trx.TRXTexts;
 import msfx.lib.app.Session;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.Desktop;
@@ -28,15 +29,6 @@ import msfx.lib.ui.Desktop;
  * @author Miquel Sas
  */
 public class ActionSampleMessage extends Action {
-
-	/**
-	 * The key of the message.
-	 */
-	private static final String MESSAGE_KEY = "trx.sample.message";
-	/**
-	 * The English message.
-	 */
-	private static final String MESSAGE = "This is a sample message, shown by an action of the menu.";
 
 	/**
 	 * @param desktop The desktop.
@@ -51,7 +43,7 @@ public class ActionSampleMessage extends Action {
 	@Override
 	protected void perform() {
 		Session session = Session.getMaster();
-		String message = session.getString(MESSAGE_KEY, MESSAGE);
+		String message = session.getString(TRXTexts.Sample.MESSAGE);
 		Stage frame = getDesktop().getFrame();
 		Alert alert = new Alert(Alert.AlertType.INFORMATION);
 		alert.initOwner(frame);

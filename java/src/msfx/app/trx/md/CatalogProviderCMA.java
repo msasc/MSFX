@@ -374,7 +374,7 @@ public class CatalogProviderCMA implements CatalogProvider {
 
 	@Override
 	public String getNamespace() {
-		return "cma";
+		return "trx.cma";
 	}
 
 	@Override

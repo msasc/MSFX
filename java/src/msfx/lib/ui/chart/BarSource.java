@@ -52,6 +52,15 @@ public interface BarSource {
 	long getLastTime() throws Exception;
 
 	/**
+	 * Returns the start times of all the bars, read when a chart opens without
+	 * the empty slots, to know the slots with a bar.
+	 *
+	 * @return The times, in ascending order, empty if there are no bars.
+	 * @throws Exception If the bars can not be read.
+	 */
+	long[] readTimes() throws Exception;
+
+	/**
 	 * Reads the bars of the range of some bars, from
 	 * {@link Bars#getFromTime()} included to {@link Bars#getToTime()} not
 	 * included, and sets each one with {@link Bars#set(long, double, double,

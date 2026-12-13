@@ -807,6 +807,14 @@ return the free window by its title; 8 checks pass.
 
 **Localized strings (author, 2026-12-09), agreed design, not implemented.**
 
+> Revised 2026-12-13 ([ADR 0026](adr/0026-texts-owned-by-the-code.md)): texts
+> are `Text` constants of key and English text in `LibTexts` and one class per
+> application, read with the only method `getString(Text)`; the code owns the
+> English text, so a text changed in a constant updates `STRINGS`; no
+> placeholders; every key starts with its owner (`lib.`, `trx.`), the
+> metadata keys too (`lib.sys.md.table.…`). The points below that contradict
+> this are history.
+
 Goal: the first version of each string is created while the code is
 written, without duplicating the work in a file; the strings live in a
 system table of the library, not in external files.

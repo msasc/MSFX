@@ -16,23 +16,19 @@
 package msfx.lib.ui.chart;
 
 /**
- * The ways of drawing the bars of a series, a closed list.
+ * The slots the time axis of a chart shows, chosen when the chart is opened.
  *
  * @author Miquel Sas
  */
-public enum ChartType {
+public enum TimeAxisMode {
 	/**
-	 * A line through the closes.
+	 * Every slot of the time frame, the empty ones included: weekends, nights
+	 * and holidays take their room, and the lines cross them with faint joins.
 	 */
-	LINE,
+	ALL_SLOTS,
 	/**
-	 * Bars from the low to the high, with the open on the left and the close on
-	 * the right.
+	 * Only the slots with a bar: the empty ones take no room, and the bars
+	 * before and after a weekend stand side by side.
 	 */
-	BAR,
-	/**
-	 * Candles: a body from the open to the close and a wick from the low to the
-	 * high.
-	 */
-	CANDLE
+	BAR_SLOTS
 }

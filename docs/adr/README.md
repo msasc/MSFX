@@ -28,3 +28,9 @@ its file with the status "Superseded by NNNN".
 | [0020](0020-charting-data-tables.md) | Charting data tables: servers, instruments, time frames and quotes | 2026-12-12 |
 | [0021](0021-chart-view-canvas-layers.md) | Chart view: canvas layers over a slot axis, bars read per redraw | 2026-12-12 |
 | [0022](0022-icons-drawn-in-code.md) | Icons drawn in code with JavaFX shapes, as factories | 2026-12-13 |
+| [0023](0023-chart-indicators.md) | Chart indicators: computation and layer, bars back in growing windows | 2026-12-13 |
+| [0024](0024-trend-spine.md) | Trend spine: a centered Gaussian fit, provisional at the end | 2026-12-13 |
+| [0025](0025-swing-spine.md) | Swing spine: a bilateral filter that keeps the swings (rejected) | 2026-12-13 |
+| [0026](0026-texts-owned-by-the-code.md) | Texts as constants, English owned by the code, keys owner first | 2026-12-13 |
+| [0027](0027-time-axis-without-empty-slots.md) | Time axis with or without the empty slots, chosen at opening | 2026-12-13 |
+| [0028](0028-band-of-the-averages.md) | A band of deviations against the curve for every average | 2026-12-13 |

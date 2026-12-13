@@ -21,6 +21,7 @@ import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.scene.control.TextArea;
 import javafx.stage.Stage;
+import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
 import msfx.lib.log.Log;
 import msfx.lib.util.Strings;
@@ -36,15 +37,6 @@ import msfx.lib.util.Strings;
  * @author Miquel Sas
  */
 public class Desktop {
-
-	/**
-	 * The key of the header of the dialog that reports an exception.
-	 */
-	private static final String ERROR_HEADER_KEY = "ui.desktop.error_header";
-	/**
-	 * The English header of the dialog that reports an exception.
-	 */
-	private static final String ERROR_HEADER = "The operation has failed";
 
 	/**
 	 * The frame, the main window.
@@ -108,7 +100,7 @@ public class Desktop {
 		Log log = session.getLog();
 		log.error(source, message, exc);
 
-		String header = session.getString(ERROR_HEADER_KEY, ERROR_HEADER);
+		String header = session.getString(LibTexts.Desktop.ERROR_HEADER);
 		String stackTrace = Strings.getStackTrace(exc);
 		TextArea trace = new TextArea(stackTrace);
 		trace.setEditable(false);

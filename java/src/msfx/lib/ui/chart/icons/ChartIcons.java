@@ -18,11 +18,13 @@ package msfx.lib.ui.chart.icons;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.Polyline;
+import javafx.scene.shape.QuadCurveTo;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.StrokeLineCap;
 
@@ -110,6 +112,73 @@ public class ChartIcons {
 		Node second = candleShape(unit, 8.5, 1.5, 10.5, 4, 8, UP);
 		Node third = candleShape(unit, 13.5, 3.5, 12.5, 6, 10, DOWN);
 		Node icon = icon(size, first, second, third);
+		return icon;
+	}
+
+	/**
+	 * Returns the icon of the trash that removes an object: a bin with a lid
+	 * and its handle, and two strokes on the body; gray, or a muted red under
+	 * the mouse.
+	 *
+	 * @param size  The size of the icon, in pixels.
+	 * @param hover True for the color under the mouse.
+	 * @return A new node.
+	 */
+	public static Node trash(double size, boolean hover) {
+		double unit = size / GRID;
+		Color color = hover ? DOWN : GRAY;
+		Path path = new Path();
+		MoveTo lidStart = new MoveTo(2.5 * unit, 3.5 * unit);
+		LineTo lidEnd = new LineTo(13.5 * unit, 3.5 * unit);
+		MoveTo handleStart = new MoveTo(6.5 * unit, 3.5 * unit);
+		LineTo handleUp = new LineTo(6.5 * unit, 1.5 * unit);
+		LineTo handleAcross = new LineTo(9.5 * unit, 1.5 * unit);
+		LineTo handleDown = new LineTo(9.5 * unit, 3.5 * unit);
+		MoveTo bodyStart = new MoveTo(3.5 * unit, 3.5 * unit);
+		LineTo bodyLeft = new LineTo(4.5 * unit, 14.5 * unit);
+		LineTo bodyBottom = new LineTo(11.5 * unit, 14.5 * unit);
+		LineTo bodyRight = new LineTo(12.5 * unit, 3.5 * unit);
+		MoveTo leftStrokeStart = new MoveTo(6.5 * unit, 6.5 * unit);
+		LineTo leftStrokeEnd = new LineTo(6.5 * unit, 11.5 * unit);
+		MoveTo rightStrokeStart = new MoveTo(9.5 * unit, 6.5 * unit);
+		LineTo rightStrokeEnd = new LineTo(9.5 * unit, 11.5 * unit);
+		path.getElements().addAll(lidStart, lidEnd, handleStart, handleUp, handleAcross, handleDown, bodyStart,
+				bodyLeft, bodyBottom, bodyRight, leftStrokeStart, leftStrokeEnd, rightStrokeStart, rightStrokeEnd);
+		path.setStroke(color);
+		path.setStrokeWidth(unit);
+		path.setStrokeLineCap(StrokeLineCap.ROUND);
+		Node icon = icon(size, path);
+		return icon;
+	}
+
+	/**
+	 * Returns the icon of the eye that shows or hides an object: an open eye,
+	 * the outline and the pupil, when the object is shown, and the same eye
+	 * crossed out when it is hidden.
+	 *
+	 * @param size  The size of the icon, in pixels.
+	 * @param shown True for the open eye, false for the crossed out one.
+	 * @return A new node.
+	 */
+	public static Node eye(double size, boolean shown) {
+		double unit = size / GRID;
+		Path outline = new Path();
+		MoveTo left = new MoveTo(1.5 * unit, 8 * unit);
+		QuadCurveTo upper = new QuadCurveTo(8 * unit, 1.5 * unit, 14.5 * unit, 8 * unit);
+		QuadCurveTo lower = new QuadCurveTo(8 * unit, 14.5 * unit, 1.5 * unit, 8 * unit);
+		outline.getElements().addAll(left, upper, lower);
+		if (!shown) {
+			MoveTo slashStart = new MoveTo(2.5 * unit, 13.5 * unit);
+			LineTo slashEnd = new LineTo(13.5 * unit, 2.5 * unit);
+			outline.getElements().addAll(slashStart, slashEnd);
+		}
+		outline.setStroke(GRAY);
+		outline.setStrokeWidth(unit);
+		outline.setStrokeLineCap(StrokeLineCap.ROUND);
+		outline.setFill(null);
+		Circle pupil = new Circle(8 * unit, 8 * unit, 2 * unit);
+		pupil.setFill(GRAY);
+		Node icon = icon(size, outline, pupil);
 		return icon;
 	}
 

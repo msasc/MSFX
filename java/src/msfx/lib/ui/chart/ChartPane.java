@@ -16,6 +16,7 @@
 package msfx.lib.ui.chart;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import javafx.animation.AnimationTimer;
@@ -30,19 +31,29 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
+import msfx.lib.md.Record;
 import msfx.lib.ui.Desktop;
+import msfx.lib.ui.chart.indicators.IndicatorKind;
+import msfx.lib.ui.chart.indicators.IndicatorLayer;
+import msfx.lib.ui.chart.series.ChartType;
+import msfx.lib.ui.chart.series.SeriesLayer;
 
 /**
  * A pane of a chart: the layers, canvases stacked in their order and redrawn
  * whole, and on top of them the lines of the mouse, a vertical and a
  * horizontal line that are scene nodes and move without redrawing the layers.
- * First stage, a skeleton: one layer, the bars of a series.
+ * The first layer is the bars of a series; the indicators installed from the
+ * menu of the chart add their layers on top, and can be removed. Any layer can
+ * be hidden: it is not read nor drawn, and the price scale fits the layers
+ * shown.
  * <p>
  * Dragging pans the chart and the wheel zooms it around the mouse. The events
  * only mark the pane to redraw, and a timer redraws it once per frame at most,
  * reading the bars of the visible slots and fitting the price scale to them.
- * The first redraw gives the time scale the slots of the series and places the
- * last bar at the right space.
+ * The first redraw gives the time scale the positions of the series and places
+ * the last bar at the right space; without the empty slots
+ * ({@link TimeAxisMode#BAR_SLOTS}), it first reads the times of all the bars,
+ * whose slots become the positions of the axis.
  * <p>
  * If the bars can not be read, the pane stops redrawing and reports the
  * exception on the desktop, once.
@@ -94,6 +105,10 @@ class ChartPane extends Pane {
 	 */
 	private final BarSource source;
 	/**
+	 * The slots of the time axis, all or only those with a bar.
+	 */
+	private final TimeAxisMode mode;
+	/**
 	 * The time scale.
 	 */
 	private final TimeScale timeScale = new TimeScale();
@@ -117,6 +132,10 @@ class ChartPane extends Pane {
 	 * The layers, in the order they are drawn.
 	 */
 	private final List<ChartLayer> layers = new ArrayList<>();
+	/**
+	 * The layers of the installed indicators, in the order they were installed.
+	 */
+	private final List<IndicatorLayer> indicators = new ArrayList<>();
 	/**
 	 * The vertical line of the mouse.
 	 */
@@ -145,16 +164,22 @@ class ChartPane extends Pane {
 	 * The action run after each redraw, or null for none.
 	 */
 	private Runnable onRedraw;
+	/**
+	 * The number of indicators installed, to give each the next color.
+	 */
+	private int indicatorCount = 0;
 
 	/**
 	 * Creates the pane of the bars of a series.
 	 *
 	 * @param desktop The desktop, to report an exception.
 	 * @param source  The source of the bars.
+	 * @param mode    The slots of the time axis, all or only those with a bar.
 	 */
-	ChartPane(Desktop desktop, BarSource source) {
+	ChartPane(Desktop desktop, BarSource source, TimeAxisMode mode) {
 		this.desktop = desktop;
 		this.source = source;
+		this.mode = mode;
 		long period = source.getPeriod().toMillis();
 		this.timeAxis = new TimeAxis(timeScale, period);
 		setBackground(ChartStyle.background());
@@ -162,13 +187,7 @@ class ChartPane extends Pane {
 		setCursor(Cursor.CROSSHAIR);
 
 		this.seriesLayer = new SeriesLayer(source);
-		layers.add(seriesLayer);
-		for (ChartLayer layer : layers) {
-			Canvas canvas = layer.getCanvas();
-			canvas.widthProperty().bind(widthProperty());
-			canvas.heightProperty().bind(heightProperty());
-			getChildren().add(canvas);
-		}
+		addLayer(seriesLayer);
 		configureMouseLine(vertical);
 		configureMouseLine(horizontal);
 
@@ -215,11 +234,16 @@ class ChartPane extends Pane {
 	}
 
 	/**
-	 * Pans the chart with a drag of the mouse.
+	 * Pans the chart with a drag of the mouse with the primary button; the
+	 * secondary one opens the menu of the chart.
 	 *
 	 * @param event The drag event.
 	 */
 	private void drag(MouseEvent event) {
+		boolean primary = event.isPrimaryButtonDown();
+		if (!primary) {
+			return;
+		}
 		double x = event.getX();
 		double dx = x - dragX;
 		dragX = x;
@@ -245,16 +269,18 @@ class ChartPane extends Pane {
 	}
 
 	/**
-	 * Moves the lines of the mouse: the vertical one to the center of the slot
-	 * under the mouse, the horizontal one to the mouse, both at the middle of a
-	 * pixel so that they are sharp.
+	 * Moves the lines of the mouse: the vertical one to the center of the
+	 * position under the mouse, the horizontal one to the mouse, both at the
+	 * middle of a pixel so that they are sharp.
 	 *
 	 * @param x The x coordinate of the mouse.
 	 * @param y The y coordinate of the mouse.
 	 */
 	private void moveMouseLines(double x, double y) {
-		double slot = Math.floor(timeScale.toSlot(x));
-		double center = timeScale.toX(slot + 0.5);
+		double position = Math.floor(timeScale.toPosition(x));
+		double center = timeScale.toX(position + 0.5);
+		SlotIndex index = timeScale.getIndex();
+		long slot = index.slotAt((long) position);
 		double lineX = Math.floor(center) + 0.5;
 		double lineY = Math.floor(y) + 0.5;
 		double width = getWidth();
@@ -269,7 +295,7 @@ class ChartPane extends Pane {
 		horizontal.setEndY(lineY);
 		showMouseLines(true);
 		priceAxis.showCursor(lineY);
-		timeAxis.showCursor((long) slot, lineX);
+		timeAxis.showCursor(slot, lineX);
 	}
 
 	/**
@@ -289,9 +315,9 @@ class ChartPane extends Pane {
 
 	/**
 	 * Redraws the layers: places the time scale at the last bar the first time,
-	 * reads the visible slots in every layer, fits the price scale to their
-	 * prices and draws them. If the data can not be read, stops redrawing and
-	 * reports the exception.
+	 * reads the visible slots in every layer shown, fits the price scale to
+	 * their prices and draws them. If the data can not be read, stops redrawing
+	 * and reports the exception.
 	 */
 	private void redraw() {
 		double width = getWidth();
@@ -309,7 +335,9 @@ class ChartPane extends Pane {
 			long firstSlot = timeScale.getFirstVisibleSlot();
 			long lastSlot = timeScale.getLastVisibleSlot();
 			for (ChartLayer layer : layers) {
-				layer.read(firstSlot, lastSlot);
+				if (layer.isShown()) {
+					layer.read(firstSlot, lastSlot);
+				}
 			}
 		} catch (Exception exc) {
 			redrawer.stop();
@@ -318,13 +346,101 @@ class ChartPane extends Pane {
 		}
 		fitPriceScale();
 		for (ChartLayer layer : layers) {
-			layer.redraw(timeScale, priceScale);
+			if (layer.isShown()) {
+				layer.redraw(timeScale, priceScale);
+			}
 		}
 		priceAxis.redraw();
 		timeAxis.redraw();
 		if (onRedraw != null) {
 			onRedraw.run();
 		}
+	}
+
+	/**
+	 * Adds a layer on top of the others and under the lines of the mouse, its
+	 * canvas sized with the pane, and redraws the pane.
+	 *
+	 * @param layer The layer.
+	 */
+	private void addLayer(ChartLayer layer) {
+		Canvas canvas = layer.getCanvas();
+		canvas.widthProperty().bind(widthProperty());
+		canvas.heightProperty().bind(heightProperty());
+		int index = layers.size();
+		getChildren().add(index, canvas);
+		layers.add(layer);
+		dirty = true;
+	}
+
+	/**
+	 * Installs an indicator of a kind over the bars of the series, drawn on its
+	 * own layer on top of the others, in the next color of the palette.
+	 *
+	 * @param kind   The kind of indicator.
+	 * @param values The values of its parameters, already checked.
+	 */
+	void installIndicator(IndicatorKind kind, Record values) {
+		int colors = ChartStyle.INDICATOR_COLORS.length;
+		Color color = ChartStyle.INDICATOR_COLORS[indicatorCount % colors];
+		indicatorCount++;
+		IndicatorLayer layer = new IndicatorLayer(source, kind, values, color);
+		indicators.add(layer);
+		addLayer(layer);
+	}
+
+	/**
+	 * Removes an installed indicator, its layer and its canvas, and redraws the
+	 * pane. The colors of the palette keep their turn.
+	 *
+	 * @param layer The layer of the indicator.
+	 */
+	void removeIndicator(IndicatorLayer layer) {
+		// The canvas is reached as a chart layer: the package-private methods of
+		// the base are not members of a subclass of another package.
+		ChartLayer chartLayer = layer;
+		Canvas canvas = chartLayer.getCanvas();
+		canvas.widthProperty().unbind();
+		canvas.heightProperty().unbind();
+		getChildren().remove(canvas);
+		layers.remove(layer);
+		indicators.remove(layer);
+		dirty = true;
+	}
+
+	/**
+	 * @return The layers of the installed indicators, in the order they were
+	 *         installed, not to be modified.
+	 */
+	List<IndicatorLayer> getIndicators() {
+		List<IndicatorLayer> installed = Collections.unmodifiableList(indicators);
+		return installed;
+	}
+
+	/**
+	 * @return The layer of the bars of the series.
+	 */
+	ChartLayer getSeriesLayer() {
+		return seriesLayer;
+	}
+
+	/**
+	 * Shows or hides a layer and redraws the pane.
+	 *
+	 * @param layer The layer.
+	 * @param shown Whether the layer is shown.
+	 */
+	void setLayerShown(ChartLayer layer, boolean shown) {
+		layer.setShown(shown);
+		dirty = true;
+	}
+
+	/**
+	 * @return The type of chart of the series.
+	 */
+	ChartType getChartType() {
+		ChartType type = seriesLayer.getType();
+		return type;
 	}
 
 	/**
@@ -405,11 +521,12 @@ class ChartPane extends Pane {
 	}
 
 	/**
-	 * Gives the time scale the slots of the first and last bars of the source,
-	 * which limit the zoom out and the pan, and places the last bar at the right
-	 * space. Without bars, the time scale stays where it is.
+	 * Gives the time scale the index of its positions, by the mode of the axis,
+	 * and the positions of the first and last bars of the source, which limit
+	 * the zoom out and the pan, and places the last bar at the right space.
+	 * Without bars, the time scale stays where it is.
 	 *
-	 * @throws Exception If the times of the first and last bars can not be read.
+	 * @throws Exception If the times of the bars can not be read.
 	 */
 	private void placeAtLastBar() throws Exception {
 		long firstTime = source.getFirstTime();
@@ -420,18 +537,47 @@ class ChartPane extends Pane {
 		long period = source.getPeriod().toMillis();
 		long firstSlot = Slots.slotOf(firstTime, period);
 		long lastSlot = Slots.slotOf(lastTime, period);
-		timeScale.setSeries(firstSlot, lastSlot);
+		SlotIndex index = switch (mode) {
+			case ALL_SLOTS:
+				yield SlotIndex.allSlots();
+			case BAR_SLOTS:
+				yield readBarSlots(period);
+		};
+		timeScale.setIndex(index);
+		long firstPosition = index.positionOf(firstSlot);
+		long lastPosition = index.positionOf(lastSlot);
+		timeScale.setSeries(firstPosition, lastPosition);
 		timeScale.showLast();
 	}
 
 	/**
-	 * Fits the price scale to the lowest and highest prices of the layers. Without
-	 * prices, the scale keeps its range.
+	 * Reads the times of all the bars and returns the index of their slots.
+	 *
+	 * @param period The period of the bars, in milliseconds.
+	 * @return The index of the slots with a bar.
+	 * @throws Exception If the times of the bars can not be read.
+	 */
+	private SlotIndex readBarSlots(long period) throws Exception {
+		long[] times = source.readTimes();
+		// The times become their slots in place, to keep one array.
+		for (int i = 0; i < times.length; i++) {
+			times[i] = Slots.slotOf(times[i], period);
+		}
+		SlotIndex index = SlotIndex.barSlots(times);
+		return index;
+	}
+
+	/**
+	 * Fits the price scale to the lowest and highest prices of the layers shown.
+	 * Without prices, the scale keeps its range.
 	 */
 	private void fitPriceScale() {
 		double minimum = Double.NaN;
 		double maximum = Double.NaN;
 		for (ChartLayer layer : layers) {
+			if (!layer.isShown()) {
+				continue;
+			}
 			double layerMinimum = layer.getMinimum();
 			double layerMaximum = layer.getMaximum();
 			if (!Double.isNaN(layerMinimum) && (Double.isNaN(minimum) || layerMinimum < minimum)) {

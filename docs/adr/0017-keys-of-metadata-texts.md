@@ -2,7 +2,10 @@
 
 - Date: 2026-12-12
 - Status: Accepted (resolution by the catalog in
-  [0018](0018-catalog-resolves-metadata-texts.md))
+  [0018](0018-catalog-resolves-metadata-texts.md)); the form of the keys
+  superseded by [0026](0026-texts-owned-by-the-code.md): the owner-first
+  namespace leads, then `md`, like `lib.sys.md.table.LOGS.title`, and the
+  code owns the English text.
 
 ## Context
 

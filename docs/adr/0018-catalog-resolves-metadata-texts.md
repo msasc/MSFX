@@ -1,7 +1,9 @@
 # 0018. The catalog resolves the metadata texts lazily, one table per read
 
 - Date: 2026-12-12
-- Status: Accepted
+- Status: Accepted; the keys read are now owner first
+  (`<ns>.md.table.<T>.`), and changed English defaults are stored as well as
+  missing ones, see [0026](0026-texts-owned-by-the-code.md)
 
 ## Context
 

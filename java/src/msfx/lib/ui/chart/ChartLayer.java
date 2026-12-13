@@ -23,21 +23,30 @@ import javafx.scene.canvas.GraphicsContext;
  * redrawn whole on every pan, zoom or resize. A redraw has two phases: first
  * every layer of the pane reads the data of the visible slots and tells its
  * lowest and highest prices, so the pane can fit its price scale; then every
- * layer draws, in the order of the layers.
+ * layer draws, in the order of the layers. A hidden layer is neither read nor
+ * drawn, and takes no part in fitting the price scale.
+ * <p>
+ * The layers live in the sub-packages of the chart, one per kind of layer
+ * (the series, the indicators), so the contract is protected: the
+ * implementations override it and the pane, in this package, calls it.
  *
  * @author Miquel Sas
  */
-abstract class ChartLayer {
+public abstract class ChartLayer {
 
 	/**
 	 * The canvas, sized by the pane and not laid out by it.
 	 */
 	private final Canvas canvas = new Canvas();
+	/**
+	 * Whether the layer is shown.
+	 */
+	private boolean shown = true;
 
 	/**
 	 * Creates the layer and its canvas.
 	 */
-	ChartLayer() {
+	protected ChartLayer() {
 		canvas.setManaged(false);
 	}
 
@@ -49,23 +58,42 @@ abstract class ChartLayer {
 	}
 
 	/**
+	 * @return Whether the layer is shown.
+	 */
+	public boolean isShown() {
+		return shown;
+	}
+
+	/**
+	 * Shows or hides the layer and its canvas, set by the pane, which redraws.
+	 *
+	 * @param shown Whether the layer is shown.
+	 */
+	void setShown(boolean shown) {
+		this.shown = shown;
+		canvas.setVisible(shown);
+	}
+
+	/**
 	 * Reads the data of the visible slots, first phase of a redraw.
 	 *
 	 * @param firstSlot The first visible slot.
 	 * @param lastSlot  The last visible slot.
 	 * @throws Exception If the data can not be read.
 	 */
-	abstract void read(long firstSlot, long lastSlot) throws Exception;
+	protected abstract void read(long firstSlot, long lastSlot) throws Exception;
 
 	/**
-	 * @return The lowest price of the data read, or NaN if there is none.
+	 * @return The lowest price of the visible data read, or NaN if there is
+	 *         none.
 	 */
-	abstract double getMinimum();
+	protected abstract double getMinimum();
 
 	/**
-	 * @return The highest price of the data read, or NaN if there is none.
+	 * @return The highest price of the visible data read, or NaN if there is
+	 *         none.
 	 */
-	abstract double getMaximum();
+	protected abstract double getMaximum();
 
 	/**
 	 * Draws the data read on the canvas, already cleared, second phase of a
@@ -75,7 +103,7 @@ abstract class ChartLayer {
 	 * @param timeScale  The time scale.
 	 * @param priceScale The price scale of the pane.
 	 */
-	abstract void draw(GraphicsContext gc, TimeScale timeScale, PriceScale priceScale);
+	protected abstract void draw(GraphicsContext gc, TimeScale timeScale, PriceScale priceScale);
 
 	/**
 	 * Clears the canvas and draws the layer, clipped to the plot band of the

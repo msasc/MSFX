@@ -130,7 +130,8 @@ class TimeAxis extends Pane {
 		long firstSlot = timeScale.getFirstVisibleSlot();
 		long lastSlot = timeScale.getLastVisibleSlot();
 		double slotWidth = timeScale.getSlotWidth();
-		List<TimeTicks.Tick> ticks = TimeTicks.ticks(firstSlot, lastSlot, period, slotWidth, LABEL_SPACING);
+		SlotIndex index = timeScale.getIndex();
+		List<TimeTicks.Tick> ticks = TimeTicks.ticks(firstSlot, lastSlot, period, slotWidth, LABEL_SPACING, index);
 		double left = timeScale.getPlotLeft();
 		double right = timeScale.getPlotRight();
 		double firstLineY = ChartStyle.TICK + ChartStyle.PADDING + lineHeight / 2;
@@ -145,7 +146,7 @@ class TimeAxis extends Pane {
 		measure.setFont(ChartStyle.FONT);
 		for (TimeTicks.Tick tick : ticks) {
 			long slot = tick.slot();
-			double center = timeScale.toX(slot + 0.5);
+			double center = timeScale.slotX(slot);
 			double x = Math.floor(center) + 0.5;
 			if (x < left || x > right) {
 				continue;
