@@ -1,0 +1,55 @@
+# The training module of MSFX: forecast models trained with PyTorch on the data
+# prepared by the Java module (ADR 0001). The environment is managed by uv:
+# "uv sync" builds .venv from uv.lock, the exact versions, kept in Git.
+
+[project]
+name = "msfx"
+version = "0.1.0"
+description = "MSFX training module: forecast models trained with PyTorch on data prepared by Java"
+license = "Apache-2.0"
+authors = [{ name = "Miquel Sas" }]
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "numpy>=2.3",
+    "torch>=2.16",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "ruff>=0.14",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.17,<0.14"]
+build-backend = "uv_build"
+
+# PyTorch built for CUDA 13.2, the build of the GPU (Blackwell, compute
+# capability 12.0, needs CUDA 12.8 or later). The index is explicit: only
+# torch is taken from it, every other package from PyPI.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu132" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+# The uv cache is on C: and the project on D:, where hard links can't reach:
+# the packages are copied into .venv.
+[tool.uv]
+link-mode = "copy"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, modern syntax, likely bugs, docstrings.
+select = ["E", "W", "F", "I", "UP", "B", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

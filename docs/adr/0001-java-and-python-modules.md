@@ -1,7 +1,8 @@
 # 0001. A Java module and a Python module, data flowing from Java to Python
 
 - Date: 2026-12-06
-- Status: Accepted (the Python module is not set up yet)
+- Status: Accepted (the Python module set up in
+  [0030](0030-python-environment.md))
 
 ## Context
 

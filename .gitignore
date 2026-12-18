@@ -9,6 +9,14 @@ java/lib/javafx/
 # CMA metadata of a client application, kept local (input of CatalogCMAGenerator)
 java/res/cma/
 
+# --- Python -------------------------------------------------------
+# The environment, built by "uv sync" from uv.lock, and the caches of the tools
+python/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
 # --- Claude Code ---------------------------------------------------
 # Personal settings of this project, such as permissions, and the raw log of
 # session times, summarized in docs/development-time.md

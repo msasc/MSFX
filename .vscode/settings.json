@@ -18,6 +18,20 @@
         "editor.insertSpaces": false,
         "editor.tabSize": 4
     },
+    // Python: four spaces, the standard of the language, formatted by ruff with
+    // the settings of python/pyproject.toml.
+    "[python]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 4,
+        "editor.defaultFormatter": "charliermarsh.ruff"
+    },
+    // The interpreter of the environment built by uv, and its tests.
+    "python.defaultInterpreterPath": "${workspaceFolder}/python/.venv/Scripts/python.exe",
+    "python.testing.pytestEnabled": true,
+    "python.testing.cwd": "${workspaceFolder}/python",
+    "python.testing.pytestArgs": [
+        "tests"
+    ],
     // Libraries on the classpath: the JavaFX jars and the JDBC drivers. The drivers
     // are found at runtime by DriverManager, the adapters do not reference them.
     // Sources and javadoc jars are not libraries, the sources are attached.

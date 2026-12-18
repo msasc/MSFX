@@ -57,8 +57,8 @@ import msfx.lib.ui.chart.series.ChartType;
 
 /**
  * The view of a chart, placed in the docks. First stage, a skeleton: a toolbar
- * on top, with the type of chart, the price scale and the scroll bar of the
- * position, and under it a single pane
+ * on top, with the type of chart, the price scale, the scroll bar of the
+ * position and the information of a bar, and under it a single pane
  * with the bars of one series, its price axis at the right and its time axis
  * under it, the corner under the price axis empty.
  *
@@ -232,9 +232,10 @@ public class ChartView extends View {
 	 * Creates the toolbar, a row of controls on a shade of the background of
 	 * the chart: the drop-down of the type of chart, bars by default; the button
 	 * that switches the price scale between logarithmic and linear, showing the
-	 * current one; and the scroll bar that pans the chart, taking the rest of
-	 * the width. A row and not a JavaFX tool bar, which does not let a control
-	 * grow into the free space.
+	 * current one; the scroll bar that pans the chart, taking the rest of the
+	 * width; and at the right the information of the bar under the mouse, or of
+	 * the last one shown, its time and its prices. A row and not a JavaFX tool
+	 * bar, which does not let a control grow into the free space.
 	 *
 	 * @param pane The pane that the controls change.
 	 * @return The toolbar.
@@ -290,7 +291,8 @@ public class ChartView extends View {
 		Runnable followChart = () -> sync.follow();
 		pane.setOnRedraw(followChart);
 
-		HBox toolbar = new HBox(types, scale, scroll);
+		BarInfo barInfo = pane.getBarInfo();
+		HBox toolbar = new HBox(types, scale, scroll, barInfo);
 		toolbar.setAlignment(Pos.CENTER_LEFT);
 		toolbar.setSpacing(TOOLBAR_SPACING);
 		String style = ChartStyle.controlStyle();

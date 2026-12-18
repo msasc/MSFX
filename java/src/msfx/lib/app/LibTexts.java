@@ -89,6 +89,26 @@ public final class LibTexts {
 		 */
 		public static final Text SCROLL = new Text("lib.chart.scroll", "Position and share of the series shown");
 		/**
+		 * The tooltip of the information of the bar in the toolbar.
+		 */
+		public static final Text BAR = new Text("lib.chart.bar", "The bar under the mouse, or the last one shown");
+		/**
+		 * The short name of the open price of a bar.
+		 */
+		public static final Text BAR_OPEN = new Text("lib.chart.bar.open", "O");
+		/**
+		 * The short name of the high price of a bar.
+		 */
+		public static final Text BAR_HIGH = new Text("lib.chart.bar.high", "H");
+		/**
+		 * The short name of the low price of a bar.
+		 */
+		public static final Text BAR_LOW = new Text("lib.chart.bar.low", "L");
+		/**
+		 * The short name of the close price of a bar.
+		 */
+		public static final Text BAR_CLOSE = new Text("lib.chart.bar.close", "C");
+		/**
 		 * The menu of the indicators in the menu of the chart.
 		 */
 		public static final Text MENU_INDICATORS = new Text("lib.chart.menu.indicators", "Indicators");

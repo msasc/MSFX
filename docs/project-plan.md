@@ -56,7 +56,8 @@ Stated (2026-12-06), two modules:
   communicates with the data and trading providers (Interactive Brokers,
   Dukascopy and others). `msfx.lib` is its base.
 - **Python module**, with PyTorch: builds and runs the training of the
-  forecast models (4.1) and the agent (4.2). Not configured yet.
+  forecast models (4.1) and the agent (4.2). Set up on 2026-12-18 with uv,
+  Python 3.13 and PyTorch for CUDA 13.2 (ADR 0030).
 
 | Component | Module | State |
 |---|---|---|
@@ -65,7 +66,7 @@ Stated (2026-12-06), two modules:
 | `desktop`: menus, forms, tables, drill-in and drill-out navigation, simplified layouts | Java 25, JavaFX | Next |
 | Financial charts in `desktop`: quotes, indicators, supports and resistances | Java 25, JavaFX | After `desktop` |
 | Providers: Interactive Brokers, Dukascopy and others; history, quotes, orders | Java 25 | Later |
-| Training: forecast models and agent | Python, PyTorch | Later |
+| Training: forecast models and agent | Python, PyTorch | Environment set up; first forecast next (4.4) |
 
 Databases: SQL Server is the development and test target, Oracle is kept
 correct for portability, and PostgreSQL or MariaDB may come if licensing costs
@@ -304,6 +305,76 @@ deferred:
    fits here), fast, and storing or streaming the results: a different
    requirement from drawing one chart on screen, to be known from the start
    of the design.
+
+### 4.4 First path: a forecast of the trend spine
+
+Proposed by Claude and agreed (2026-12-18), step by step:
+
+1. **The Python module.** Environment, PyTorch on the GPU, the project in
+   `python/` and its conventions. Done 2026-12-18 (ADR 0030).
+2. **Data from Java to Python.** A dataset as a folder of files: the arrays
+   in NumPy `.npy` (a short header and the raw numbers, written by Java
+   without libraries) and a JSON manifest of how it was built (instrument,
+   time frame, indicator and parameters, fragment length, horizon,
+   normalization, time ranges of training, validation and test); exported by
+   a Java action over QUOTES and the indicators; a round trip tested on both
+   sides. The same format will carry the chart images (4.3). In
+   `F:\TRX_TRAIN`.
+3. **The first forecast.** The trend spine is centered: at the last bar its
+   final values over the last half window are not known yet, only the
+   provisional ones. The model sees the bars up to *t* and the spine as known
+   at *t*; its target is the final spine from *t* minus half a window to
+   *t + h*. Baselines to beat: the provisional spine itself, and its last
+   slope extended. Fragments normalized to relative prices, split by time, a
+   small model first; each training run in a run folder with its settings and
+   results. A longer analysis before code.
+4. **Forecasts back on the chart.** Recommended: the trained model exported
+   to ONNX and run in Java with ONNX Runtime, as a forecast layer computed for
+   the visible range like an indicator, with no Python at run time; the
+   alternatives are files of predictions for fixed ranges, or Python as a
+   service. Decided at that step.
+5. **Evaluate and iterate.** Against the baselines on the later data, looked
+   at on the chart; then more inputs (indicators, images) and the horizon.
+
+**The training sets** (discussed 2026-12-18, before step 2):
+
+- **What is forecast.** The three lines of the trend spine, the curve and its
+  band. Proposed: forecast the spine and its deviation σ (as a logarithm),
+  the lines being spine ± *k*σ, so *k* stays free.
+- **A set** is the context (the bars up to *t*) and the result (the bars
+  after it). The author thinks of lengths in time ("3 months and 2 to 4 weeks
+  of results" was a daily example); the set length depends on the time frame,
+  and the spine width on the set length: the first parameters to balance.
+- **Proposed: ratios** rather than one percentage. The context in spine
+  widths (*C*/*w*: 2, 3, 4, 6) and the horizon in half windows (*H*/(*w*/2),
+  trained up to 4 and read at every step, so one training gives the error at
+  every horizon); skill against the baseline at each step; 3 seeds per
+  setting. Still to confirm by the author: whether the width or the set
+  length comes first (the grid is the same).
+- **H01 first** (author, 2026-12-18): the most data (about 147,000 bars per
+  forex pair since 2003, 70,000 per index since 2013), and the blanks removed
+  correctly: the bars that exist, one after another, as the indicators use
+  them. Lengths in bars named after the forex week, 1 day = 24 bars, 1 week =
+  120 (the indexes, with a daily break, have 114 or 115 in a normal week).
+  Proposed widths 24, 48 and 120 bars; open question to the author: the
+  widths used on hourly charts.
+- **One model or one per instrument**, to be measured: per instrument, global,
+  global without the instrument tested, global then fine-tuned; prices
+  normalized (logarithm relative to the price at *t*, divided by the recent
+  σ); the same calendar cut for every instrument, since correlated
+  instruments would leak; 5 instruments in 2 families are enough to start,
+  not to conclude: more to download from Dukascopy before deciding.
+- **Proposed change to step 2:** the context and the horizon are settings of
+  each run, not of the export. Java exports the whole series per instrument,
+  time frame and spine width (the bars, the final spine and σ, the
+  provisional tail known at each bar), and Python cuts the sets, so the grid
+  runs without exporting again.
+- **The daily test bars are UTC days**, against ADR 0020: each week has a
+  short Sunday bar with the first 2 or 3 hours of the trading week (forex
+  opens Sunday 17:00 New York, 21:00 or 22:00 UTC). Proposed, waiting for
+  the go: rebuild D01 from H01 with the session closing at 17:00 New York,
+  dated by the day it closes, `BAR_TIME` at 00:00 UTC of that day (to
+  confirm), by a task in `app.trx.action.tmp`. Not needed for H01.
 
 ## 5. Java development
 
@@ -1194,3 +1265,12 @@ table is created.
   needed, never the whole series at opening, a limit of an eighth of the
   maximum heap per chart (generous: 128 GB of RAM). A level of detail for
   the first full zoom-out, only if it is slow.
+- 2026-12-18: the path to a first forecast of the trend spine agreed (4.4);
+  its first step done, the Python module (ADR 0030): uv, Python 3.13,
+  PyTorch 2.16 for CUDA 13.2, the GPU training 18 times faster than the CPU
+  on the check; four spaces, f-strings and Google docstrings in Python; the
+  data of the training in `F:\TRX_TRAIN`.
+- 2026-12-18: the training sets discussed (4.4): ratios of context, horizon
+  and spine width, H01 first, one model or one per instrument to be measured;
+  the daily test bars found to be UTC days with a short Sunday bar, a
+  rebuild from H01 proposed. The chart toolbar shows the bar under the mouse.

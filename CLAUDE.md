@@ -44,6 +44,7 @@ desktop and task concurrency packages) must be as well defined as possible.
   `ui.chart`: the chart view, its root classes. `ChartView` (with its
   toolbar), `ChartPane` (canvas layers and the mouse lines), `ChartLayer`
   (the public layer contract), `LineDrawer`, `PriceAxis`, `TimeAxis`,
+  `BarInfo` (the time and prices of the bar under the mouse, in the toolbar),
   `ChartStyle` (shared colors, font and sizes); one sub-package per kind of
   layer: `ui.chart.series` (`SeriesLayer`: line, bar or candle,
   `ChartType`), `ui.chart.indicators` (`Indicator`, `IndicatorData`,
@@ -76,6 +77,12 @@ desktop and task concurrency packages) must be as well defined as possible.
   `test.claude`, in sub-packages as needed, never as scratch files.
 - `java/lib`: JDK and JavaFX (not in Git, downloaded separately) and the JDBC
   drivers. `java/doc` is generated Javadoc.
+- `python`: the training module, managed by uv (`pyproject.toml`, `uv.lock`
+  in Git, `.venv` built by `uv sync`), Python 3.13 and PyTorch for CUDA 13.2.
+  The package `msfx` in `src/msfx`: `check` (the environment and the GPU,
+  `uv run python -m msfx.check`). Tests in `python/tests`, run with
+  `uv run pytest`. The data of the training lives in `F:\TRX_TRAIN`, outside
+  the repository. Setting up a machine: [docs/setup.md](docs/setup.md).
 
 ## Databases
 
@@ -98,7 +105,10 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   shows results; Python (PyTorch) trains; data flows from Java to Python
   ([0001](docs/adr/0001-java-and-python-modules.md)). Applications live in
   `msfx.app`, never imported by the library
-  ([0002](docs/adr/0002-application-package-and-library-boundary.md)).
+  ([0002](docs/adr/0002-application-package-and-library-boundary.md)). The
+  Python module: uv with a lock file, Python 3.13, PyTorch for CUDA 13.2 on
+  native Windows, four spaces, f-strings and Google docstrings
+  ([0030](docs/adr/0030-python-environment.md)).
 - **Sessions.** Self-contained, nothing shared between them; a static
   registry by identifier, the desktop session as `MASTER`
   ([0012](docs/adr/0012-sessions-self-contained.md)). Desktop code uses
@@ -151,7 +161,9 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   redraw per frame; no JavaFX in the data and the scales; price scale
   logarithmic by default or linear; a price axis at the right and a time axis
   below, with the labels of the mouse; a toolbar with the type of chart (line,
-  bar, candle), Log/Lin and a scroll bar that pans and shows the share visible
+  bar, candle), Log/Lin, a scroll bar that pans and shows the share visible,
+  and the bar under the mouse (or the last one shown): the day with its name,
+  the time and the prices, with the decimals the source gives
   ([0021](docs/adr/0021-chart-view-canvas-layers.md)). Indicators on a
   layer over the bars: computed apart from drawing, on the bars without the
   empty slots, with their bars back read in growing windows, taking part in
@@ -301,7 +313,13 @@ the fixed rows of `TIME_FRAMES` are inserted.
   definitions (titles, headers, labels, descriptions, labels of possible
   values), which are the English defaults of the localized strings.
 - Apache license header, `@author Miquel Sas`, Javadoc on every member.
-- Indentation: tabs everywhere, never spaces.
+- Indentation: tabs everywhere in Java, never spaces.
+- Python follows the rules that fit it, with its own customs where they
+  differ (ADR 0030): four spaces, never tabs; f-strings instead of the
+  `StringBuilder` rule; Google-style docstrings (`Args:`, `Returns:`) on every
+  module, class and function and type hints on every signature; the Apache
+  header as `#` comments and `Author: Miquel Sas` in the module docstring;
+  ruff lints and formats (120 columns); locals before use, as in Java.
 - Line length, as the Eclipse formatter in VS Code sets it: code up to 120
   columns; comments (Javadoc, block and `//` lines) up to 80 columns counted
   from where the comment starts, not from the margin. Comments are written as

@@ -160,6 +160,15 @@ public class CachedBarSource implements BarSource {
 	}
 
 	/**
+	 * @return The number of decimals of the prices.
+	 */
+	@Override
+	public int getPriceDecimals() {
+		int decimals = source.getPriceDecimals();
+		return decimals;
+	}
+
+	/**
 	 * @return The start time of the first bar, read once, or -1 if there are no
 	 *         bars.
 	 * @throws Exception If the bars can not be read.

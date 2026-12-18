@@ -35,3 +35,4 @@ its file with the status "Superseded by NNNN".
 | [0027](0027-time-axis-without-empty-slots.md) | Time axis with or without the empty slots, chosen at opening | 2026-12-13 |
 | [0028](0028-band-of-the-averages.md) | A band of deviations against the curve for every average | 2026-12-13 |
 | [0029](0029-cache-of-bars-by-blocks.md) | A cache of the bars of a chart, by blocks read when needed | 2026-12-18 |
+| [0030](0030-python-environment.md) | The Python module: uv, PyTorch for CUDA 13.2, its conventions | 2026-12-18 |

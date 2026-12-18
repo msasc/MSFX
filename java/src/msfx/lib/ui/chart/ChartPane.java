@@ -70,6 +70,10 @@ class ChartPane extends Pane {
 	 * The factor of the slot width for each step of the wheel.
 	 */
 	private static final double ZOOM_FACTOR = 1.1;
+	/**
+	 * The slot under the mouse when the mouse is not over the pane.
+	 */
+	private static final long NO_SLOT = Long.MIN_VALUE;
 
 	/**
 	 * The timer that redraws the pane, at most once per frame, when it is marked
@@ -125,6 +129,11 @@ class ChartPane extends Pane {
 	 */
 	private final TimeAxis timeAxis;
 	/**
+	 * The information of the bar under the mouse, or of the last one shown,
+	 * placed by the view in the toolbar.
+	 */
+	private final BarInfo barInfo;
+	/**
 	 * The layer of the bars of the series.
 	 */
 	private final SeriesLayer seriesLayer;
@@ -161,6 +170,11 @@ class ChartPane extends Pane {
 	 */
 	private double dragX;
 	/**
+	 * The slot under the mouse, or {@link #NO_SLOT} when the mouse is not over
+	 * the pane.
+	 */
+	private long cursorSlot = NO_SLOT;
+	/**
 	 * The action run after each redraw, or null for none.
 	 */
 	private Runnable onRedraw;
@@ -183,6 +197,8 @@ class ChartPane extends Pane {
 		this.mode = mode;
 		long period = source.getPeriod().toMillis();
 		this.timeAxis = new TimeAxis(timeScale, period);
+		int decimals = source.getPriceDecimals();
+		this.barInfo = new BarInfo(period, decimals);
 		setBackground(ChartStyle.background());
 		setMinSize(0, 0);
 		setCursor(Cursor.CROSSHAIR);
@@ -297,11 +313,13 @@ class ChartPane extends Pane {
 		showMouseLines(true);
 		priceAxis.showCursor(lineY);
 		timeAxis.showCursor(slot, lineX);
+		cursorSlot = slot;
+		showBarInfo();
 	}
 
 	/**
 	 * Shows or hides the lines of the mouse; hiding them also hides the labels
-	 * of the mouse on the axes.
+	 * of the mouse on the axes, and the information shows the last bar.
 	 *
 	 * @param show True to show the lines of the mouse, false to hide them.
 	 */
@@ -311,7 +329,28 @@ class ChartPane extends Pane {
 		if (!show) {
 			priceAxis.hideCursor();
 			timeAxis.hideCursor();
+			cursorSlot = NO_SLOT;
+			showBarInfo();
 		}
+	}
+
+	/**
+	 * Shows in the information the bar under the mouse, or the last one shown
+	 * when the mouse is not over the pane, from the bars of the series read
+	 * last; nothing while the bars are hidden.
+	 */
+	private void showBarInfo() {
+		Bars bars = seriesLayer.getBars();
+		boolean shown = seriesLayer.isShown();
+		if (bars == null || !shown) {
+			barInfo.clear();
+			return;
+		}
+		if (cursorSlot == NO_SLOT) {
+			barInfo.showLast(bars);
+			return;
+		}
+		barInfo.show(cursorSlot, bars);
 	}
 
 	/**
@@ -353,6 +392,7 @@ class ChartPane extends Pane {
 		}
 		priceAxis.redraw();
 		timeAxis.redraw();
+		showBarInfo();
 		if (onRedraw != null) {
 			onRedraw.run();
 		}
@@ -519,6 +559,13 @@ class ChartPane extends Pane {
 	 */
 	TimeAxis getTimeAxis() {
 		return timeAxis;
+	}
+
+	/**
+	 * @return The information of the bar, placed by the view in the toolbar.
+	 */
+	BarInfo getBarInfo() {
+		return barInfo;
 	}
 
 	/**

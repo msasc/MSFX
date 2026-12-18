@@ -119,6 +119,14 @@ public class SeriesLayer extends ChartLayer {
 	}
 
 	/**
+	 * @return The bars of the visible slots read last, or null before the first
+	 *         read.
+	 */
+	public Bars getBars() {
+		return bars;
+	}
+
+	/**
 	 * Reads the bars of the visible slots from the source.
 	 *
 	 * @param firstSlot The first visible slot.

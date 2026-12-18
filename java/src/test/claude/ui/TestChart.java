@@ -21,6 +21,7 @@ import static test.claude.Check.*;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.LongStream;
 
 import msfx.lib.app.Text;
@@ -107,6 +108,14 @@ public class TestChart {
 		}
 
 		/**
+		 * @return No decimals: the prices are the slots.
+		 */
+		@Override
+		public int getPriceDecimals() {
+			return 0;
+		}
+
+		/**
 		 * @return The start of slot 0.
 		 */
 		@Override
@@ -187,6 +196,14 @@ public class TestChart {
 		@Override
 		public Duration getPeriod() {
 			return source.getPeriod();
+		}
+
+		/**
+		 * @return The decimals of the test source.
+		 */
+		@Override
+		public int getPriceDecimals() {
+			return source.getPriceDecimals();
 		}
 
 		/**
@@ -605,6 +622,11 @@ public class TestChart {
 		equal("Mouse label, intraday", String.join(" ", TimeTicks.cursorLines(slot, HOUR)), "26/12/11 21:00");
 		long daySlot = Slots.slotOf(millis("2026-12-11T00:00"), day);
 		equal("Mouse label, daily", String.join(" ", TimeTicks.cursorLines(daySlot, day)), "26/12/11");
+		equal("Bar time, intraday", TimeTicks.barTime(slot, HOUR), "26/12/11 21:00");
+		equal("Bar time, daily", TimeTicks.barTime(daySlot, day), "26/12/11");
+		equal("Day name", TimeTicks.dayName(slot, HOUR, Locale.ENGLISH), "Fri");
+		equal("Day names from Monday", String.join(" ", TimeTicks.dayNames(Locale.ENGLISH)),
+				"Mon Tue Wed Thu Fri Sat Sun");
 	}
 
 	/**

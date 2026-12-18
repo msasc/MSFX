@@ -56,6 +56,15 @@
             "cwd": "${workspaceFolder}/java"
         },
         {
+            "type": "debugpy",
+            "name": "msfx.check (Python)",
+            "request": "launch",
+            "module": "msfx.check",
+            "python": "${workspaceFolder}/python/.venv/Scripts/python.exe",
+            "cwd": "${workspaceFolder}/python",
+            "justMyCode": true
+        },
+        {
             "type": "java",
             "name": "HelloFx",
             "request": "launch",

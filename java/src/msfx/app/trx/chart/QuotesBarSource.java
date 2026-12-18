@@ -79,15 +79,21 @@ public class QuotesBarSource implements BarSource {
 	 * The period of the time frame.
 	 */
 	private final Duration period;
+	/**
+	 * The number of decimals of the prices of the instrument.
+	 */
+	private final int priceDecimals;
 
 	/**
-	 * Creates the source, reading the unit and the size of the time frame.
+	 * Creates the source, reading the unit and the size of the time frame and
+	 * the decimals of the prices of the instrument.
 	 *
 	 * @param db           The engine of the application database.
 	 * @param serverId     The code of the server.
 	 * @param instrumentId The code of the instrument.
 	 * @param timeFrameId  The code of the time frame.
-	 * @throws SQLException If the time frame can not be read or does not exist.
+	 * @throws SQLException If the time frame or the instrument can not be read
+	 *                      or does not exist.
 	 */
 	public QuotesBarSource(DBEngine db, String serverId, String instrumentId, String timeFrameId) throws SQLException {
 		this.db = db;
@@ -96,6 +102,41 @@ public class QuotesBarSource implements BarSource {
 		this.instrumentId = new Value(instrumentId);
 		this.timeFrameId = new Value(timeFrameId);
 		this.period = readPeriod(timeFrameId);
+		this.priceDecimals = readPriceDecimals(serverId, instrumentId);
+	}
+
+	/**
+	 * Reads the number of decimals of the prices of the instrument.
+	 *
+	 * @param server     The code of the server.
+	 * @param instrument The code of the instrument.
+	 * @return The decimals.
+	 * @throws SQLException If the instrument can not be read or does not exist.
+	 */
+	private int readPriceDecimals(String server, String instrument) throws SQLException {
+		Table instruments = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.INSTRUMENTS);
+		ColumnList columns = instruments.columns();
+		Column decimalsColumn = columns.get(CatalogProviderTRX.INSTRUMENTS_PRICE_DECIMALS);
+		QSelect select = new QSelect(db);
+		select.from(instruments, "I");
+		select.addColumn("I.PRICE_DECIMALS", CatalogProviderTRX.INSTRUMENTS_PRICE_DECIMALS, decimalsColumn);
+		QWhere where = select.getWhere();
+		where.cond("I.SERVER_ID = ?", serverId);
+		where.cond(Logical.AND, "I.INSTRUMENT_ID = ?", instrumentId);
+		List<Record> records = select.readList();
+		if (records.isEmpty()) {
+			StringBuilder msg = new StringBuilder();
+			msg.append("Instrument ");
+			msg.append(instrument);
+			msg.append(" of server ");
+			msg.append(server);
+			msg.append(" not found");
+			throw new SQLException(msg.toString());
+		}
+		Record record = records.get(0);
+		Value decimalsValue = record.getValue(0);
+		int decimals = decimalsValue.getInteger();
+		return decimals;
 	}
 
 	/**
@@ -156,6 +197,14 @@ public class QuotesBarSource implements BarSource {
 	@Override
 	public Duration getPeriod() {
 		return period;
+	}
+
+	/**
+	 * @return The number of decimals of the prices of the instrument.
+	 */
+	@Override
+	public int getPriceDecimals() {
+		return priceDecimals;
 	}
 
 	/**

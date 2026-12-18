@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import msfx.lib.util.Dates;
 
@@ -37,7 +38,8 @@ import msfx.lib.util.Dates;
  * years.</li>
  * </ul>
  * The first day of a quarter is written with the year, yy/mm/dd. The label of
- * the mouse shows the start of its slot in full.
+ * the mouse shows the start of its slot in full, and the information of the
+ * bar in the toolbar shows it on one line, with the name of the day apart.
  *
  * @author Miquel Sas
  */
@@ -166,6 +168,10 @@ public class TimeTicks {
 	 * The format of the time.
 	 */
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+	/**
+	 * The format of the name of the day in short, in the locale it is given.
+	 */
+	private static final DateTimeFormatter DAY_NAME = DateTimeFormatter.ofPattern("EEE");
 
 	/**
 	 * Returns the kind of a chart by its period.
@@ -266,6 +272,62 @@ public class TimeTicks {
 			lines.add(hour);
 		}
 		return lines;
+	}
+
+	/**
+	 * Returns the start of a slot in full on one line: the day and, in an
+	 * intraday chart, the time, like "26/12/14 09:00".
+	 *
+	 * @param slot   The slot.
+	 * @param period The period of the slots, in milliseconds.
+	 * @return The text.
+	 */
+	public static String barTime(long slot, long period) {
+		long millis = Slots.timeOf(slot, period);
+		LocalDateTime time = Dates.fromEpochMilli(millis);
+		StringBuilder text = new StringBuilder();
+		text.append(time.format(FULL_DAY));
+		Kind kind = kindOf(period);
+		if (kind == Kind.INTRADAY) {
+			text.append(" ");
+			text.append(time.format(TIME));
+		}
+		return text.toString();
+	}
+
+	/**
+	 * Returns the name of the day of the start of a slot, in short, like "Mon".
+	 *
+	 * @param slot   The slot.
+	 * @param period The period of the slots, in milliseconds.
+	 * @param locale The locale of the name.
+	 * @return The name.
+	 */
+	public static String dayName(long slot, long period, Locale locale) {
+		long millis = Slots.timeOf(slot, period);
+		LocalDateTime time = Dates.fromEpochMilli(millis);
+		DateTimeFormatter format = DAY_NAME.withLocale(locale);
+		String name = time.format(format);
+		return name;
+	}
+
+	/**
+	 * Returns the names of the seven days of the week, in short, from Monday,
+	 * to give their label the width of the widest one.
+	 *
+	 * @param locale The locale of the names.
+	 * @return The names.
+	 */
+	public static List<String> dayNames(Locale locale) {
+		DateTimeFormatter format = DAY_NAME.withLocale(locale);
+		LocalDate monday = LocalDate.of(2026, 12, 14);
+		List<String> names = new ArrayList<>();
+		for (int i = 0; i < 7; i++) {
+			LocalDate day = monday.plusDays(i);
+			String name = day.format(format);
+			names.add(name);
+		}
+		return names;
 	}
 
 	/**

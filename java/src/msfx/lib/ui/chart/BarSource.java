@@ -36,6 +36,12 @@ public interface BarSource {
 	Duration getPeriod();
 
 	/**
+	 * @return The number of decimals of the prices, the precision of the
+	 *         instrument, to write them.
+	 */
+	int getPriceDecimals();
+
+	/**
 	 * Returns the start time of the first bar, which limits the zoom out: the
 	 * chart can zoom out until the whole series fits.
 	 *
