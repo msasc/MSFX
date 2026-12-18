@@ -34,3 +34,4 @@ its file with the status "Superseded by NNNN".
 | [0026](0026-texts-owned-by-the-code.md) | Texts as constants, English owned by the code, keys owner first | 2026-12-13 |
 | [0027](0027-time-axis-without-empty-slots.md) | Time axis with or without the empty slots, chosen at opening | 2026-12-13 |
 | [0028](0028-band-of-the-averages.md) | A band of deviations against the curve for every average | 2026-12-13 |
+| [0029](0029-cache-of-bars-by-blocks.md) | A cache of the bars of a chart, by blocks read when needed | 2026-12-18 |

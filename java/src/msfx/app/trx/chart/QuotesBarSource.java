@@ -40,7 +40,7 @@ import msfx.lib.util.Dates;
 /**
  * The source of the bars of a chart over the table of the quotes: the quotes
  * of an instrument of a server in a time frame. Each read is a select of the
- * range asked, with no cache.
+ * range asked; the chart keeps what it reads in its cache.
  *
  * @author Miquel Sas
  */

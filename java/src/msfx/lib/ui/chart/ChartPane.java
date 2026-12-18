@@ -101,7 +101,7 @@ class ChartPane extends Pane {
 	 */
 	private final Desktop desktop;
 	/**
-	 * The source of the bars.
+	 * The source of the bars, through the cache shared by the layers.
 	 */
 	private final BarSource source;
 	/**
@@ -173,12 +173,13 @@ class ChartPane extends Pane {
 	 * Creates the pane of the bars of a series.
 	 *
 	 * @param desktop The desktop, to report an exception.
-	 * @param source  The source of the bars.
+	 * @param source  The source of the bars, read through a cache.
 	 * @param mode    The slots of the time axis, all or only those with a bar.
 	 */
 	ChartPane(Desktop desktop, BarSource source, TimeAxisMode mode) {
+		CachedBarSource cached = new CachedBarSource(source);
 		this.desktop = desktop;
-		this.source = source;
+		this.source = cached;
 		this.mode = mode;
 		long period = source.getPeriod().toMillis();
 		this.timeAxis = new TimeAxis(timeScale, period);
@@ -186,7 +187,7 @@ class ChartPane extends Pane {
 		setMinSize(0, 0);
 		setCursor(Cursor.CROSSHAIR);
 
-		this.seriesLayer = new SeriesLayer(source);
+		this.seriesLayer = new SeriesLayer(cached);
 		addLayer(seriesLayer);
 		configureMouseLine(vertical);
 		configureMouseLine(horizontal);

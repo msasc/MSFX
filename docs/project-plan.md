@@ -1189,3 +1189,8 @@ table is created.
   (1.77 million bars) redraws in under a second, accepted. Next: indicators,
   with their own `IndicatorData`; the first one a curve fitting indicator,
   after discussing curve fitting strategies and the fastest options.
+- 2026-12-18: the bars of a chart kept in a cache (ADR 0029), at the author's
+  request for the small time frames: blocks of 1024 slots read when first
+  needed, never the whole series at opening, a limit of an eighth of the
+  maximum heap per chart (generous: 128 GB of RAM). A level of detail for
+  the first full zoom-out, only if it is slow.

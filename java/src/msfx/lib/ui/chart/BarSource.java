@@ -20,8 +20,9 @@ import java.time.Duration;
 /**
  * The source of the bars of a chart: one series, an instrument in a period,
  * implemented by the application over its data, so the library never sees
- * where the bars are stored. The chart reads only the range it shows, each
- * time it draws; there is no cache.
+ * where the bars are stored. The chart reads the range it shows each time it
+ * draws, through a {@link CachedBarSource} that keeps the blocks of slots
+ * read, so an implementation reads what it is asked, with no cache of its own.
  * <p>
  * Times are milliseconds since the epoch, in UTC, the start of the bars.
  *

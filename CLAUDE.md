@@ -58,6 +58,7 @@ desktop and task concurrency packages) must be as well defined as possible.
   (the narrow interface of the data), `Bars`, `Slots`, `SlotIndex` (positions
   of the axis to slots, all or only those with a bar, by `TimeAxisMode`),
   `TimeScale` (in positions),
+  `CachedBarSource` (the cache of a chart, by blocks),
   `PriceScale`, `Ticks` (round values of the price labels), `TimeTicks`
   (calendar labels of the time axis).
   TRX implements the source over QUOTES in `app.trx.chart`, where
@@ -142,7 +143,11 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   the slots with a bar, chosen when the chart opens (on by default in TRX),
   the union of the slots of the series when they are superposed
   ([0027](docs/adr/0027-time-axis-without-empty-slots.md)); the data through a
-  narrow `BarSource`, read per redraw with no cache (local database); one
+  narrow `BarSource`, read per redraw through a cache per chart
+  (`CachedBarSource`): blocks of 1024 slots read when first needed, runs of
+  missing blocks in one read, the least recently used dropped beyond an
+  eighth of the maximum heap
+  ([0029](docs/adr/0029-cache-of-bars-by-blocks.md)); one
   redraw per frame; no JavaFX in the data and the scales; price scale
   logarithmic by default or linear; a price axis at the right and a time axis
   below, with the labels of the mouse; a toolbar with the type of chart (line,

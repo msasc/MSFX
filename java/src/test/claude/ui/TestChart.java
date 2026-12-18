@@ -30,6 +30,7 @@ import msfx.lib.md.Record;
 import msfx.lib.md.Value;
 import msfx.lib.ui.chart.BarSource;
 import msfx.lib.ui.chart.Bars;
+import msfx.lib.ui.chart.CachedBarSource;
 import msfx.lib.ui.chart.PriceScale;
 import msfx.lib.ui.chart.SlotIndex;
 import msfx.lib.ui.chart.Slots;
@@ -47,7 +48,8 @@ import test.claude.Check;
 
 /**
  * Tests the parts of the chart without JavaFX: {@link Slots}, {@link Bars},
- * {@link TimeScale} and {@link PriceScale}. The drawing is tried in TRXApp.
+ * {@link CachedBarSource}, {@link TimeScale} and {@link PriceScale}. The
+ * drawing is tried in TRXApp.
  *
  * @author Miquel Sas
  */
@@ -70,6 +72,7 @@ public class TestChart {
 		slots();
 		slotIndex();
 		bars();
+		cache();
 		timeScale();
 		priceScale();
 		ticks();
@@ -150,6 +153,186 @@ public class TestChart {
 				}
 			}
 		}
+	}
+
+	/**
+	 * A source over the test source with density 7 that counts its reads and
+	 * keeps the range of the last read of bars.
+	 */
+	private static class CountingSource implements BarSource {
+		/**
+		 * The source read.
+		 */
+		private final TestSource source = new TestSource(7);
+		/**
+		 * The reads of bars.
+		 */
+		private int reads = 0;
+		/**
+		 * The reads of the first and the last time.
+		 */
+		private int timeReads = 0;
+		/**
+		 * The first slot of the last read of bars.
+		 */
+		private long lastFrom;
+		/**
+		 * The last slot of the last read of bars.
+		 */
+		private long lastTo;
+
+		/**
+		 * @return One hour.
+		 */
+		@Override
+		public Duration getPeriod() {
+			return source.getPeriod();
+		}
+
+		/**
+		 * @return The start of slot 0, counted.
+		 */
+		@Override
+		public long getFirstTime() {
+			timeReads++;
+			return source.getFirstTime();
+		}
+
+		/**
+		 * @return The start of slot 999, counted.
+		 */
+		@Override
+		public long getLastTime() {
+			timeReads++;
+			return source.getLastTime();
+		}
+
+		/**
+		 * @return The start times of the slots with a bar.
+		 */
+		@Override
+		public long[] readTimes() {
+			return source.readTimes();
+		}
+
+		/**
+		 * Counts the read, keeps its range and sets the bars.
+		 *
+		 * @param bars The bars, empty, that give the range.
+		 */
+		@Override
+		public void readBars(Bars bars) {
+			reads++;
+			lastFrom = bars.getFirstSlot();
+			lastTo = lastFrom + bars.size() - 1;
+			source.readBars(bars);
+		}
+
+		/**
+		 * @return The number of reads of bars and the first and last slots of
+		 *         the last one, separated by spaces.
+		 */
+		String lastRead() {
+			StringBuilder b = new StringBuilder();
+			b.append(reads);
+			b.append(" ");
+			b.append(lastFrom);
+			b.append(" ");
+			b.append(lastTo);
+			return b.toString();
+		}
+	}
+
+	/**
+	 * Checks the cache of bars: blocks read once, consecutive missing blocks in
+	 * one read, the times read once, and the limit of blocks.
+	 */
+	private static void cache() {
+		section("Cache of bars");
+		CountingSource counted = new CountingSource();
+		CachedBarSource cache = new CachedBarSource(counted);
+		try {
+			Bars first = read(cache, 100, 109);
+			equal("A range read first: its whole block, in one read", counted.lastRead(), "1 0 1023");
+			equal("The bars of the source", String.valueOf(same(first, direct(100, 109))), "true");
+			read(cache, 500, 600);
+			equal("A range in a block kept: no read", String.valueOf(counted.reads), "1");
+			read(cache, 1000, 3000);
+			equal("The missing blocks after a kept one, in one read", counted.lastRead(), "2 1024 3071");
+			read(cache, 5120, 5130);
+			Bars across = read(cache, 2000, 6000);
+			equal("Only the missing blocks between kept ones", counted.lastRead(), "4 3072 5119");
+			equal("Across blocks, the bars of the source", String.valueOf(same(across, direct(2000, 6000))), "true");
+			cache.getFirstTime();
+			cache.getFirstTime();
+			cache.getLastTime();
+			cache.getLastTime();
+			equal("The first and the last time read once", String.valueOf(counted.timeReads), "2");
+
+			int block = CachedBarSource.BLOCK_SLOTS;
+			CountingSource small = new CountingSource();
+			CachedBarSource limited = new CachedBarSource(small, 2);
+			read(limited, 0, 0);
+			read(limited, block, block);
+			read(limited, 2 * block, 2 * block);
+			read(limited, 2 * block, 2 * block);
+			equal("At the limit, a block used last is kept", String.valueOf(small.reads), "3");
+			read(limited, 0, 0);
+			equal("Beyond the limit, the least recently used is dropped", String.valueOf(small.reads), "4");
+			CachedBarSource narrow = new CachedBarSource(new CountingSource(), 2);
+			Bars wide = read(narrow, 0, 5 * block - 1);
+			equal("A run of missing blocks longer than the limit, the bars of the source",
+					String.valueOf(same(wide, direct(0, 5 * block - 1))), "true");
+		} catch (Exception exc) {
+			equal("Cache of bars", exc.getMessage(), "no exception");
+		}
+		error("A cache of no blocks", IllegalArgumentException.class, () -> new CachedBarSource(counted, 0));
+	}
+
+	/**
+	 * @param source The source.
+	 * @param from   The first slot.
+	 * @param to     The last slot.
+	 * @return The bars of the slots, read from the source.
+	 * @throws Exception If the bars can not be read.
+	 */
+	private static Bars read(BarSource source, long from, long to) throws Exception {
+		Bars bars = new Bars(HOUR, from, (int) (to - from + 1));
+		source.readBars(bars);
+		return bars;
+	}
+
+	/**
+	 * @param from The first slot.
+	 * @param to   The last slot.
+	 * @return The bars of the slots, read from the test source with density 7.
+	 */
+	private static Bars direct(long from, long to) {
+		Bars bars = new Bars(HOUR, from, (int) (to - from + 1));
+		new TestSource(7).readBars(bars);
+		return bars;
+	}
+
+	/**
+	 * @param a Some bars.
+	 * @param b Other bars.
+	 * @return True if both have the same slots and the same prices, the empty
+	 *         slots in the same places.
+	 */
+	private static boolean same(Bars a, Bars b) {
+		if (a.getFirstSlot() != b.getFirstSlot() || a.size() != b.size()) {
+			return false;
+		}
+		for (int i = 0; i < a.size(); i++) {
+			boolean equal = Double.compare(a.getOpen(i), b.getOpen(i)) == 0
+					&& Double.compare(a.getHigh(i), b.getHigh(i)) == 0
+					&& Double.compare(a.getLow(i), b.getLow(i)) == 0
+					&& Double.compare(a.getClose(i), b.getClose(i)) == 0;
+			if (!equal) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

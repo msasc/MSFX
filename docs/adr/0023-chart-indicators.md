@@ -47,7 +47,8 @@ exploring the chart; it is not considered here.
   indicator are read the same way after the range
   ([0024](0024-trend-spine.md)).
 - **Each indicator layer reads its own bars** on each redraw, as the series
-  layer does, with no cache.
+  layer does, with no cache (since [0029](0029-cache-of-bars-by-blocks.md),
+  through the cache of the chart).
 - **Indicators take part in fitting the price scale** with their visible
   values, so an overlay never runs off the pane.
 - **Installed from the menu of the chart**, a popup opened with the secondary

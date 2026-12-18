@@ -140,6 +140,31 @@ public class Bars {
 	}
 
 	/**
+	 * Copies the slots that another range of bars has in common with this one,
+	 * the empty slots too.
+	 *
+	 * @param other The bars of the other range.
+	 * @throws IllegalArgumentException If the periods differ.
+	 */
+	void copyFrom(Bars other) {
+		if (other.period != period) {
+			throw new IllegalArgumentException("The bars are of another period");
+		}
+		long from = Math.max(firstSlot, other.firstSlot);
+		long to = Math.min(firstSlot + size(), other.firstSlot + other.size());
+		if (from >= to) {
+			return;
+		}
+		int length = (int) (to - from);
+		int index = (int) (from - firstSlot);
+		int otherIndex = (int) (from - other.firstSlot);
+		System.arraycopy(other.open, otherIndex, open, index, length);
+		System.arraycopy(other.high, otherIndex, high, index, length);
+		System.arraycopy(other.low, otherIndex, low, index, length);
+		System.arraycopy(other.close, otherIndex, close, index, length);
+	}
+
+	/**
 	 * @param index The index of the slot, from zero at the first slot.
 	 * @return True if the slot has no bar.
 	 */

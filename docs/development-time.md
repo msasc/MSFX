@@ -32,20 +32,20 @@ away from the computer, which earlier developments needed too.
 | 2026-12-12, from 04:58 | 4 h | sessions for a server, nothing shared; registry of sessions, the desktop one as master; users: USERS table, Session.setUser, ADMIN; logging: LOGS table, msfx.lib.log, the session log written in the background; ADRs 0001-0015 and the Architecture section of CLAUDE.md; headers, labels and titles of the system tables; STRINGS key and text lengths, string limits of the engines; keys of the metadata texts; default and locale texts in md; the catalog resolving the metadata texts through the session (Localizer, one read per table) |
 | 2026-12-12, from 09:05 | 1.5 h | desktop actions and exception reporting (ADR 0019); skeleton of the desktop and the tree menu; analysis of the interfaces of IB and Dukascopy; charting data tables: servers, instruments, time frames, quotes (ADR 0020) |
 | 2026-12-12, from 14:44 | 3.75 h | sources of historical quotes; test data downloaded from Dukascopy; upload of the test server (TD): reference rows and 7.5 million quotes in 12 s, each instrument from its last gap; chart view (ADR 0021): canvas layers over a slot axis, the bars read per redraw from a `BarSource` over QUOTES, pan, zoom until the series fills the band, spaces around the data |
-
 | 2026-12-13, from 05:40 | 1.5 h | chart: logarithmic price scale by default; series chooser; price axis and time axis with the labels of the mouse; toolbar with the type of chart (line, bar, candle) and icons drawn in code (ADR 0022), Log/Lin button and scroll bar; style rules of the user interface |
 | 2026-12-13, from 07:13 | 4.75 h | indicators (ADR 0023): computation apart from drawing, bars back and ahead in growing windows, popup menu, parameters as metadata and their dialog, the dialog of the chart objects that hides, shows and removes them; the trend spine, a centered Gaussian fit (ADR 0024); a bilateral variant tried and rejected (ADR 0025); localized texts as constants, the English owned by the code, keys owner first (ADR 0026); Fibonacci default periods, first field focused in forms; faint joins across empty slots; the time axis without the empty slots, chosen at opening (ADR 0027); the band of the averages, deviations against the curve (ADR 0028) |
+| 2026-12-18, from 15:06 | 0.25 h | the cache of the bars of a chart, by blocks read when needed, a limit of an eighth of the heap (ADR 0029) |
 
-**Total: 72.5 h.**
+**Total: 72.75 h.**
 
 ## Size of the code
 
-At the last update, 2026-12-13:
+At the last update, 2026-12-18:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 162 | 39,700 |
-| Tests, `java/src/test/claude` | 19 | 9,300 |
+| Library and application, `java/src/msfx` | 163 | 40,000 |
+| Tests, `java/src/test/claude` | 19 | 9,500 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is
 generated and not counted, neither in the tests nor in its copy in the

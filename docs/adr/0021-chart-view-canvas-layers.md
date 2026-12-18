@@ -3,7 +3,8 @@
 - Date: 2026-12-12
 - Status: Accepted (first stage: one pane, the bars of one series); every
   slot shown only when the chart is opened so, see
-  [0027](0027-time-axis-without-empty-slots.md)
+  [0027](0027-time-axis-without-empty-slots.md); the bars kept in a cache by
+  blocks, see [0029](0029-cache-of-bars-by-blocks.md)
 
 ## Context
 
