@@ -24,17 +24,19 @@ from pathlib import Path
 
 from small_dataset import CONTEXT, HORIZON, NAME
 
-from msfx import dataset as ds
-from msfx import train
+from msfx.common import onnx
+from msfx.data import curves
+from msfx.forecast import train
+from msfx.forecast.config import Config
 
 
-def test_run_writes_its_folder(write: Callable[..., ds.Dataset], tmp_path: Path) -> None:
+def test_run_writes_its_folder(write: Callable[..., curves.Dataset], tmp_path: Path) -> None:
     """A run of two epochs writes every file, finite metrics and a checked ONNX model.
 
     The history has a row per validation, several per epoch.
     """
     write()
-    config = train.Config(dataset=NAME, context=CONTEXT, horizon=HORIZON, batch=64, max_epochs=2, chunk=512)
+    config = Config(dataset=NAME, context=CONTEXT, horizon=HORIZON, batch=64, max_epochs=2, chunk=512)
     folder = train.train(config, datasets=tmp_path, runs=tmp_path / "runs")
 
     names = (
@@ -59,5 +61,5 @@ def test_run_writes_its_folder(write: Callable[..., ds.Dataset], tmp_path: Path)
             assert math.isfinite(value)
     with (folder / "model.json").open(encoding="utf-8") as file:
         contract = json.load(file)
-    assert contract["onnxCheck"]["largestRelativeDifference"] <= train.ONNX_TOLERANCE
+    assert contract["onnxCheck"]["largestRelativeDifference"] <= onnx.TOLERANCE
     assert contract["output"]["shape"][1] == contract["tail"] + HORIZON

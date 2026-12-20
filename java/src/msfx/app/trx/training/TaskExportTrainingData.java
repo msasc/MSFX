@@ -93,9 +93,10 @@ public class TaskExportTrainingData extends Task {
 	 */
 	private static final int FORMAT = 1;
 	/**
-	 * The folder of the datasets.
+	 * The folder of the datasets of a curve, one of the kinds of datasets of
+	 * the training (ADR 0033).
 	 */
-	private static final String DATASETS = "F:\\TRX_TRAIN\\datasets";
+	private static final String DATASETS = "F:\\TRX_TRAIN\\datasets\\curves";
 	/**
 	 * The code of the server, the test server.
 	 */

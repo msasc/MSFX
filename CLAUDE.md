@@ -88,25 +88,30 @@ desktop and task concurrency packages) must be as well defined as possible.
   drivers. `java/doc` is generated Javadoc.
 - `python`: the training module, managed by uv (`pyproject.toml`, `uv.lock`
   in Git, `.venv` built by `uv sync`), Python 3.13 and PyTorch for CUDA 13.2.
-  The package `msfx` in `src/msfx`: `check` (the environment and the GPU,
-  `uv run python -m msfx.check`); `scenario`, the first training scenario in
-  constants; `dataset`, which maps a dataset exported by Java, checks it,
-  gives the valid positions of each period and cuts the sets
-  (`uv run python -m msfx.dataset` prints its summary); the forecast is of a
-  curve from its own points only: `baselines` (B0 the provisional curve
-  held, B1 its last slope extended, and the errors in units of the curve's
-  own change per bar); `model` (`CurveForecaster`: the curve as known at t
-  in, normalized inside, 1D convolutions forecasting corrections to B0, the
-  final curve out as prices); `train` (`uv run python -m msfx.train`: a run
-  folder in `F:\TRX_TRAIN\runs` with settings, log, history of the
-  validations, several per epoch, metrics per target bar, skill picture,
-  weights, `model.onnx` checked against ONNX Runtime, and `model.json`, its
-  contract).
+  The package `msfx` in `src/msfx`, organized by training scheme (ADR 0033):
+  `check` (the environment and the GPU, `uv run python -m msfx.check`);
+  `common`, what every scheme uses: `paths` (the folders on
+  `F:\TRX_TRAIN`), `runs` (the run folder, its settings and report), `onnx`
+  (export checked against ONNX Runtime); `data`, the readers of the datasets
+  by kind: `curves` (maps and checks a dataset of a curve); `forecast`,
+  scheme 1, the forecast of a curve from its own points: `config` (the first
+  scenario as defaults, the `Config` of a run), `sets` (the valid positions
+  and the sets, `uv run python -m msfx.forecast.sets` prints the summary),
+  `baselines` (B0 the provisional curve held, B1 its last slope extended,
+  the errors in units of the curve's own change per bar), `model`
+  (`CurveForecaster`: the curve as known at t in, normalized inside, 1D
+  convolutions forecasting corrections to B0, the final curve out as
+  prices), `train` (`uv run python -m msfx.forecast.train`: a run folder in
+  `F:\TRX_TRAIN\runs\forecast` with settings, log, history of the
+  validations, metrics per target bar, skill picture, weights, `model.onnx`
+  and `model.json`, its contract). Experiments, trading and portfolio
+  schemes come as packages beside `forecast` when their work starts.
   The tests share a small synthetic dataset (`tests/small_dataset.py`).
   How the whole forecast system works, for a reader new to it:
-  [docs/forecast-system.md](docs/forecast-system.md). Tests in `python/tests`, run with
-  `uv run pytest`. The data of the training lives in `F:\TRX_TRAIN`, outside
-  the repository. Setting up a machine: [docs/setup.md](docs/setup.md).
+  [docs/forecast-system.md](docs/forecast-system.md). Tests in
+  `python/tests`, run with `uv run pytest`. The data of the training lives
+  in `F:\TRX_TRAIN`, outside the repository: datasets by kind, runs by
+  scheme. Setting up a machine: [docs/setup.md](docs/setup.md).
 
 ## Databases
 
@@ -138,7 +143,13 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   the provisional tails as known at each bar, all computed in Java by the
   chart's indicator) and a JSON manifest with the calendar cut; Python cuts
   the sets by position, context and horizon set per run; the first scenario
-  fixed in constants ([0031](docs/adr/0031-training-datasets.md)).
+  fixed in constants ([0031](docs/adr/0031-training-datasets.md)). The
+  forecast of a curve from its own points: the curve as known at t in, the
+  final curve out, no prices and no band
+  ([0032](docs/adr/0032-forecast-of-a-curve-from-its-points.md)). The
+  training code by scheme: `common`, readers of data by kind, a package per
+  scheme; runs, experiments and models as the units of work; the data on F:
+  by kind and scheme ([0033](docs/adr/0033-organization-of-the-training-code.md)).
 - **Sessions.** Self-contained, nothing shared between them; a static
   registry by identifier, the desktop session as `MASTER`
   ([0012](docs/adr/0012-sessions-self-contained.md)). Desktop code uses

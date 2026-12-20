@@ -33,7 +33,7 @@ Author: Miquel Sas
 
 import numpy as np
 
-from msfx.dataset import Sets
+from msfx.forecast.sets import Sets
 
 SLOPE_BARS = 10
 """The bars over which B1 measures the last slope of the curve."""

@@ -23,15 +23,18 @@ import numpy as np
 import torch
 from small_dataset import CONTEXT, HALF, HORIZON, TEST_START
 
-from msfx import baselines, train
-from msfx import dataset as ds
-from msfx.model import CurveForecaster, curve_scale, normalized_errors
+from msfx.common import onnx
+from msfx.data import curves
+from msfx.forecast import baselines, train
+from msfx.forecast import sets as fs
+from msfx.forecast.config import Config
+from msfx.forecast.model import CurveForecaster, curve_scale, normalized_errors
 
 
-def test_baselines(write: Callable[..., ds.Dataset]) -> None:
+def test_baselines(write: Callable[..., curves.Dataset]) -> None:
     """B0 holds the last provisional value, B1 extends the last slope."""
     small = write()
-    sets = ds.cut(small, np.array([TEST_START, TEST_START + 50]), CONTEXT, HORIZON)
+    sets = fs.cut(small, np.array([TEST_START, TEST_START + 50]), CONTEXT, HORIZON)
     held = baselines.provisional(sets, HALF, HORIZON)
     extended = baselines.slope(sets, HALF, HORIZON)
     assert held.shape == (2, HALF + HORIZON)
@@ -44,10 +47,10 @@ def test_baselines(write: Callable[..., ds.Dataset]) -> None:
     assert np.all(exact == 0)
 
 
-def test_scale_of_a_set(write: Callable[..., ds.Dataset]) -> None:
+def test_scale_of_a_set(write: Callable[..., curves.Dataset]) -> None:
     """The scale is the mean absolute change of the log of the curve per bar."""
     small = write()
-    sets = ds.cut(small, np.array([TEST_START]), CONTEXT, HORIZON)
+    sets = fs.cut(small, np.array([TEST_START]), CONTEXT, HORIZON)
     curve = sets.curve_known[0]
     expected = np.mean(np.abs(np.log(curve[1:]) - np.log(curve[:-1])))
     scale = baselines.curve_scale(sets.curve_known)
@@ -56,10 +59,10 @@ def test_scale_of_a_set(write: Callable[..., ds.Dataset]) -> None:
     np.testing.assert_allclose(tensor_scale, [expected])
 
 
-def test_untrained_model_is_the_baseline(write: Callable[..., ds.Dataset]) -> None:
+def test_untrained_model_is_the_baseline(write: Callable[..., curves.Dataset]) -> None:
     """Before training, the corrections are zero and the model forecasts B0."""
     small = write()
-    sets = ds.cut(small, np.arange(TEST_START, TEST_START + 20), CONTEXT, HORIZON)
+    sets = fs.cut(small, np.arange(TEST_START, TEST_START + 20), CONTEXT, HORIZON)
     model = CurveForecaster(CONTEXT, HALF, HORIZON)
     curve_known, _ = train._tensors(sets, torch.device("cpu"))
     with torch.no_grad():
@@ -69,10 +72,10 @@ def test_untrained_model_is_the_baseline(write: Callable[..., ds.Dataset]) -> No
     np.testing.assert_allclose(forecast, held, rtol=1e-5)
 
 
-def test_errors_of_model_and_baselines_agree(write: Callable[..., ds.Dataset]) -> None:
+def test_errors_of_model_and_baselines_agree(write: Callable[..., curves.Dataset]) -> None:
     """The errors measured on tensors are those measured on arrays."""
     small = write()
-    sets = ds.cut(small, np.arange(TEST_START, TEST_START + 20), CONTEXT, HORIZON)
+    sets = fs.cut(small, np.arange(TEST_START, TEST_START + 20), CONTEXT, HORIZON)
     extended = baselines.slope(sets, HALF, HORIZON)
     expected = baselines.normalized_errors(extended, sets.target, sets)
     curve_known = torch.from_numpy(sets.curve_known)
@@ -82,14 +85,14 @@ def test_errors_of_model_and_baselines_agree(write: Callable[..., ds.Dataset]) -
     np.testing.assert_allclose(errors, expected, rtol=1e-9, atol=1e-9)
 
 
-def test_onnx_gives_the_outputs_of_pytorch(write: Callable[..., ds.Dataset], tmp_path: Path) -> None:
+def test_onnx_gives_the_outputs_of_pytorch(write: Callable[..., curves.Dataset], tmp_path: Path) -> None:
     """The model exported to ONNX, run by ONNX Runtime, gives PyTorch's outputs."""
     small = write()
     torch.manual_seed(0)
     model = CurveForecaster(CONTEXT, HALF, HORIZON)
     torch.nn.init.normal_(model.output.weight, std=0.01)
-    positions = ds.positions(small, "test", CONTEXT, HORIZON)
-    config = train.Config(dataset=small.name, context=CONTEXT, horizon=HORIZON)
+    positions = fs.positions(small, "test", CONTEXT, HORIZON)
+    config = Config(dataset=small.name, context=CONTEXT, horizon=HORIZON)
     difference = train.export_onnx(model, small, positions, config, tmp_path)
     assert (tmp_path / "model.onnx").exists()
-    assert difference <= train.ONNX_TOLERANCE
+    assert difference <= onnx.TOLERANCE

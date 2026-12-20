@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Tests the reading, the checks and the cutting of the training datasets.
+"""Tests the reading and the checks of the datasets of a curve.
 
 On the small dataset of the tests, and on the real one when it is there,
 whose values are checked against the spine computed from its definition
@@ -25,51 +25,43 @@ from typing import Any
 
 import numpy as np
 import pytest
-from small_dataset import (
-    CONTEXT,
-    HALF,
-    HORIZON,
-    SIZE,
-    TAIL,
-    TEST_START,
-    VALIDATION_START,
-    Change,
-    known_at,
-    spine_and_sigma,
-)
+from small_dataset import HALF, SIZE, TAIL, TEST_START, VALIDATION_START, Change, known_at, spine_and_sigma
 
-from msfx import dataset as ds
-from msfx import scenario
+from msfx.common import paths
+from msfx.data import curves
+from msfx.forecast import config
 
 real_dataset = pytest.mark.skipif(
-    not (scenario.DATASETS / scenario.DATASET / "manifest.json").exists(),
+    not (paths.CURVES / config.DATASET / "manifest.json").exists(),
     reason="the dataset of the scenario is not exported",
 )
 """Skips a test when the real dataset is not there."""
 
 
-def test_load_maps_the_arrays(write: Callable[..., ds.Dataset]) -> None:
+def test_load_maps_the_arrays(write: Callable[..., curves.Dataset]) -> None:
     """The arrays are mapped with the sizes and the cut of the manifest."""
     small = write()
     assert small.size == SIZE
     assert small.half_width == HALF
     assert small.sigma_tail == TAIL
     assert small.sigma_from == TAIL
-    assert small.period("validation") == ds.Period("validation", VALIDATION_START, TEST_START)
+    assert small.curve_tail == HALF
+    assert small.curve_from == HALF
+    assert small.period("validation") == curves.Period("validation", VALIDATION_START, TEST_START)
     assert isinstance(small.prov_sigma, np.memmap)
 
 
-def test_load_refuses_another_format(write: Callable[..., ds.Dataset]) -> None:
+def test_load_refuses_another_format(write: Callable[..., curves.Dataset]) -> None:
     """A format this module does not read is refused."""
 
     def change(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
-        manifest["format"] = ds.FORMAT + 1
+        manifest["format"] = curves.FORMAT + 1
 
     with pytest.raises(ValueError, match="format"):
         write(change)
 
 
-def test_load_refuses_a_wrong_shape(write: Callable[..., ds.Dataset]) -> None:
+def test_load_refuses_a_wrong_shape(write: Callable[..., curves.Dataset]) -> None:
     """An array whose shape is not the one of the manifest is refused."""
 
     def change(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
@@ -79,10 +71,10 @@ def test_load_refuses_a_wrong_shape(write: Callable[..., ds.Dataset]) -> None:
         write(change)
 
 
-def test_check_passes(write: Callable[..., ds.Dataset]) -> None:
+def test_check_passes(write: Callable[..., curves.Dataset]) -> None:
     """A coherent dataset has no problems."""
     small = write()
-    assert ds.check(small) == []
+    assert curves.check(small) == []
 
 
 def _swap_times(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
@@ -121,82 +113,24 @@ def _shifted_cut(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> Non
         (_shifted_cut, "validation"),
     ],
 )
-def test_check_reports_problems(write: Callable[..., ds.Dataset], change: Change, problem: str) -> None:
+def test_check_reports_problems(write: Callable[..., curves.Dataset], change: Change, problem: str) -> None:
     """A problem put in on purpose is reported."""
     small = write(change)
-    problems = ds.check(small)
+    problems = curves.check(small)
     assert any(problem in text for text in problems), problems
-
-
-def test_positions_bounds(write: Callable[..., ds.Dataset]) -> None:
-    """The positions run from a complete context to a final target in the period."""
-    small = write()
-    expected = {
-        "training": (CONTEXT - 1 + HALF, VALIDATION_START - 1 - HORIZON - HALF),
-        "validation": (VALIDATION_START, TEST_START - 1 - HORIZON - HALF),
-        "test": (TEST_START, SIZE - 1 - HORIZON - HALF),
-    }
-    for name, (first, last) in expected.items():
-        valid = ds.positions(small, name, CONTEXT, HORIZON)
-        assert valid[0] == first, name
-        assert valid[-1] == last, name
-        assert len(valid) == last - first + 1, name
-
-
-def test_cut_uses_only_what_is_known_at_t(write: Callable[..., ds.Dataset], arrays: dict[str, np.ndarray]) -> None:
-    """The context is what the bars up to t give, and the target is the final curve.
-
-    The curve of the context equals the spine computed with the bars up to t
-    alone, so no input depends on a later bar.
-    """
-    small = write()
-    ts = np.array([CONTEXT - 1 + HALF, 1000, SIZE - 1 - HORIZON - HALF])
-    sets = ds.cut(small, ts, CONTEXT, HORIZON)
-    assert sets.curve_known.shape == (3, CONTEXT)
-    assert sets.target.shape == (3, HALF + HORIZON)
-    bars = arrays["bars"]
-    for row, t in enumerate(ts):
-        spine, _ = spine_and_sigma(bars[: t + 1], HALF)
-        np.testing.assert_allclose(sets.curve_known[row], spine[t - CONTEXT + 1 : t + 1], rtol=1e-6)
-        np.testing.assert_array_equal(sets.target[row], arrays["spine"][t - HALF + 1 : t + HORIZON + 1, 0])
-        assert sets.time[row] == arrays["time"][t]
-
-
-def test_cut_refuses_positions_without_bars(write: Callable[..., ds.Dataset]) -> None:
-    """A position without the bars of its context or its target is refused."""
-    small = write()
-    with pytest.raises(ValueError, match="lack bars"):
-        ds.cut(small, CONTEXT - 2, CONTEXT, HORIZON)
-    with pytest.raises(ValueError, match="lack bars"):
-        ds.cut(small, SIZE - HORIZON, CONTEXT, HORIZON)
 
 
 @real_dataset
 def test_real_dataset_checks() -> None:
     """The dataset of the scenario has no problems."""
-    real = ds.load()
-    assert ds.check(real) == []
-
-
-@real_dataset
-def test_real_dataset_cuts() -> None:
-    """The ends of each period cut with the shapes of the scenario, with no NaN."""
-    real = ds.load()
-    for name in ds.PERIODS:
-        valid = ds.positions(real, name)
-        ts = np.array([valid[0], valid[-1]])
-        sets = ds.cut(real, ts)
-        target = real.curve_tail + scenario.HORIZON
-        assert sets.curve_known.shape == (2, scenario.CONTEXT)
-        assert sets.target.shape == (2, target)
-        for array in (sets.curve_known, sets.target):
-            assert not np.any(np.isnan(array)), name
+    real = curves.load(config.DATASET)
+    assert curves.check(real) == []
 
 
 @real_dataset
 def test_real_dataset_matches_the_definition() -> None:
     """The values exported by Java match the spine computed here from its definition."""
-    real = ds.load()
+    real = curves.load(config.DATASET)
     half = real.half_width
     bars = np.asarray(real.bars)
     spine, sigma = spine_and_sigma(bars, half)

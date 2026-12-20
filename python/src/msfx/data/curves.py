@@ -11,29 +11,23 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Reads a training dataset exported by Java, checks it and cuts its sets.
+"""Reads a dataset of a curve exported by Java and checks it.
 
-A dataset is a folder with the whole series of an instrument in NumPy files
-and a JSON manifest (ADR 0031): the times, the bars, the final trend spine
-and its deviation sigma, and the values of the spine and sigma as known at
-each bar, the provisional tails. Bar i is row i of every array.
+A dataset of a curve is a folder with the whole series of an instrument in
+NumPy files and a JSON manifest (ADR 0031): the times, the bars, the final
+curve, here the trend spine, with its deviation sigma, and the values of the
+spine and sigma as known at each bar, the provisional tails. Bar i is row i
+of every array. The curve is final at a bar t up to t - tail, its
+provisional bars; the later values known at t are those of the provisional
+file.
 
-The forecast is of a curve from its own points (plan 4.4): here the curve is
-the trend spine, and the prices and sigma are checked but not used by the
-sets. A set is a position t: its context, the curve of the bars up to t as
-known at t, and its target, the final curve from its first provisional bar to
-the horizon. At t the curve is final up to t - tail, its provisional bars;
-the later values of the context are taken from the provisional file, so no
-input depends on a bar after t.
-
-Run with ``uv run python -m msfx.dataset`` from the ``python`` folder: it
-loads the dataset of the scenario, checks it and prints a summary.
+This module reads and checks the dataset, whatever the scheme that uses it;
+how a scheme cuts its sets is the scheme's own (``msfx.forecast.sets``).
 
 Author: Miquel Sas
 """
 
 import json
-import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -41,7 +35,7 @@ from typing import Any
 
 import numpy as np
 
-from msfx import scenario
+from msfx.common import paths
 
 FORMAT = 1
 """The version of the layout of the datasets that this module reads."""
@@ -136,26 +130,7 @@ class Dataset:
         return period
 
 
-@dataclass(frozen=True)
-class Sets:
-    """A batch of sets cut from a dataset, one row per position.
-
-    Attributes:
-        t: The positions, int64 (b).
-        time: The start of the bar of each position, UTC milliseconds (b).
-        curve_known: The curve of the context as known at t, float64
-            (b, context).
-        target: The final curve from t - tail + 1 to t + horizon, float64
-            (b, tail + horizon).
-    """
-
-    t: np.ndarray
-    time: np.ndarray
-    curve_known: np.ndarray
-    target: np.ndarray
-
-
-def load(name: str = scenario.DATASET, root: Path = scenario.DATASETS) -> Dataset:
+def load(name: str, root: Path = paths.CURVES) -> Dataset:
     """Loads a dataset: reads the manifest and maps the arrays.
 
     The arrays are mapped read-only, so opening is immediate and only the
@@ -362,120 +337,3 @@ def _millis(text: str) -> int:
         moment = moment.replace(tzinfo=UTC)
     millis = int(moment.timestamp() * 1000)
     return millis
-
-
-def positions(
-    dataset: Dataset, period: str, context: int = scenario.CONTEXT, horizon: int = scenario.HORIZON
-) -> np.ndarray:
-    """Returns the valid positions of a period.
-
-    A position t is valid when its context has complete values, its first bar
-    having a curve with its whole window, and its target is final within the
-    period: the final curve of the last bar of the target, t + horizon, needs
-    the tail of bars after it, which must still be in the period.
-
-    Args:
-        dataset: The dataset.
-        period: The name of the period.
-        context: The bars of the context.
-        horizon: The bars of the horizon.
-
-    Returns:
-        The positions, ascending, int64.
-    """
-    cut = dataset.period(period)
-    first = max(cut.start, context - 1 + dataset.curve_from)
-    last = cut.end - 1 - horizon - dataset.curve_tail
-    if last < first:
-        return np.empty(0, dtype=np.int64)
-    valid = np.arange(first, last + 1, dtype=np.int64)
-    return valid
-
-
-def cut(
-    dataset: Dataset, ts: int | np.ndarray, context: int = scenario.CONTEXT, horizon: int = scenario.HORIZON
-) -> Sets:
-    """Cuts the sets of some positions.
-
-    The context is the curve of the bars t - context + 1 to t as known at t:
-    the final values up to t - tail, the provisional file after. The target
-    is the final curve from t - tail + 1 to t + horizon.
-
-    Args:
-        dataset: The dataset.
-        ts: A position or an array of positions.
-        context: The bars of the context, at least the tail of the curve.
-        horizon: The bars of the horizon.
-
-    Returns:
-        The sets, one row per position.
-
-    Raises:
-        ValueError: If the context is shorter than the tail of the curve, or a
-            position lacks bars for its context or its target.
-    """
-    positions_array = np.atleast_1d(np.asarray(ts, dtype=np.int64))
-    tail = dataset.curve_tail
-    if context < tail:
-        raise ValueError(f"the context, {context} bars, is shorter than the tail of the curve, {tail}")
-    lowest = int(positions_array.min())
-    highest = int(positions_array.max())
-    if lowest < context - 1 or highest + horizon >= dataset.size:
-        raise ValueError(
-            f"positions {lowest} to {highest} lack bars for a context of {context} and a horizon of {horizon}"
-        )
-
-    context_offsets = np.arange(-(context - 1), 1)
-    context_index = positions_array[:, None] + context_offsets[None, :]
-    curve_known = dataset.spine[context_index, 0]
-    curve_known[:, context - tail :] = dataset.prov_spine[positions_array]
-
-    target_offsets = np.arange(-(tail - 1), horizon + 1)
-    target_index = positions_array[:, None] + target_offsets[None, :]
-    target = dataset.spine[target_index, 0]
-    times = dataset.time[positions_array]
-    sets = Sets(t=positions_array, time=times, curve_known=curve_known, target=target)
-    return sets
-
-
-def summary(dataset: Dataset, context: int = scenario.CONTEXT, horizon: int = scenario.HORIZON) -> list[str]:
-    """Describes a dataset: its series, its periods and their positions.
-
-    Args:
-        dataset: The dataset.
-        context: The bars of the context.
-        horizon: The bars of the horizon.
-
-    Returns:
-        The lines of the description.
-    """
-    series = dataset.manifest["series"]
-    first = series["firstBar"]
-    last = series["lastBar"]
-    lines = [f"{dataset.name}: {dataset.size:,} bars, {first} to {last}"]
-    lines.append(f"context {context}, horizon {horizon}, target {dataset.curve_tail + horizon} bars of the curve")
-    for name in PERIODS:
-        period = dataset.period(name)
-        valid = positions(dataset, name, context, horizon)
-        lines.append(f"{name:<11} {period.start:>7,} - {period.end:>7,}  positions {len(valid):>7,}")
-    gap = provisional_spine_gap(dataset)
-    lines.append(f"oldest provisional spine against the final: at most {gap:.3%} of sigma")
-    return lines
-
-
-def main() -> None:
-    """Loads the dataset of the scenario, prints its summary and checks it."""
-    dataset = load()
-    for line in summary(dataset):
-        print(line)
-    problems = check(dataset)
-    if not problems:
-        print("checks: OK")
-        return
-    for problem in problems:
-        print(f"problem: {problem}")
-    sys.exit(1)
-
-
-if __name__ == "__main__":
-    main()

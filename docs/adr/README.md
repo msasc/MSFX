@@ -38,3 +38,4 @@ its file with the status "Superseded by NNNN".
 | [0030](0030-python-environment.md) | The Python module: uv, PyTorch for CUDA 13.2, its conventions | 2026-12-18 |
 | [0031](0031-training-datasets.md) | Training datasets: whole series in NumPy files, cut by Python | 2026-12-20 |
 | [0032](0032-forecast-of-a-curve-from-its-points.md) | The forecast of a curve from its own points | 2026-12-20 |
+| [0033](0033-organization-of-the-training-code.md) | Organization of the training code: schemes, runs, experiments | 2026-12-20 |

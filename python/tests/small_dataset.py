@@ -30,7 +30,7 @@ from typing import Any
 
 import numpy as np
 
-from msfx import dataset as ds
+from msfx.data import curves
 
 HALF = 30
 """The half width of the spine of the small dataset, a period of 61."""
@@ -203,7 +203,7 @@ def manifest() -> dict[str, Any]:
         "test": {"from": "2020-03-01", "to": "2020-03-15T23:00:00Z", "fromIndex": TEST_START, "toIndex": SIZE},
     }
     content = {
-        "format": ds.FORMAT,
+        "format": curves.FORMAT,
         "name": NAME,
         "series": {"bars": SIZE, "firstBar": "2020-01-01T00:00:00Z", "lastBar": "2020-03-15T23:00:00Z"},
         "indicator": {"name": "TrendSpine", "period": 2 * HALF + 1, "halfWidth": HALF},

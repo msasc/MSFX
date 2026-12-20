@@ -1,7 +1,9 @@
 # 0031. Training datasets: whole series in NumPy files, cut by Python
 
 - Date: 2026-12-20
-- Status: Accepted
+- Status: Accepted; the datasets of a curve moved to `datasets\curves` and
+  their reading split between `data.curves` and `forecast.sets` by
+  [0033](0033-organization-of-the-training-code.md)
 
 ## Context
 

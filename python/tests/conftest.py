@@ -23,7 +23,7 @@ import numpy as np
 import pytest
 import small_dataset
 
-from msfx import dataset as ds
+from msfx.data import curves
 
 
 @pytest.fixture(scope="session")
@@ -34,12 +34,12 @@ def arrays() -> dict[str, np.ndarray]:
 
 
 @pytest.fixture
-def write(tmp_path: Path, arrays: dict[str, np.ndarray]) -> Callable[..., ds.Dataset]:
+def write(tmp_path: Path, arrays: dict[str, np.ndarray]) -> Callable[..., curves.Dataset]:
     """Writes the small dataset in a temporary folder, changed or not, and loads it."""
 
-    def write_and_load(change: small_dataset.Change | None = None) -> ds.Dataset:
+    def write_and_load(change: small_dataset.Change | None = None) -> curves.Dataset:
         small_dataset.write(tmp_path, arrays, change)
-        loaded = ds.load(small_dataset.NAME, tmp_path)
+        loaded = curves.load(small_dataset.NAME, tmp_path)
         return loaded
 
     return write_and_load

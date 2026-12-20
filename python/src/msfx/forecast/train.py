@@ -13,7 +13,8 @@
 # limitations under the License.
 """Trains the forecast of the curve of the scenario and exports it for Java.
 
-Run with ``uv run python -m msfx.train`` from the ``python`` folder. A run:
+Run with ``uv run python -m msfx.forecast.train`` from the ``python`` folder,
+its folder going to the runs of the scheme. A run:
 
 1. Measures the baseline B0 on the training positions, bar by bar of the
    target: the loss divides each squared error by it, so the loss is one
@@ -37,10 +38,8 @@ Author: Miquel Sas
 
 import copy
 import csv
-import json
 import time
-from dataclasses import asdict, dataclass
-from datetime import datetime
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -50,78 +49,23 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
-import onnxruntime  # noqa: E402
 import torch  # noqa: E402
 
-from msfx import baselines, scenario  # noqa: E402
-from msfx import dataset as ds  # noqa: E402
-from msfx.model import CurveForecaster, normalized_errors  # noqa: E402
+from msfx.common import onnx, paths  # noqa: E402
+from msfx.common.runs import Report, create_run, write_json  # noqa: E402
+from msfx.data import curves  # noqa: E402
+from msfx.forecast import baselines  # noqa: E402
+from msfx.forecast import sets as fs  # noqa: E402
+from msfx.forecast.config import RUNS, Config  # noqa: E402
+from msfx.forecast.model import CurveForecaster, normalized_errors  # noqa: E402
 
 DISTANCES = (0, 24, 47, 94)
 """The bars after t whose skill the summary reports, those within the horizon."""
 ONNX_CHECK_SETS = 256
 """The test sets on which ONNX Runtime is compared with PyTorch."""
-ONNX_TOLERANCE = 1e-5
-"""The largest relative difference allowed between ONNX Runtime and PyTorch."""
 
 
-@dataclass(frozen=True)
-class Config:
-    """The settings of a run.
-
-    Attributes:
-        dataset: The name of the dataset.
-        context: The bars of the context.
-        horizon: The bars of the horizon.
-        batch: The positions of a training batch.
-        learning_rate: The initial learning rate, lowered along a cosine.
-        weight_decay: The weight decay of AdamW.
-        max_epochs: The most epochs.
-        validations_per_epoch: The validations along each epoch.
-        patience: The validations without improvement that stop the training.
-        loss_floor: The floor of the errors of B0 that weigh the loss, as a
-            share of their mean.
-        seed: The seed of the weights and of the order of the batches.
-        chunk: The positions measured at a time in the evaluations.
-    """
-
-    dataset: str = scenario.DATASET
-    context: int = scenario.CONTEXT
-    horizon: int = scenario.HORIZON
-    batch: int = 256
-    learning_rate: float = 1e-3
-    weight_decay: float = 1e-4
-    max_epochs: int = 50
-    validations_per_epoch: int = 4
-    patience: int = 12
-    loss_floor: float = 0.1
-    seed: int = 0
-    chunk: int = 2048
-
-
-class Report:
-    """Prints the lines of a run and writes them to its log."""
-
-    def __init__(self, folder: Path) -> None:
-        """Creates the report of a run.
-
-        Args:
-            folder: The folder of the run.
-        """
-        self.path = folder / "log.txt"
-
-    def line(self, text: str) -> None:
-        """Prints a line and appends it to the log.
-
-        Args:
-            text: The line.
-        """
-        print(text, flush=True)
-        with self.path.open("a", encoding="utf-8") as file:
-            file.write(f"{text}\n")
-
-
-def _tensors(sets: ds.Sets, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
+def _tensors(sets: fs.Sets, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
     """Converts the arrays of some sets to float32 tensors on a device.
 
     Args:
@@ -151,7 +95,7 @@ def _chunks(positions: np.ndarray, size: int) -> list[np.ndarray]:
     return chunks
 
 
-def baseline_errors(data: ds.Dataset, positions: np.ndarray, config: Config) -> dict[str, np.ndarray]:
+def baseline_errors(data: curves.Dataset, positions: np.ndarray, config: Config) -> dict[str, np.ndarray]:
     """Measures the baselines, bar by bar of the target.
 
     Args:
@@ -165,7 +109,7 @@ def baseline_errors(data: ds.Dataset, positions: np.ndarray, config: Config) -> 
     tail = data.curve_tail
     sums = {"b0": 0.0, "b1": 0.0}
     for chunk in _chunks(positions, config.chunk):
-        sets = ds.cut(data, chunk, config.context, config.horizon)
+        sets = fs.cut(data, chunk, config.context, config.horizon)
         held = baselines.provisional(sets, tail, config.horizon)
         extended = baselines.slope(sets, tail, config.horizon)
         sums["b0"] = sums["b0"] + baselines.squared_errors(held, sets)
@@ -175,7 +119,7 @@ def baseline_errors(data: ds.Dataset, positions: np.ndarray, config: Config) -> 
 
 
 def model_errors(
-    model: CurveForecaster, data: ds.Dataset, positions: np.ndarray, config: Config, device: torch.device
+    model: CurveForecaster, data: curves.Dataset, positions: np.ndarray, config: Config, device: torch.device
 ) -> np.ndarray:
     """Measures the model, bar by bar of the target.
 
@@ -193,7 +137,7 @@ def model_errors(
     total = torch.zeros(data.curve_tail + config.horizon, dtype=torch.float64, device=device)
     with torch.no_grad():
         for chunk in _chunks(positions, config.chunk):
-            sets = ds.cut(data, chunk, config.context, config.horizon)
+            sets = fs.cut(data, chunk, config.context, config.horizon)
             curve_known, target = _tensors(sets, device)
             forecast = model(curve_known)
             errors = normalized_errors(forecast, target, curve_known)
@@ -218,7 +162,7 @@ def floored(errors: np.ndarray, share: float) -> np.ndarray:
     return values
 
 
-def _offsets(data: ds.Dataset, config: Config) -> np.ndarray:
+def _offsets(data: curves.Dataset, config: Config) -> np.ndarray:
     """Returns the bars of the target relative to t.
 
     Args:
@@ -258,7 +202,7 @@ def _summary(skill: np.ndarray, offsets: np.ndarray, horizon: int) -> dict[str, 
 
 
 def _period_metrics(
-    model: CurveForecaster, data: ds.Dataset, positions: np.ndarray, config: Config, device: torch.device
+    model: CurveForecaster, data: curves.Dataset, positions: np.ndarray, config: Config, device: torch.device
 ) -> dict[str, Any]:
     """Measures B0, B1 and the model on a period.
 
@@ -314,7 +258,9 @@ def _plot(metrics: dict[str, Any], offsets: np.ndarray, path: Path) -> None:
     plt.close(figure)
 
 
-def export_onnx(model: CurveForecaster, data: ds.Dataset, positions: np.ndarray, config: Config, folder: Path) -> float:
+def export_onnx(
+    model: CurveForecaster, data: curves.Dataset, positions: np.ndarray, config: Config, folder: Path
+) -> float:
     """Exports the model to ONNX and checks it against PyTorch.
 
     Args:
@@ -328,33 +274,18 @@ def export_onnx(model: CurveForecaster, data: ds.Dataset, positions: np.ndarray,
         The largest relative difference between ONNX Runtime and PyTorch.
     """
     cpu = torch.device("cpu")
-    model = model.to(cpu).eval()
+    example = fs.cut(data, positions[:2], config.context, config.horizon)
+    example_curve, _ = _tensors(example, cpu)
+    checked = fs.cut(data, positions[:ONNX_CHECK_SETS], config.context, config.horizon)
+    checked_curve, _ = _tensors(checked, cpu)
     path = folder / "model.onnx"
-    example = ds.cut(data, positions[:2], config.context, config.horizon)
-    curve_known, _ = _tensors(example, cpu)
-    batch = torch.export.Dim("batch")
-    shapes = {"curve_known": {0: batch}}
-    torch.onnx.export(
-        model,
-        (curve_known,),
-        path,
-        input_names=["curve_known"],
-        output_names=["forecast"],
-        dynamic_shapes=shapes,
-        dynamo=True,
+    difference = onnx.export_and_check(
+        model, {"curve_known": example_curve}, {"curve_known": checked_curve}, "forecast", path
     )
-
-    checked = ds.cut(data, positions[:ONNX_CHECK_SETS], config.context, config.horizon)
-    curve_known, _ = _tensors(checked, cpu)
-    with torch.no_grad():
-        expected = model(curve_known).numpy()
-    session = onnxruntime.InferenceSession(str(path), providers=["CPUExecutionProvider"])
-    outputs = session.run(["forecast"], {"curve_known": curve_known.numpy()})
-    difference = float(np.max(np.abs(outputs[0] - expected) / np.abs(expected)))
     return difference
 
 
-def _contract(data: ds.Dataset, config: Config, folder: Path, difference: float) -> dict[str, Any]:
+def _contract(data: curves.Dataset, config: Config, folder: Path, difference: float) -> dict[str, Any]:
     """Describes the exported model for Java.
 
     Args:
@@ -394,17 +325,6 @@ def _contract(data: ds.Dataset, config: Config, folder: Path, difference: float)
     return contract
 
 
-def _write_json(path: Path, content: dict[str, Any]) -> None:
-    """Writes a JSON file, readable.
-
-    Args:
-        path: The file.
-        content: The content.
-    """
-    with path.open("w", encoding="utf-8") as file:
-        json.dump(content, file, indent=2)
-
-
 def _validation_points(batches: int, validations: int) -> set[int]:
     """Returns the batches after which the model is validated.
 
@@ -421,15 +341,15 @@ def _validation_points(batches: int, validations: int) -> set[int]:
 
 def train(
     config: Config = Config(),  # noqa: B008
-    datasets: Path = scenario.DATASETS,
-    runs: Path = scenario.RUNS,
+    datasets: Path = paths.CURVES,
+    runs: Path = RUNS,
 ) -> Path:
     """Trains, measures and exports a model.
 
     Args:
         config: The settings.
-        datasets: The folder of the datasets.
-        runs: The folder of the runs.
+        datasets: The folder of the datasets of curves.
+        runs: The folder of the runs of the scheme.
 
     Returns:
         The folder of the run.
@@ -441,17 +361,15 @@ def train(
     torch.manual_seed(config.seed)
     generator = np.random.default_rng(config.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    data = ds.load(config.dataset, datasets)
-    stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
-    folder = runs / f"{stamp}-{config.dataset}"
-    folder.mkdir(parents=True)
+    data = curves.load(config.dataset, datasets)
+    folder = create_run(runs, config.dataset)
     report = Report(folder)
     settings = asdict(config)
     settings["device"] = str(device)
     settings["torch"] = torch.__version__
-    _write_json(folder / "config.json", settings)
+    write_json(folder / "config.json", settings)
 
-    positions = {name: ds.positions(data, name, config.context, config.horizon) for name in ds.PERIODS}
+    positions = {name: fs.positions(data, name, config.context, config.horizon) for name in curves.PERIODS}
     model = CurveForecaster(config.context, data.curve_tail, config.horizon).to(device)
     weights = sum(parameter.numel() for parameter in model.parameters())
     report.line(f"run {folder.name}, dataset {config.dataset}, device {device}")
@@ -481,7 +399,7 @@ def train(
         losses = []
         point_start = time.perf_counter()
         for index, batch in enumerate(batches):
-            sets = ds.cut(data, batch, config.context, config.horizon)
+            sets = fs.cut(data, batch, config.context, config.horizon)
             curve_known, target = _tensors(sets, device)
             forecast = model(curve_known)
             errors = normalized_errors(forecast, target, curve_known)
@@ -534,7 +452,7 @@ def train(
     metrics: dict[str, Any] = {"offsets": offsets.tolist(), "bestEpoch": best_point}
     for period in ("validation", "test"):
         metrics[period] = _period_metrics(model, data, positions[period], config, device)
-    _write_json(folder / "metrics.json", metrics)
+    write_json(folder / "metrics.json", metrics)
     _plot(metrics, offsets, folder / "skill.png")
     for period in ("validation", "test"):
         for name, label in (("model", "model"), ("b1", "B1 slope")):
@@ -544,9 +462,9 @@ def train(
 
     difference = export_onnx(model, data, positions["test"], config, folder)
     report.line(f"ONNX Runtime against PyTorch: largest relative difference {difference:.1e}")
-    if not difference <= ONNX_TOLERANCE:
+    if not difference <= onnx.TOLERANCE:
         raise ValueError(f"ONNX Runtime differs from PyTorch by {difference:.1e}")
-    _write_json(folder / "model.json", _contract(data, config, folder, difference))
+    write_json(folder / "model.json", _contract(data, config, folder, difference))
     minutes = (time.perf_counter() - start) / 60
     report.line(f"written {folder} in {minutes:.1f} min")
     return folder

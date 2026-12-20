@@ -39,7 +39,9 @@ away from the computer, which earlier developments needed too.
 | 2026-12-18, from 16:57, and 2026-12-20 | 3.75 h | the organization of the training explained (datasets, sets cut by position, runs, model back to Java, progress); the parameters of the trend spine; chart tools: Save image (a PNG writer without AWT) and the Ruler, a temporary measure with a table of the price and the indicator values at both ends; the first scenario fixed (EURUSD H01, w 377, C 2w, H w/4) and the calendar cut; the export of the training dataset in NumPy files with the values as known at each bar, checked exactly, in 3 s (ADR 0031) |
 | 2026-12-20, from 11:16 | 1.5 h | the Python reading of the dataset, its checks and the cut of the sets, the Java values matched by an independent implementation; the first training: baselines, a convolutional model with its normalization inside, the training loop, metrics per target bar, ONNX export checked against ONNX Runtime; a first run that beat the baselines; the system redefined as a forecaster of a curve from its own points (ADR 0032), with a floor in the loss and validation within epochs, and run again; a document of how the forecast system works |
 
-**Total: 79.5 h.**
+| 2026-12-20, from 17:46 | 0.75 h | the training code organized by scheme (ADR 0033): common, readers of data by kind, the forecast scheme, the data on F: by kind and scheme; runs found not deterministic on the GPU; running trainings concurrently; the plan of the training launched from TRX, Python as an engine |
+
+**Total: 80.25 h.**
 
 ## Size of the code
 
@@ -49,7 +51,7 @@ At the last update, 2026-12-20:
 |---|---|---|
 | Library and application, `java/src/msfx` | 170 | 42,700 |
 | Tests, `java/src/test/claude` | 23 | 10,400 |
-| Training module, `python/src` and `python/tests` | 13 | 2,240 |
+| Training module, `python/src` and `python/tests` | 21 | 2,490 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is
 generated and not counted, neither in the tests nor in its copy in the

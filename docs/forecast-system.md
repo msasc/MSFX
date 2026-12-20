@@ -25,14 +25,31 @@ bars (twice the width) and a horizon of 94 bars (a quarter of it).
 
 | Step | Where | What | State |
 |---|---|---|---|
-| 1. Export | Java, TRX > Training > Export the training data | the whole series and the curve, final and as known at each bar, to `F:\TRX_TRAIN\datasets` | done |
-| 2. Reading | Python, `msfx.dataset` | maps the files, checks them, gives the valid positions, cuts the sets | done |
-| 3. Training | Python, `msfx.train` | baselines, model, training, metrics, ONNX export | done, to improve |
+| 1. Export | Java, TRX > Training > Export the training data | the whole series and the curve, final and as known at each bar, to `F:\TRX_TRAIN\datasets\curves` | done |
+| 2. Reading | Python, `msfx.data.curves`, `msfx.forecast.sets` | maps the files, checks them, gives the valid positions, cuts the sets | done |
+| 3. Training | Python, `msfx.forecast.train` | baselines, model, training, metrics, ONNX export | done, to improve |
 | 4. Forecast on the chart | Java, ONNX Runtime | a tool like the ruler: a click sets *t*, the forecast is drawn over the final curve | next |
 
 Java owns the data and draws; Python only trains (ADR
 [0001](adr/0001-java-and-python-modules.md)). The trained model comes back
 as an ONNX file, run in Java without Python.
+
+### Where it lives in the code (ADR [0033](adr/0033-organization-of-the-training-code.md))
+
+The forecast is the first of several training **schemes** to come (tests of
+it, reinforcement learning to trade, a portfolio). The Python code is
+organized for them:
+
+| Package | What |
+|---|---|
+| `msfx.common` | what every scheme uses: the folders on `F:\TRX_TRAIN`, the run folder and its report, the ONNX export and its check |
+| `msfx.data` | one reader per kind of dataset: `curves` maps and checks a dataset of a curve |
+| `msfx.forecast` | this scheme: `config`, `sets`, `baselines`, `model`, `train` |
+
+A **run** is one training, leaving a folder in `F:\TRX_TRAIN\runs\forecast`;
+an **experiment** is a set of runs varied and compared; a **model** is the
+ONNX file and contract a run leaves, which Java, and later other schemes,
+use.
 
 ## 3. The data
 
@@ -48,7 +65,7 @@ keeps, for every bar *t*, the values of the curve **as they were known at
 
 ### The dataset (ADR [0031](adr/0031-training-datasets.md))
 
-A folder per export, never rewritten, `F:\TRX_TRAIN\datasets\EURUSD-H01-W377`:
+A folder per export, never rewritten, `F:\TRX_TRAIN\datasets\curves\EURUSD-H01-W377`:
 
 | File | Content |
 |---|---|
@@ -89,7 +106,7 @@ a candidate retrained with new data, promoted when it does at least as well.
 
 ## 4. One example, a set
 
-A set is a position *t*, an hour of the history (`dataset.cut`):
+A set is a position *t*, an hour of the history (`forecast.sets.cut`):
 
 - **Input**, `curve_known`: the curve of the 754 bars up to *t* as known at
   *t*: final up to *t*-188, provisional after.
@@ -100,7 +117,7 @@ The three parameters: **w**, the width of the spine (377); **C**, the context,
 the bars the model sees (754); **H**, the horizon, the bars forecast after
 *t* (94).
 
-## 5. The baselines (`msfx.baselines`)
+## 5. The baselines (`msfx.forecast.baselines`)
 
 Two forecasts without learning, to know whether the model adds anything:
 
@@ -111,7 +128,7 @@ Two forecasts without learning, to know whether the model adds anything:
 **Skill = 1 - error of the model / error of B0**, measured at each of the
 282 target bars: 0 is as good as B0, positive is better, negative worse.
 
-## 6. The model (`msfx.model.CurveForecaster`)
+## 6. The model (`msfx.forecast.model.CurveForecaster`)
 
 The same four steps as any network trained by backpropagation: forward,
 loss, backward, update. What differs from an MNIST classifier: it predicts
@@ -146,7 +163,7 @@ volatile one, at any price level.
 - The result is converted back to prices **inside** the model, so the ONNX
   file takes the raw curve and returns prices: Java needs nothing around it.
 
-## 7. The training (`msfx.train`)
+## 7. The training (`msfx.forecast.train`)
 
 - **Loss**: the squared error of each target bar, divided by B0's squared
   error at that bar, averaged: one minus the skill, so the far bars, with
@@ -164,7 +181,7 @@ volatile one, at any price level.
 - **Validation** four times per epoch on the validation period; the best
   version is kept, and training stops after 12 validations without
   improvement.
-- **Run folder** in `F:\TRX_TRAIN\runs`: settings, log, history, metrics bar by
+- **Run folder** in `F:\TRX_TRAIN\runs\forecast`: settings, log, history, metrics bar by
   bar, `skill.png`, the weights, `model.onnx` and `model.json` (its
   contract: input `curve_known`, output `forecast`). ONNX Runtime is run on
   256 test sets and compared with PyTorch before the run ends.
@@ -196,6 +213,11 @@ On the GPU a run takes under a minute.
   weights. The validation period detects it, and the best version is kept,
   so the test result is honest; reducing it is the next work: dropout, a
   smaller dense layer, more instruments.
+- **One run is not a measure.** Two runs of the same code and seed gave
+  +0.35 and +0.52 on the provisional part (+0.17 and +0.18 on the future):
+  some operations of the GPU add in a varying order, and tiny differences
+  lead to a different training. A change is judged on several runs, or with
+  the deterministic operations of PyTorch, never on one run against another.
 - **What the model is given decides what it can learn**, and it must match
   the purpose: a forecaster of curves sees only curves.
 - **A skill relative to a near-perfect baseline explodes** where the baseline

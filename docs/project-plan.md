@@ -392,12 +392,13 @@ parameters and the instruments.
   which version to keep; the test is measured once, at the end.
 - **The chain, each step checked before the next:** (1) the export in Java,
   done 2026-12-20 (ADR 0031), from Training in the TRX menu, to
-  `F:\TRX_TRAIN\datasets\EURUSD-H01-W377`; (2) the reading and checks in
-  Python, done 2026-12-20 (`msfx.dataset`: the arrays mapped, checks against
+  `F:\TRX_TRAIN\datasets\curves\EURUSD-H01-W377`; (2) the reading and
+  checks in Python, done 2026-12-20 (`msfx.data.curves` and
+  `msfx.forecast.sets` since ADR 0033: the arrays mapped, checks against
   the manifest, the valid positions, the sets cut with the context as known
   at *t*; the values of Java matched to 1e-9 by an independent
   implementation in the tests); (3) the first training, built 2026-12-20
-  (`msfx.baselines`, `msfx.model`, `msfx.train`): B0 the provisional spine
+  (`msfx.forecast`: `baselines`, `model`, `train`): B0 the provisional spine
   held, B1 its slope extended; a 1D convolutional model of 371,000 weights
   forecasting corrections to B0, its normalization inside; the loss weighted
   by B0's error per target bar; the ONNX model checked with ONNX Runtime
@@ -415,9 +416,42 @@ parameters and the instruments.
   +0.17 on the future (as with the prices), +0.20 at *t*, +0.11 at *t*+94;
   B1 +0.12 on the future, better than the model beyond about *t*+60; best at
   half an epoch, the overfitting still there. Next, measured on validation:
-  dropout and a smaller dense layer, B1 as the base, more instruments; (4) the forecast on the
+  dropout and a smaller dense layer, B1 as the base, more instruments. The
+  Python code organized by training scheme (ADR 0033); a run after the move,
+  same seed and code, gave +0.52 on the provisional part and +0.18 on the
+  future (+0.35 and +0.17 before): the GPU is not deterministic, the
+  variation between runs is large, so a comparison needs several runs or
+  deterministic operations; (4) the forecast on the
   chart, a tool like the ruler: a click sets
   *t*, and the forecast is drawn over the final spine.
+- **Training launched from TRX** (agreed 2026-12-20, to build next): TRX is
+  the only interface, no Python window; Python is the engine, asked through
+  a command protocol answering in JSON; each run a separate Python process
+  shown in a console view. In order, each part checked before the next:
+  1. *Python launcher*: the manifest gets a `kind` (`curves`; the current
+     dataset exported again); a closed list of schemes (`msfx.schemes`),
+     each with the kinds it trains on, its settings proposed from the dataset
+     (context 2w, horizon w/4 for a curve of width w), its validation and its
+     run; `python -m msfx.launcher inspect <folder>` (kind, whether a scheme
+     exists for it, proposed settings with type and description, checks,
+     positions per period), `validate <folder> <settings>` (problems in plain
+     words: scheme, checks, positions, GPU, unique run name), `run <folder>
+     <settings>` (first line the run folder, then the report, exit code);
+     graceful stop by a `stop` file in the run folder (best version kept,
+     measured and exported); unique run names (moment, dataset, seed).
+  2. *Java library*: a task that runs an external process, streaming its
+     lines, cancelled by the graceful stop (`lib.task`); a console view of a
+     process with its state and a Stop button (`lib.ui`), checked off screen.
+  3. *TRX, Training > Train a model*: where Python is, in a file of
+     `java/res`; choose a dataset among the folders by kind; `inspect`, and
+     nothing more if no scheme exists for the kind; a settings dialog built
+     from the JSON fields, like the parameter dialog of the indicators;
+     Validate, and Start only when valid; a console view per run, several at
+     once.
+  4. *End to end* from the menu: two runs at once, one stopped, both run
+     folders checked. Then ADR 0034 and the documents.
+  Later: richer progress like `task.Progress` (a structured progress line,
+  a bar or a small chart), experiments launched from TRX.
 - **Later steps**, out of the first scenario: once the setup is decided, the
   final model trained on all the data with the same settings (patterns
   change, the latest data matters); walk-forward validation, several cuts in
