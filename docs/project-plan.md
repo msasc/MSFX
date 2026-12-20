@@ -386,13 +386,37 @@ parameters and the instruments.
   spine and σ from *t*-187 to *t*+94.
 - **Calendar cut**, by the date of the bar: training up to 2018 (about 66%),
   validation 2019 to 2021 (13%), test from 2022 (21%). The sets whose target
-  reaches the next period are dropped. Validation chooses when to stop and
+  reaches the next period are dropped: the final σ of the last target bar,
+  *t*+94, needs 376 bars after it, a gap of 470 bars at each boundary. Valid
+  positions: 96,328 in training, 18,245 in validation, 30,375 in test. Validation chooses when to stop and
   which version to keep; the test is measured once, at the end.
 - **The chain, each step checked before the next:** (1) the export in Java,
   done 2026-12-20 (ADR 0031), from Training in the TRX menu, to
   `F:\TRX_TRAIN\datasets\EURUSD-H01-W377`; (2) the reading and checks in
-  Python; (3) the first training, the baselines first, ending in an ONNX
-  model; (4) the forecast on the chart, a tool like the ruler: a click sets
+  Python, done 2026-12-20 (`msfx.dataset`: the arrays mapped, checks against
+  the manifest, the valid positions, the sets cut with the context as known
+  at *t*; the values of Java matched to 1e-9 by an independent
+  implementation in the tests); (3) the first training, built 2026-12-20
+  (`msfx.baselines`, `msfx.model`, `msfx.train`): B0 the provisional spine
+  held, B1 its slope extended; a 1D convolutional model of 371,000 weights
+  forecasting corrections to B0, its normalization inside; the loss weighted
+  by B0's error per target bar; the ONNX model checked with ONNX Runtime
+  (1.6e-6). First run: skill against B0 on test, spine +0.58 on the
+  provisional part and +0.16 on the future part (+0.23 at *t*, +0.09 at
+  *t*+94), σ about +0.4; B1 +0.06 on the future. Two flaws to fix: strong
+  overfitting (best epoch the first, training loss 0.02), and the weight of
+  the oldest target bars exploding where B0 is almost exact (proposed: a
+  floor on B0's error, validation within epochs). **Changed the same day
+  by the author's intention (ADR 0032): a forecaster of a curve from its own
+  points**, one series in and the same out, no prices and no band, scaled by
+  the curve's own change per bar; with the floor on B0's error (a tenth of
+  its mean) and four validations per epoch. Its first run: test skill
+  +0.35 on the provisional part (the prices were worth +0.23 there) and
+  +0.17 on the future (as with the prices), +0.20 at *t*, +0.11 at *t*+94;
+  B1 +0.12 on the future, better than the model beyond about *t*+60; best at
+  half an epoch, the overfitting still there. Next, measured on validation:
+  dropout and a smaller dense layer, B1 as the base, more instruments; (4) the forecast on the
+  chart, a tool like the ruler: a click sets
   *t*, and the forecast is drawn over the final spine.
 - **Later steps**, out of the first scenario: once the setup is decided, the
   final model trained on all the data with the same settings (patterns

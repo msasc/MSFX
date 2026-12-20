@@ -1,0 +1,45 @@
+# Copyright (c) 2026 Miquel Sas
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+"""The fixtures shared by the tests: the small dataset, written and loaded.
+
+Author: Miquel Sas
+"""
+
+from collections.abc import Callable
+from pathlib import Path
+
+import numpy as np
+import pytest
+import small_dataset
+
+from msfx import dataset as ds
+
+
+@pytest.fixture(scope="session")
+def arrays() -> dict[str, np.ndarray]:
+    """The arrays of the small dataset, computed once."""
+    values = small_dataset.make_arrays()
+    return values
+
+
+@pytest.fixture
+def write(tmp_path: Path, arrays: dict[str, np.ndarray]) -> Callable[..., ds.Dataset]:
+    """Writes the small dataset in a temporary folder, changed or not, and loads it."""
+
+    def write_and_load(change: small_dataset.Change | None = None) -> ds.Dataset:
+        small_dataset.write(tmp_path, arrays, change)
+        loaded = ds.load(small_dataset.NAME, tmp_path)
+        return loaded
+
+    return write_and_load

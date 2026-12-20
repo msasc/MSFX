@@ -1,0 +1,561 @@
+# Copyright (c) 2026 Miquel Sas
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+"""Trains the forecast of the curve of the scenario and exports it for Java.
+
+Run with ``uv run python -m msfx.train`` from the ``python`` folder. A run:
+
+1. Measures the baseline B0 on the training positions, bar by bar of the
+   target: the loss divides each squared error by it, so the loss is one
+   minus the skill and the far bars, with larger errors, do not dominate. The
+   errors of B0 are floored at a share of their mean, so the bars where B0 is
+   almost exact, the oldest provisional ones, do not dominate either.
+2. Trains the model on batches of training positions drawn at random,
+   evaluates it on the validation positions several times per epoch, keeps
+   the best version and stops when the validation does not improve.
+3. Measures B0, B1 and the model on validation and test, bar by bar, with the
+   skill against B0, and draws it.
+4. Exports the model, with its normalization, to ONNX, and checks that ONNX
+   Runtime gives the outputs of PyTorch.
+
+Everything goes to a folder of the run: the settings, the log, the history of
+the validations, the metrics, the weights, the picture of the skill, and the
+model for Java with its contract.
+
+Author: Miquel Sas
+"""
+
+import copy
+import csv
+import json
+import time
+from dataclasses import asdict, dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import onnxruntime  # noqa: E402
+import torch  # noqa: E402
+
+from msfx import baselines, scenario  # noqa: E402
+from msfx import dataset as ds  # noqa: E402
+from msfx.model import CurveForecaster, normalized_errors  # noqa: E402
+
+DISTANCES = (0, 24, 47, 94)
+"""The bars after t whose skill the summary reports, those within the horizon."""
+ONNX_CHECK_SETS = 256
+"""The test sets on which ONNX Runtime is compared with PyTorch."""
+ONNX_TOLERANCE = 1e-5
+"""The largest relative difference allowed between ONNX Runtime and PyTorch."""
+
+
+@dataclass(frozen=True)
+class Config:
+    """The settings of a run.
+
+    Attributes:
+        dataset: The name of the dataset.
+        context: The bars of the context.
+        horizon: The bars of the horizon.
+        batch: The positions of a training batch.
+        learning_rate: The initial learning rate, lowered along a cosine.
+        weight_decay: The weight decay of AdamW.
+        max_epochs: The most epochs.
+        validations_per_epoch: The validations along each epoch.
+        patience: The validations without improvement that stop the training.
+        loss_floor: The floor of the errors of B0 that weigh the loss, as a
+            share of their mean.
+        seed: The seed of the weights and of the order of the batches.
+        chunk: The positions measured at a time in the evaluations.
+    """
+
+    dataset: str = scenario.DATASET
+    context: int = scenario.CONTEXT
+    horizon: int = scenario.HORIZON
+    batch: int = 256
+    learning_rate: float = 1e-3
+    weight_decay: float = 1e-4
+    max_epochs: int = 50
+    validations_per_epoch: int = 4
+    patience: int = 12
+    loss_floor: float = 0.1
+    seed: int = 0
+    chunk: int = 2048
+
+
+class Report:
+    """Prints the lines of a run and writes them to its log."""
+
+    def __init__(self, folder: Path) -> None:
+        """Creates the report of a run.
+
+        Args:
+            folder: The folder of the run.
+        """
+        self.path = folder / "log.txt"
+
+    def line(self, text: str) -> None:
+        """Prints a line and appends it to the log.
+
+        Args:
+            text: The line.
+        """
+        print(text, flush=True)
+        with self.path.open("a", encoding="utf-8") as file:
+            file.write(f"{text}\n")
+
+
+def _tensors(sets: ds.Sets, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
+    """Converts the arrays of some sets to float32 tensors on a device.
+
+    Args:
+        sets: The sets.
+        device: The device.
+
+    Returns:
+        The curve known and the target.
+    """
+    curve_known = torch.from_numpy(np.ascontiguousarray(sets.curve_known, dtype=np.float32)).to(device)
+    target = torch.from_numpy(np.ascontiguousarray(sets.target, dtype=np.float32)).to(device)
+    return curve_known, target
+
+
+def _chunks(positions: np.ndarray, size: int) -> list[np.ndarray]:
+    """Splits positions in chunks.
+
+    Args:
+        positions: The positions.
+        size: The positions of a chunk.
+
+    Returns:
+        The chunks, in order.
+    """
+    count = (len(positions) + size - 1) // size
+    chunks = np.array_split(positions, count)
+    return chunks
+
+
+def baseline_errors(data: ds.Dataset, positions: np.ndarray, config: Config) -> dict[str, np.ndarray]:
+    """Measures the baselines, bar by bar of the target.
+
+    Args:
+        data: The dataset.
+        positions: The positions.
+        config: The settings.
+
+    Returns:
+        The mean squared errors of B0 and B1, (steps) each.
+    """
+    tail = data.curve_tail
+    sums = {"b0": 0.0, "b1": 0.0}
+    for chunk in _chunks(positions, config.chunk):
+        sets = ds.cut(data, chunk, config.context, config.horizon)
+        held = baselines.provisional(sets, tail, config.horizon)
+        extended = baselines.slope(sets, tail, config.horizon)
+        sums["b0"] = sums["b0"] + baselines.squared_errors(held, sets)
+        sums["b1"] = sums["b1"] + baselines.squared_errors(extended, sets)
+    means = {name: total / len(positions) for name, total in sums.items()}
+    return means
+
+
+def model_errors(
+    model: CurveForecaster, data: ds.Dataset, positions: np.ndarray, config: Config, device: torch.device
+) -> np.ndarray:
+    """Measures the model, bar by bar of the target.
+
+    Args:
+        model: The model.
+        data: The dataset.
+        positions: The positions.
+        config: The settings.
+        device: The device of the model.
+
+    Returns:
+        The mean squared errors, (steps).
+    """
+    model.eval()
+    total = torch.zeros(data.curve_tail + config.horizon, dtype=torch.float64, device=device)
+    with torch.no_grad():
+        for chunk in _chunks(positions, config.chunk):
+            sets = ds.cut(data, chunk, config.context, config.horizon)
+            curve_known, target = _tensors(sets, device)
+            forecast = model(curve_known)
+            errors = normalized_errors(forecast, target, curve_known)
+            total += torch.sum(errors.double() ** 2, dim=0)
+    model.train()
+    means = total.cpu().numpy() / len(positions)
+    return means
+
+
+def floored(errors: np.ndarray, share: float) -> np.ndarray:
+    """Floors the errors of B0 at a share of their mean.
+
+    Args:
+        errors: The mean squared errors of B0, bar by bar.
+        share: The floor, as a share of their mean.
+
+    Returns:
+        The errors, none below the floor.
+    """
+    floor = share * float(np.mean(errors))
+    values = np.maximum(errors, floor)
+    return values
+
+
+def _offsets(data: ds.Dataset, config: Config) -> np.ndarray:
+    """Returns the bars of the target relative to t.
+
+    Args:
+        data: The dataset.
+        config: The settings.
+
+    Returns:
+        The offsets, from -(tail - 1) to the horizon.
+    """
+    offsets = np.arange(-(data.curve_tail - 1), config.horizon + 1)
+    return offsets
+
+
+def _summary(skill: np.ndarray, offsets: np.ndarray, horizon: int) -> dict[str, float]:
+    """Summarizes a skill: at some distances after t and over each part.
+
+    Args:
+        skill: The skill, bar by bar.
+        offsets: The offsets of the target bars relative to t.
+        horizon: The bars of the horizon.
+
+    Returns:
+        The skill at each distance, and its mean over the provisional part (up
+        to t) and the future part (after t).
+    """
+    summary = {}
+    for distance in DISTANCES:
+        if distance <= horizon:
+            index = int(np.nonzero(offsets == distance)[0][0])
+            summary[f"t+{distance}"] = float(skill[index])
+    provisional = offsets <= 0
+    future = offsets > 0
+    if np.any(provisional):
+        summary["provisional"] = float(np.mean(skill[provisional]))
+    summary["future"] = float(np.mean(skill[future]))
+    return summary
+
+
+def _period_metrics(
+    model: CurveForecaster, data: ds.Dataset, positions: np.ndarray, config: Config, device: torch.device
+) -> dict[str, Any]:
+    """Measures B0, B1 and the model on a period.
+
+    Args:
+        model: The model.
+        data: The dataset.
+        positions: The positions of the period.
+        config: The settings.
+        device: The device of the model.
+
+    Returns:
+        The errors and the skills, bar by bar, and their summaries.
+    """
+    offsets = _offsets(data, config)
+    errors = baseline_errors(data, positions, config)
+    errors["model"] = model_errors(model, data, positions, config, device)
+    skill = {name: 1 - errors[name] / errors["b0"] for name in ("b1", "model")}
+    metrics = {
+        "positions": len(positions),
+        "errors": {name: values.tolist() for name, values in errors.items()},
+        "skill": {name: values.tolist() for name, values in skill.items()},
+        "summary": {name: _summary(values, offsets, config.horizon) for name, values in skill.items()},
+    }
+    return metrics
+
+
+def _plot(metrics: dict[str, Any], offsets: np.ndarray, path: Path) -> None:
+    """Draws the skill against B0 of the model and of B1, bar by bar.
+
+    The skill is drawn from -1: below it, at the oldest bars where B0 is almost
+    exact, any error is a large share of B0's and the curve would hide the rest.
+
+    Args:
+        metrics: The metrics of the periods.
+        offsets: The offsets of the target bars relative to t.
+        path: The image file.
+    """
+    figure, axes = plt.subplots(1, 2, figsize=(12, 4.5), sharey=True)
+    for axis, period in zip(axes, ("validation", "test"), strict=True):
+        skill = metrics[period]["skill"]
+        axis.plot(offsets, skill["model"], label="model")
+        axis.plot(offsets, skill["b1"], label="B1 slope", linestyle="--")
+        axis.axhline(0, color="gray", linewidth=0.8)
+        axis.axvline(0, color="gray", linewidth=0.8, linestyle=":")
+        axis.set_ylim(-1, 1.05)
+        axis.set_title(f"{period}: skill against B0")
+        axis.set_xlabel("bars from t")
+        axis.grid(alpha=0.3)
+    axes[0].set_ylabel("skill")
+    axes[0].legend()
+    figure.tight_layout()
+    figure.savefig(path, dpi=120)
+    plt.close(figure)
+
+
+def export_onnx(model: CurveForecaster, data: ds.Dataset, positions: np.ndarray, config: Config, folder: Path) -> float:
+    """Exports the model to ONNX and checks it against PyTorch.
+
+    Args:
+        model: The model.
+        data: The dataset.
+        positions: Positions to check on, the first ones taken.
+        config: The settings.
+        folder: The folder of the run.
+
+    Returns:
+        The largest relative difference between ONNX Runtime and PyTorch.
+    """
+    cpu = torch.device("cpu")
+    model = model.to(cpu).eval()
+    path = folder / "model.onnx"
+    example = ds.cut(data, positions[:2], config.context, config.horizon)
+    curve_known, _ = _tensors(example, cpu)
+    batch = torch.export.Dim("batch")
+    shapes = {"curve_known": {0: batch}}
+    torch.onnx.export(
+        model,
+        (curve_known,),
+        path,
+        input_names=["curve_known"],
+        output_names=["forecast"],
+        dynamic_shapes=shapes,
+        dynamo=True,
+    )
+
+    checked = ds.cut(data, positions[:ONNX_CHECK_SETS], config.context, config.horizon)
+    curve_known, _ = _tensors(checked, cpu)
+    with torch.no_grad():
+        expected = model(curve_known).numpy()
+    session = onnxruntime.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+    outputs = session.run(["forecast"], {"curve_known": curve_known.numpy()})
+    difference = float(np.max(np.abs(outputs[0] - expected) / np.abs(expected)))
+    return difference
+
+
+def _contract(data: ds.Dataset, config: Config, folder: Path, difference: float) -> dict[str, Any]:
+    """Describes the exported model for Java.
+
+    Args:
+        data: The dataset.
+        config: The settings.
+        folder: The folder of the run.
+        difference: The largest relative difference of ONNX Runtime against
+            PyTorch.
+
+    Returns:
+        The contract: the curve, the input, the output and the check.
+    """
+    tail = data.curve_tail
+    indicator = data.manifest["indicator"]
+    contract = {
+        "format": 1,
+        "run": folder.name,
+        "dataset": config.dataset,
+        "curve": {"name": indicator["name"], "period": indicator["period"]},
+        "context": config.context,
+        "horizon": config.horizon,
+        "tail": tail,
+        "input": {
+            "name": "curve_known",
+            "dtype": "float32",
+            "shape": ["batch", config.context],
+            "description": "the curve of bars t - context + 1 to t as known at t: final, then its provisional tail",
+        },
+        "output": {
+            "name": "forecast",
+            "dtype": "float32",
+            "shape": ["batch", tail + config.horizon],
+            "description": f"the final curve of bars t - {tail - 1} to t + {config.horizon}, as prices",
+        },
+        "onnxCheck": {"sets": ONNX_CHECK_SETS, "largestRelativeDifference": difference},
+    }
+    return contract
+
+
+def _write_json(path: Path, content: dict[str, Any]) -> None:
+    """Writes a JSON file, readable.
+
+    Args:
+        path: The file.
+        content: The content.
+    """
+    with path.open("w", encoding="utf-8") as file:
+        json.dump(content, file, indent=2)
+
+
+def _validation_points(batches: int, validations: int) -> set[int]:
+    """Returns the batches after which the model is validated.
+
+    Args:
+        batches: The batches of an epoch.
+        validations: The validations per epoch.
+
+    Returns:
+        The indexes of the batches, the last one of the epoch always included.
+    """
+    points = {max(0, round(batches * k / validations) - 1) for k in range(1, validations + 1)}
+    return points
+
+
+def train(
+    config: Config = Config(),  # noqa: B008
+    datasets: Path = scenario.DATASETS,
+    runs: Path = scenario.RUNS,
+) -> Path:
+    """Trains, measures and exports a model.
+
+    Args:
+        config: The settings.
+        datasets: The folder of the datasets.
+        runs: The folder of the runs.
+
+    Returns:
+        The folder of the run.
+
+    Raises:
+        ValueError: If ONNX Runtime does not give the outputs of PyTorch.
+    """
+    start = time.perf_counter()
+    torch.manual_seed(config.seed)
+    generator = np.random.default_rng(config.seed)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    data = ds.load(config.dataset, datasets)
+    stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
+    folder = runs / f"{stamp}-{config.dataset}"
+    folder.mkdir(parents=True)
+    report = Report(folder)
+    settings = asdict(config)
+    settings["device"] = str(device)
+    settings["torch"] = torch.__version__
+    _write_json(folder / "config.json", settings)
+
+    positions = {name: ds.positions(data, name, config.context, config.horizon) for name in ds.PERIODS}
+    model = CurveForecaster(config.context, data.curve_tail, config.horizon).to(device)
+    weights = sum(parameter.numel() for parameter in model.parameters())
+    report.line(f"run {folder.name}, dataset {config.dataset}, device {device}")
+    sizes = ", ".join(f"{name} {len(values):,}" for name, values in positions.items())
+    report.line(f"positions: {sizes}; model {weights:,} weights")
+
+    reference = floored(baseline_errors(data, positions["training"], config)["b0"], config.loss_floor)
+    loss_weights = torch.from_numpy(1 / reference).float().to(device)
+    validation_reference = floored(baseline_errors(data, positions["validation"], config)["b0"], config.loss_floor)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=config.learning_rate, weight_decay=config.weight_decay)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=config.max_epochs)
+
+    history_path = folder / "history.csv"
+    with history_path.open("w", newline="", encoding="utf-8") as file:
+        csv.writer(file).writerow(["epoch", "loss", "validation_skill", "learning_rate", "seconds"])
+    best_skill = -np.inf
+    best_point = 0.0
+    best_state = copy.deepcopy(model.state_dict())
+    since_best = 0
+    stopped = False
+    model.train()
+    for epoch in range(1, config.max_epochs + 1):
+        order = generator.permutation(positions["training"])
+        batches = _chunks(order, config.batch)
+        points = _validation_points(len(batches), config.validations_per_epoch)
+        learning_rate = scheduler.get_last_lr()[0]
+        losses = []
+        point_start = time.perf_counter()
+        for index, batch in enumerate(batches):
+            sets = ds.cut(data, batch, config.context, config.horizon)
+            curve_known, target = _tensors(sets, device)
+            forecast = model(curve_known)
+            errors = normalized_errors(forecast, target, curve_known)
+            loss = torch.mean(errors**2 * loss_weights)
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            losses.append(loss.detach())
+            if index not in points:
+                continue
+
+            point = epoch - 1 + (index + 1) / len(batches)
+            loss_value = float(torch.stack(losses).mean())
+            losses = []
+            validation_errors = model_errors(model, data, positions["validation"], config, device)
+            validation_skill = float(1 - np.mean(validation_errors / validation_reference))
+            seconds = time.perf_counter() - point_start
+            point_start = time.perf_counter()
+            improved = validation_skill > best_skill
+            if improved:
+                best_skill = validation_skill
+                best_point = point
+                best_state = copy.deepcopy(model.state_dict())
+                since_best = 0
+            else:
+                since_best += 1
+            mark = "best" if improved else "    "
+            report.line(
+                f"epoch {point:>6.2f}/{config.max_epochs}  loss {loss_value:.4f}  "
+                f"validation skill {validation_skill:+.4f}  {mark}  {seconds:.0f} s"
+            )
+            with history_path.open("a", newline="", encoding="utf-8") as file:
+                row = [f"{point:.2f}", f"{loss_value:.6f}", f"{validation_skill:.6f}", f"{learning_rate:.6g}"]
+                row.append(f"{seconds:.1f}")
+                csv.writer(file).writerow(row)
+            if since_best >= config.patience:
+                stopped = True
+                break
+        scheduler.step()
+        if stopped:
+            report.line(
+                f"stopped at epoch {point:.2f}: no improvement in {config.patience} validations, "
+                f"best at epoch {best_point:.2f}"
+            )
+            break
+
+    model.load_state_dict(best_state)
+    torch.save(best_state, folder / "model.pt")
+    offsets = _offsets(data, config)
+    metrics: dict[str, Any] = {"offsets": offsets.tolist(), "bestEpoch": best_point}
+    for period in ("validation", "test"):
+        metrics[period] = _period_metrics(model, data, positions[period], config, device)
+    _write_json(folder / "metrics.json", metrics)
+    _plot(metrics, offsets, folder / "skill.png")
+    for period in ("validation", "test"):
+        for name, label in (("model", "model"), ("b1", "B1 slope")):
+            summary = metrics[period]["summary"][name]
+            parts = "  ".join(f"{key} {value:+.3f}" for key, value in summary.items())
+            report.line(f"{period} skill, {label}: {parts}")
+
+    difference = export_onnx(model, data, positions["test"], config, folder)
+    report.line(f"ONNX Runtime against PyTorch: largest relative difference {difference:.1e}")
+    if not difference <= ONNX_TOLERANCE:
+        raise ValueError(f"ONNX Runtime differs from PyTorch by {difference:.1e}")
+    _write_json(folder / "model.json", _contract(data, config, folder, difference))
+    minutes = (time.perf_counter() - start) / 60
+    report.line(f"written {folder} in {minutes:.1f} min")
+    return folder
+
+
+def main() -> None:
+    """Trains the model of the scenario."""
+    train()
+
+
+if __name__ == "__main__":
+    main()

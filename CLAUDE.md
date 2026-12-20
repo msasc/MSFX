@@ -89,7 +89,22 @@ desktop and task concurrency packages) must be as well defined as possible.
 - `python`: the training module, managed by uv (`pyproject.toml`, `uv.lock`
   in Git, `.venv` built by `uv sync`), Python 3.13 and PyTorch for CUDA 13.2.
   The package `msfx` in `src/msfx`: `check` (the environment and the GPU,
-  `uv run python -m msfx.check`). Tests in `python/tests`, run with
+  `uv run python -m msfx.check`); `scenario`, the first training scenario in
+  constants; `dataset`, which maps a dataset exported by Java, checks it,
+  gives the valid positions of each period and cuts the sets
+  (`uv run python -m msfx.dataset` prints its summary); the forecast is of a
+  curve from its own points only: `baselines` (B0 the provisional curve
+  held, B1 its last slope extended, and the errors in units of the curve's
+  own change per bar); `model` (`CurveForecaster`: the curve as known at t
+  in, normalized inside, 1D convolutions forecasting corrections to B0, the
+  final curve out as prices); `train` (`uv run python -m msfx.train`: a run
+  folder in `F:\TRX_TRAIN\runs` with settings, log, history of the
+  validations, several per epoch, metrics per target bar, skill picture,
+  weights, `model.onnx` checked against ONNX Runtime, and `model.json`, its
+  contract).
+  The tests share a small synthetic dataset (`tests/small_dataset.py`).
+  How the whole forecast system works, for a reader new to it:
+  [docs/forecast-system.md](docs/forecast-system.md). Tests in `python/tests`, run with
   `uv run pytest`. The data of the training lives in `F:\TRX_TRAIN`, outside
   the repository. Setting up a machine: [docs/setup.md](docs/setup.md).
 

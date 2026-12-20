@@ -37,3 +37,4 @@ its file with the status "Superseded by NNNN".
 | [0029](0029-cache-of-bars-by-blocks.md) | A cache of the bars of a chart, by blocks read when needed | 2026-12-18 |
 | [0030](0030-python-environment.md) | The Python module: uv, PyTorch for CUDA 13.2, its conventions | 2026-12-18 |
 | [0031](0031-training-datasets.md) | Training datasets: whole series in NumPy files, cut by Python | 2026-12-20 |
+| [0032](0032-forecast-of-a-curve-from-its-points.md) | The forecast of a curve from its own points | 2026-12-20 |
