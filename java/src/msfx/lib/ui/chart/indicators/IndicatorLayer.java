@@ -126,6 +126,64 @@ public class IndicatorLayer extends ChartLayer {
 	}
 
 	/**
+	 * @return The number of lines of the indicator.
+	 */
+	public int getLineCount() {
+		int lines = indicator.getLineCount();
+		return lines;
+	}
+
+	/**
+	 * @param line The line.
+	 * @return The name of the line.
+	 */
+	public Text getLineName(int line) {
+		Text name = indicator.getLineName(line);
+		return name;
+	}
+
+	/**
+	 * Returns the value of a line at the bar of a slot, from the values computed
+	 * at the last read, which cover the visible slots.
+	 *
+	 * @param line The line.
+	 * @param slot The slot.
+	 * @return The value, or NaN if the slot has no bar among those read or the
+	 *         bar has no value.
+	 */
+	public double getValue(int line, long slot) {
+		if (data == null) {
+			return Double.NaN;
+		}
+		int index = bars.indexOf(slot);
+		if (index < 0) {
+			return Double.NaN;
+		}
+		double value = data.get(line, index);
+		return value;
+	}
+
+	/**
+	 * Tells whether the value of a line at the bar of a slot is provisional, by
+	 * the same rule as the drawing: the last provisional bars of the line among
+	 * those read, which are after the visible slots except at the end of the
+	 * series.
+	 *
+	 * @param line The line.
+	 * @param slot The slot.
+	 * @return True if the value is provisional.
+	 */
+	public boolean isProvisional(int line, long slot) {
+		if (data == null) {
+			return false;
+		}
+		int index = bars.indexOf(slot);
+		int provisional = indicator.getProvisionalBars(line);
+		boolean last = index >= 0 && index >= data.size() - provisional;
+		return last;
+	}
+
+	/**
 	 * Reads the visible bars and the bars back and ahead, and computes the
 	 * indicator. Without bars in the series, there is nothing to compute.
 	 *

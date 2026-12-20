@@ -33,6 +33,7 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import msfx.app.trx.action.ActionExportTrainingData;
 import msfx.app.trx.action.ActionSampleChart;
 import msfx.app.trx.action.ActionSampleMessage;
 import msfx.app.trx.action.tmp.ActionUploadTestServer;
@@ -182,7 +183,7 @@ public class TRXApp extends Application {
 
 	/**
 	 * Creates the tree menu of the application. First stage, a skeleton with a
-	 * folder of samples, the system utilities and the exit.
+	 * folder of samples, the training, the system utilities and the exit.
 	 *
 	 * @return The view of the menu.
 	 */
@@ -197,6 +198,12 @@ public class TRXApp extends Application {
 		MenuOption chart = new MenuOption(TRXTexts.Menu.SAMPLE_CHART, chartAction);
 		samples.add(chart);
 		root.add(samples);
+
+		MenuOption training = new MenuOption(TRXTexts.Menu.TRAINING);
+		Action exportAction = new ActionExportTrainingData(desktop);
+		MenuOption export = new MenuOption(TRXTexts.Menu.EXPORT_TRAINING, exportAction);
+		training.add(export);
+		root.add(training);
 
 		MenuOption system = new MenuOption(TRXTexts.Menu.SYSTEM);
 		Action uploadTestAction = new ActionUploadTestServer(desktop);

@@ -36,3 +36,4 @@ its file with the status "Superseded by NNNN".
 | [0028](0028-band-of-the-averages.md) | A band of deviations against the curve for every average | 2026-12-13 |
 | [0029](0029-cache-of-bars-by-blocks.md) | A cache of the bars of a chart, by blocks read when needed | 2026-12-18 |
 | [0030](0030-python-environment.md) | The Python module: uv, PyTorch for CUDA 13.2, its conventions | 2026-12-18 |
+| [0031](0031-training-datasets.md) | Training datasets: whole series in NumPy files, cut by Python | 2026-12-20 |

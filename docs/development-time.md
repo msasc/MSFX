@@ -36,17 +36,18 @@ away from the computer, which earlier developments needed too.
 | 2026-12-13, from 07:13 | 4.75 h | indicators (ADR 0023): computation apart from drawing, bars back and ahead in growing windows, popup menu, parameters as metadata and their dialog, the dialog of the chart objects that hides, shows and removes them; the trend spine, a centered Gaussian fit (ADR 0024); a bilateral variant tried and rejected (ADR 0025); localized texts as constants, the English owned by the code, keys owner first (ADR 0026); Fibonacci default periods, first field focused in forms; faint joins across empty slots; the time axis without the empty slots, chosen at opening (ADR 0027); the band of the averages, deviations against the curve (ADR 0028) |
 | 2026-12-18, from 15:06 | 0.25 h | the cache of the bars of a chart, by blocks read when needed, a limit of an eighth of the heap (ADR 0029) |
 | 2026-12-18, from 15:29 | 1.5 h | the Python module (ADR 0030): uv, Python 3.13, PyTorch for CUDA 13.2 on the GPU, a check and tests, setup document; the plan of a first forecast of the trend spine; analysis of the training sets: context, horizon and spine width as ratios, one model or one per instrument, H01 first; the bar under the mouse in the toolbar of the chart, its day name apart; the Sunday bars of the daily test data found |
+| 2026-12-18, from 16:57, and 2026-12-20 | 3.75 h | the organization of the training explained (datasets, sets cut by position, runs, model back to Java, progress); the parameters of the trend spine; chart tools: Save image (a PNG writer without AWT) and the Ruler, a temporary measure with a table of the price and the indicator values at both ends; the first scenario fixed (EURUSD H01, w 377, C 2w, H w/4) and the calendar cut; the export of the training dataset in NumPy files with the values as known at each bar, checked exactly, in 3 s (ADR 0031) |
 
-**Total: 74.25 h.**
+**Total: 78 h.**
 
 ## Size of the code
 
-At the last update, 2026-12-18:
+At the last update, 2026-12-20:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 164 | 40,400 |
-| Tests, `java/src/test/claude` | 19 | 9,500 |
+| Library and application, `java/src/msfx` | 170 | 42,700 |
+| Tests, `java/src/test/claude` | 23 | 10,400 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is
 generated and not counted, neither in the tests nor in its copy in the

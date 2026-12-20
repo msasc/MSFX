@@ -15,6 +15,8 @@
  */
 package msfx.lib.ui.chart.indicators;
 
+import msfx.lib.app.Text;
+
 /**
  * The root of the indicators on the series of bars: the computation, without
  * JavaFX, of one or more lines from a sequence of bars, drawn by an
@@ -54,6 +56,12 @@ public abstract class Indicator {
 	 * @return The number of lines of the indicator.
 	 */
 	public abstract int getLineCount();
+
+	/**
+	 * @param line The line.
+	 * @return The name of the line, short, shown with its values by the ruler.
+	 */
+	public abstract Text getLineName(int line);
 
 	/**
 	 * @param line The line.

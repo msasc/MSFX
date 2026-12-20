@@ -102,6 +102,19 @@ public class ChartStyle {
 	 */
 	static final Color CURSOR_TEXT = Color.rgb(240, 240, 240);
 	/**
+	 * The color of the lines of the mouse and of the hint while the ruler is
+	 * active, so the change of behaviour is seen.
+	 */
+	static final Color RULER_CURSOR = Color.rgb(110, 170, 215);
+	/**
+	 * The color of a measure of the ruler that goes up.
+	 */
+	static final Color RULER_UP = Color.rgb(70, 165, 155);
+	/**
+	 * The color of a measure of the ruler that goes down.
+	 */
+	static final Color RULER_DOWN = Color.rgb(215, 100, 95);
+	/**
 	 * The colors of the indicators, muted, given in turn as they are installed.
 	 */
 	static final Color[] INDICATOR_COLORS = {

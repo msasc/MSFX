@@ -33,6 +33,7 @@ import msfx.lib.ui.chart.BarSource;
 import msfx.lib.ui.chart.Bars;
 import msfx.lib.ui.chart.CachedBarSource;
 import msfx.lib.ui.chart.PriceScale;
+import msfx.lib.ui.chart.RulerMeasure;
 import msfx.lib.ui.chart.SlotIndex;
 import msfx.lib.ui.chart.Slots;
 import msfx.lib.ui.chart.Ticks;
@@ -79,6 +80,110 @@ public class TestChart {
 		ticks();
 		timeTicks();
 		indicators();
+		ruler();
+	}
+
+	/**
+	 * Checks the bars counted between two slots and the measure of the ruler:
+	 * its values from one point to another across a weekend, both ways, and
+	 * their texts by the period of the chart.
+	 */
+	private static void ruler() {
+		section("Ruler");
+		SlotIndex index = SlotIndex.barSlots(new long[] { 10, 11, 15, 20 });
+		StringBuilder counted = new StringBuilder();
+		counted.append(index.barsBetween(10, 20));
+		counted.append(" ");
+		counted.append(index.barsBetween(20, 10));
+		counted.append(" ");
+		counted.append(index.barsBetween(12, 20));
+		counted.append(" ");
+		counted.append(index.barsBetween(11, 11));
+		counted.append(" ");
+		counted.append(index.barsBetween(0, 30));
+		equal("Bars between slots: forward, backward, from an empty slot, none, beyond the bars", counted.toString(),
+				"3 -3 2 0 4");
+		error("Bars of the index of all the slots", IllegalStateException.class,
+				() -> SlotIndex.allSlots().barsBetween(0, 10));
+
+		// Hourly bars from Friday 18:00 to 21:00 and from Monday 00:00 to 08:00;
+		// from Friday 20:00 to Monday 08:00 there are ten bars: Friday 21:00 and
+		// the nine of Monday.
+		long friday = Slots.slotOf(millis("2026-12-11T18:00"), HOUR);
+		long monday = Slots.slotOf(millis("2026-12-14T00:00"), HOUR);
+		long[] barSlots = new long[13];
+		for (int i = 0; i < 4; i++) {
+			barSlots[i] = friday + i;
+		}
+		for (int i = 0; i < 9; i++) {
+			barSlots[4 + i] = monday + i;
+		}
+		SlotIndex bars = SlotIndex.barSlots(barSlots);
+		RulerMeasure.Units units = new RulerMeasure.Units("w", "d", "h", "m");
+		RulerMeasure forward = RulerMeasure.of(friday + 2, monday + 8, HOUR, bars);
+		equal("Across the weekend: bars and calendar time", measureText(forward, units), "10 bars 2d 12h");
+		RulerMeasure backward = RulerMeasure.of(monday + 8, friday + 2, HOUR, bars);
+		equal("The same points backwards, negative", measureText(backward, units), "-10 bars -2d 12h");
+		RulerMeasure next = RulerMeasure.of(monday, monday + 1, HOUR, bars);
+		equal("The next bar", measureText(next, units), "1 bar 1h");
+		RulerMeasure noBars = RulerMeasure.of(monday, monday + 1, HOUR, null);
+		equal("A series without bars counts none", noBars.barsText("bar", "bars"), "0 bars");
+
+		equal("A row going up: start, end, change and percentage", rowText(1.1, 1.12024),
+				"1.10000 1.12024 +0.02024 +1.84%");
+		equal("A row going down", rowText(1.12024, 1.1), "1.12024 1.10000 -0.02024 -1.81%");
+		equal("A row unchanged", rowText(1.1, 1.1), "1.10000 1.10000 0.00000 0.00%");
+		equal("A row without the first value", rowText(Double.NaN, 1.1), "— 1.10000 — —");
+		equal("A row from zero: no percentage", rowText(0, 1.1), "0.00000 1.10000 +1.10000 —");
+
+		long minute = 60L * 1000;
+		long day = 24 * HOUR;
+		StringBuilder times = new StringBuilder();
+		times.append(new RulerMeasure(2 * day + 135 * minute, 0).timeText(5 * minute, units));
+		times.append(" ; ");
+		times.append(new RulerMeasure(0, 0).timeText(5 * minute, units));
+		times.append(" ; ");
+		times.append(new RulerMeasure(0, 0).timeText(HOUR, units));
+		times.append(" ; ");
+		times.append(new RulerMeasure(3 * day, 0).timeText(HOUR, units));
+		times.append(" ; ");
+		times.append(new RulerMeasure(23 * day, 0).timeText(day, units));
+		times.append(" ; ");
+		times.append(new RulerMeasure(-21 * day, 0).timeText(WEEK, units));
+		equal("Time by the period: minutes, nothing, nothing hourly, whole days, daily, weekly", times.toString(),
+				"2d 2h 15m ; 0m ; 0h ; 3d ; 23d ; -3w");
+	}
+
+	/**
+	 * @param measure A measure of the ruler.
+	 * @param units   The names of the units of the time.
+	 * @return Its bars and its time on an hourly chart, separated by a space.
+	 */
+	private static String measureText(RulerMeasure measure, RulerMeasure.Units units) {
+		StringBuilder text = new StringBuilder();
+		text.append(measure.barsText("bar", "bars"));
+		text.append(" ");
+		text.append(measure.timeText(HOUR, units));
+		return text.toString();
+	}
+
+	/**
+	 * @param from The value at the first point.
+	 * @param to   The value at the second point.
+	 * @return The texts of a row of values of the ruler, with five decimals:
+	 *         the start, the end, the change and the percentage, separated by
+	 *         spaces.
+	 */
+	private static String rowText(double from, double to) {
+		StringBuilder text = new StringBuilder();
+		text.append(RulerMeasure.valueText(from, 5));
+		text.append(" ");
+		text.append(RulerMeasure.valueText(to, 5));
+		text.append(" ");
+		text.append(RulerMeasure.changeText(from, to, 5));
+		text.append(" ");
+		text.append(RulerMeasure.percentText(from, to));
+		return text.toString();
 	}
 
 	/**
@@ -364,6 +469,19 @@ public class TestChart {
 		BarSequence sequence = new BarSequence(bars);
 		equal("Sequence without the empty slots", String.valueOf(sequence.size()), "14");
 		equal("The bar after a gap keeps its slot", String.valueOf(sequence.getSlot(7)), "10");
+		StringBuilder found = new StringBuilder();
+		found.append(sequence.indexOf(10));
+		found.append(" ");
+		found.append(sequence.indexOf(8));
+		equal("Index of the bar of a slot, -1 for an empty slot", found.toString(), "7 -1");
+		BarSequence part = sequence.range(6, 9);
+		StringBuilder range = new StringBuilder();
+		range.append(part.size());
+		range.append(" ");
+		range.append(part.getSlot(0));
+		range.append(" ");
+		range.append(part.getClose(2));
+		equal("A part of the sequence: size, first slot, last close", range.toString(), "3 6 11.0");
 
 		MovingAverage average = new MovingAverage(3, false, 2.0);
 		equal("Bars back of an average of 3", String.valueOf(average.getBarsBack()), "2");
@@ -478,6 +596,14 @@ public class TestChart {
 		BarSequence sequence = new BarSequence(bars);
 		MovingAverage average = new MovingAverage(2, true, 2.0);
 		equal("Three lines with the band", String.valueOf(average.getLineCount()), "3");
+		StringBuilder lineNames = new StringBuilder();
+		for (int line = 0; line < average.getLineCount(); line++) {
+			if (!lineNames.isEmpty()) {
+				lineNames.append(" ");
+			}
+			lineNames.append(average.getLineName(line).english());
+		}
+		equal("The names of the lines", lineNames.toString(), "Curve Upper Lower");
 		IndicatorData data = new IndicatorData(average.getLineCount(), sequence.size());
 		average.compute(sequence, data);
 		double expected = 4 + 2 * Math.sqrt(0.625);

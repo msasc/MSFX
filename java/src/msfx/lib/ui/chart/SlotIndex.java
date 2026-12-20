@@ -129,4 +129,36 @@ public final class SlotIndex {
 		int position = found >= 0 ? found : -found - 1;
 		return position;
 	}
+
+	/**
+	 * Returns the number of bars from one slot to another: the slots with a bar
+	 * after the first up to the second, so the bars of two consecutive positions
+	 * are one bar apart; negative if the second slot is before the first.
+	 *
+	 * @param from The first slot.
+	 * @param to   The second slot.
+	 * @return The number of bars.
+	 * @throws IllegalStateException If this is the index of all the slots, which
+	 *                               does not know the bars.
+	 */
+	public long barsBetween(long from, long to) {
+		if (slots == null) {
+			throw new IllegalStateException("The index of all the slots does not know the bars");
+		}
+		int upToFrom = countUpTo(from);
+		int upToTo = countUpTo(to);
+		long bars = upToTo - upToFrom;
+		return bars;
+	}
+
+	/**
+	 * @param slot A slot.
+	 * @return The number of slots with a bar up to the slot, included.
+	 */
+	private int countUpTo(long slot) {
+		int found = Arrays.binarySearch(slots, slot);
+		// Found: the slots before it and itself; not found: the insertion point.
+		int count = found >= 0 ? found + 1 : -found - 1;
+		return count;
+	}
 }

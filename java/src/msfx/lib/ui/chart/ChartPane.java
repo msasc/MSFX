@@ -25,12 +25,20 @@ import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 import javafx.scene.Cursor;
 import javafx.scene.Scene;
+import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
+import javafx.scene.shape.Rectangle;
+import msfx.lib.app.LibTexts;
+import msfx.lib.app.Session;
 import msfx.lib.md.Record;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.chart.indicators.IndicatorKind;
@@ -50,10 +58,17 @@ import msfx.lib.ui.chart.series.SeriesLayer;
  * Dragging pans the chart and the wheel zooms it around the mouse. The events
  * only mark the pane to redraw, and a timer redraws it once per frame at most,
  * reading the bars of the visible slots and fitting the price scale to them.
- * The first redraw gives the time scale the positions of the series and places
- * the last bar at the right space; without the empty slots
- * ({@link TimeAxisMode#BAR_SLOTS}), it first reads the times of all the bars,
- * whose slots become the positions of the axis.
+ * The first redraw reads the times of all the bars, gives the time scale the
+ * positions of the series and places the last bar at the right space; without
+ * the empty slots ({@link TimeAxisMode#BAR_SLOTS}), the slots of the bars
+ * become the positions of the axis. With every slot, they still count the
+ * bars of the ruler.
+ * <p>
+ * The ruler, chosen in the tools of the menu of the chart, changes what a drag
+ * does: instead of panning, it measures from the point where the drag starts
+ * to the mouse (see {@link Ruler}); the lines of the mouse take the color of
+ * the ruler and a hint shows in the toolbar. The measure stays until the next
+ * drag, and Esc clears it and returns to panning. The wheel still zooms.
  * <p>
  * If the bars can not be read, the pane stops redrawing and reports the
  * exception on the desktop, once.
@@ -154,9 +169,35 @@ class ChartPane extends Pane {
 	 */
 	private final Line horizontal = new Line();
 	/**
+	 * The measure of the ruler, over the layers.
+	 */
+	private final Ruler ruler;
+	/**
+	 * The hint of the ruler, placed by the view in the toolbar and shown while
+	 * the ruler is active.
+	 */
+	private final Label rulerHint = new Label();
+	/**
 	 * The timer that redraws the pane.
 	 */
 	private final Redrawer redrawer = new Redrawer();
+	/**
+	 * The index of the slots with a bar, to count the bars of the ruler, or null
+	 * until the first redraw or if the series has no bars.
+	 */
+	private SlotIndex barIndex;
+	/**
+	 * The filter of Esc on the scene of the pane while the ruler is active.
+	 */
+	private final EventHandler<KeyEvent> escapeFilter = event -> escapePressed(event);
+	/**
+	 * Whether the ruler is active: a drag measures instead of panning.
+	 */
+	private boolean rulerActive = false;
+	/**
+	 * The scene that holds the filter of Esc while the ruler is active, or null.
+	 */
+	private Scene rulerScene;
 	/**
 	 * Whether the pane must be redrawn at the next frame.
 	 */
@@ -207,11 +248,20 @@ class ChartPane extends Pane {
 		addLayer(seriesLayer);
 		configureMouseLine(vertical);
 		configureMouseLine(horizontal);
+		this.ruler = new Ruler(period, decimals);
+		List<Node> rulerNodes = ruler.getNodes();
+		getChildren().addAll(rulerNodes);
+		configureRulerHint();
+		// The measure of the ruler may reach beyond the pane after a zoom.
+		Rectangle clip = new Rectangle();
+		clip.widthProperty().bind(widthProperty());
+		clip.heightProperty().bind(heightProperty());
+		setClip(clip);
 
 		InvalidationListener resized = observable -> dirty = true;
 		widthProperty().addListener(resized);
 		heightProperty().addListener(resized);
-		EventHandler<MouseEvent> pressed = event -> dragX = event.getX();
+		EventHandler<MouseEvent> pressed = event -> press(event);
 		setOnMousePressed(pressed);
 		EventHandler<MouseEvent> dragged = event -> drag(event);
 		setOnMouseDragged(dragged);
@@ -224,7 +274,11 @@ class ChartPane extends Pane {
 
 		// The timer runs while the pane is in a scene: a detached view moves the
 		// pane to the scene of its window, and a closed one leaves it in none.
+		// The ruler ends, since its filter of Esc is in the scene it leaves.
 		ChangeListener<Scene> sceneChanged = (observable, oldScene, newScene) -> {
+			if (rulerActive) {
+				deactivateRuler();
+			}
 			if (newScene == null) {
 				redrawer.stop();
 			} else {
@@ -251,14 +305,116 @@ class ChartPane extends Pane {
 	}
 
 	/**
-	 * Pans the chart with a drag of the mouse with the primary button; the
-	 * secondary one opens the menu of the chart.
+	 * Configures the hint of the ruler: the font of the labels in the color of
+	 * the ruler, hidden and taking no room until the ruler is active.
+	 */
+	private void configureRulerHint() {
+		Session session = Session.getMaster();
+		String hint = session.getString(LibTexts.Chart.RULER_HINT);
+		rulerHint.setText(hint);
+		rulerHint.setFont(ChartStyle.FONT);
+		rulerHint.setTextFill(ChartStyle.RULER_CURSOR);
+		rulerHint.setVisible(false);
+		rulerHint.setManaged(false);
+	}
+
+	/**
+	 * Activates the ruler: a drag measures instead of panning, the lines of the
+	 * mouse take its color and the hint shows. Esc is caught by a filter on the
+	 * scene of the pane, not by the pane: in the docks the focus stays on the
+	 * tab pane, so the pane would not get the key.
+	 */
+	void activateRuler() {
+		if (rulerActive) {
+			return;
+		}
+		rulerActive = true;
+		rulerScene = getScene();
+		rulerScene.addEventFilter(KeyEvent.KEY_PRESSED, escapeFilter);
+		vertical.setStroke(ChartStyle.RULER_CURSOR);
+		horizontal.setStroke(ChartStyle.RULER_CURSOR);
+		rulerHint.setVisible(true);
+		rulerHint.setManaged(true);
+	}
+
+	/**
+	 * Deactivates the ruler: removes its measure and its filter of Esc, and a
+	 * drag pans again.
+	 */
+	private void deactivateRuler() {
+		rulerActive = false;
+		rulerScene.removeEventFilter(KeyEvent.KEY_PRESSED, escapeFilter);
+		rulerScene = null;
+		ruler.clear();
+		vertical.setStroke(MOUSE_LINES);
+		horizontal.setStroke(MOUSE_LINES);
+		rulerHint.setVisible(false);
+		rulerHint.setManaged(false);
+	}
+
+	/**
+	 * @return The hint of the ruler, placed by the view in the toolbar.
+	 */
+	Label getRulerHint() {
+		return rulerHint;
+	}
+
+	/**
+	 * Deactivates the ruler with Esc, a key pressed anywhere in the scene of the
+	 * pane while the ruler is active, and consumes the key.
+	 *
+	 * @param event The key event.
+	 */
+	private void escapePressed(KeyEvent event) {
+		boolean escape = event.getCode() == KeyCode.ESCAPE;
+		if (escape) {
+			deactivateRuler();
+			event.consume();
+		}
+	}
+
+	/**
+	 * Starts a drag with the primary button: keeps the x coordinate to pan or,
+	 * with the ruler active, starts a measure at the mouse.
+	 *
+	 * @param event The mouse event.
+	 */
+	private void press(MouseEvent event) {
+		dragX = event.getX();
+		boolean primary = event.getButton() == MouseButton.PRIMARY;
+		if (!rulerActive || !primary) {
+			return;
+		}
+		double x = event.getX();
+		double y = event.getY();
+		long slot = slotAt(x);
+		double price = priceScale.toPrice(y);
+		List<IndicatorLayer> shown = getShownIndicators();
+		ruler.start(slot, price, barIndex, shown);
+		placeRuler();
+	}
+
+	/**
+	 * Pans the chart with a drag of the mouse with the primary button or, with
+	 * the ruler active, moves the second point of the measure, kept within the
+	 * pane; the secondary button opens the menu of the chart.
 	 *
 	 * @param event The drag event.
 	 */
 	private void drag(MouseEvent event) {
 		boolean primary = event.isPrimaryButtonDown();
 		if (!primary) {
+			return;
+		}
+		if (rulerActive) {
+			double x = Math.clamp(event.getX(), 0, getWidth() - 1);
+			double y = Math.clamp(event.getY(), 0, getHeight() - 1);
+			long slot = slotAt(x);
+			double price = priceScale.toPrice(y);
+			List<IndicatorLayer> shown = getShownIndicators();
+			ruler.extend(slot, price, barIndex, shown);
+			placeRuler();
+			moveMouseLines(x, y);
 			return;
 		}
 		double x = event.getX();
@@ -283,6 +439,26 @@ class ChartPane extends Pane {
 		timeScale.zoom(factor, event.getX());
 		dirty = true;
 		moveMouseLines(event.getX(), event.getY());
+	}
+
+	/**
+	 * @param x An x coordinate.
+	 * @return The slot of the position at the coordinate.
+	 */
+	private long slotAt(double x) {
+		double position = Math.floor(timeScale.toPosition(x));
+		SlotIndex index = timeScale.getIndex();
+		long slot = index.slotAt((long) position);
+		return slot;
+	}
+
+	/**
+	 * Places the measure of the ruler with the scales of the pane.
+	 */
+	private void placeRuler() {
+		double width = getWidth();
+		double height = getHeight();
+		ruler.place(timeScale, priceScale, width, height);
 	}
 
 	/**
@@ -392,6 +568,7 @@ class ChartPane extends Pane {
 		}
 		priceAxis.redraw();
 		timeAxis.redraw();
+		placeRuler();
 		showBarInfo();
 		if (onRedraw != null) {
 			onRedraw.run();
@@ -456,6 +633,20 @@ class ChartPane extends Pane {
 	List<IndicatorLayer> getIndicators() {
 		List<IndicatorLayer> installed = Collections.unmodifiableList(indicators);
 		return installed;
+	}
+
+	/**
+	 * @return The layers of the installed indicators that are shown, in the
+	 *         order they were installed.
+	 */
+	private List<IndicatorLayer> getShownIndicators() {
+		List<IndicatorLayer> shown = new ArrayList<>();
+		for (IndicatorLayer indicator : indicators) {
+			if (indicator.isShown()) {
+				shown.add(indicator);
+			}
+		}
+		return shown;
 	}
 
 	/**
@@ -569,10 +760,11 @@ class ChartPane extends Pane {
 	}
 
 	/**
-	 * Gives the time scale the index of its positions, by the mode of the axis,
-	 * and the positions of the first and last bars of the source, which limit
-	 * the zoom out and the pan, and places the last bar at the right space.
-	 * Without bars, the time scale stays where it is.
+	 * Reads the slots of the bars, which count the bars of the ruler, gives the
+	 * time scale the index of its positions, by the mode of the axis, and the
+	 * positions of the first and last bars of the source, which limit the zoom
+	 * out and the pan, and places the last bar at the right space. Without bars,
+	 * the time scale stays where it is.
 	 *
 	 * @throws Exception If the times of the bars can not be read.
 	 */
@@ -585,11 +777,12 @@ class ChartPane extends Pane {
 		long period = source.getPeriod().toMillis();
 		long firstSlot = Slots.slotOf(firstTime, period);
 		long lastSlot = Slots.slotOf(lastTime, period);
+		barIndex = readBarSlots(period);
 		SlotIndex index = switch (mode) {
 			case ALL_SLOTS:
 				yield SlotIndex.allSlots();
 			case BAR_SLOTS:
-				yield readBarSlots(period);
+				yield barIndex;
 		};
 		timeScale.setIndex(index);
 		long firstPosition = index.positionOf(firstSlot);

@@ -63,6 +63,14 @@ public final class TRXTexts {
 		 */
 		public static final Text SAMPLE_CHART = new Text("trx.menu.samples.chart", "Sample chart");
 		/**
+		 * The folder of the training of the models.
+		 */
+		public static final Text TRAINING = new Text("trx.menu.training", "Training");
+		/**
+		 * The export of the training data.
+		 */
+		public static final Text EXPORT_TRAINING = new Text("trx.menu.training.export", "Export the training data");
+		/**
 		 * The folder of the system utilities.
 		 */
 		public static final Text SYSTEM = new Text("trx.menu.system", "System utilities");

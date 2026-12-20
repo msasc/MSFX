@@ -17,6 +17,9 @@ package msfx.lib.ui.chart.indicators;
 
 import java.util.Arrays;
 
+import msfx.lib.app.LibTexts;
+import msfx.lib.app.Text;
+
 /**
  * An indicator that fits a price of the bars with a weighted average over a
  * window around or before each bar: the moving average, the trend spine. Its
@@ -137,6 +140,22 @@ public abstract class AverageIndicator extends Indicator {
 	@Override
 	public int getLineCount() {
 		return band ? 3 : 1;
+	}
+
+	/**
+	 * @param line The line.
+	 * @return The name of the line: the curve, the fit, and with the band the
+	 *         upper and the lower line.
+	 */
+	@Override
+	public Text getLineName(int line) {
+		if (line == 0) {
+			return LibTexts.Chart.LINE_CURVE;
+		}
+		if (line == 1) {
+			return LibTexts.Chart.LINE_UPPER;
+		}
+		return LibTexts.Chart.LINE_LOWER;
 	}
 
 	/**

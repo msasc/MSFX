@@ -31,6 +31,8 @@ import test.claude.task.TestTaskPool;
 import test.claude.ui.TestChart;
 import test.claude.util.TestFiles;
 import test.claude.util.TestFunctions;
+import test.claude.util.TestImages;
+import test.claude.util.TestNumPy;
 
 /**
  * Runs all the tests of test.claude, printing only the failures and the
@@ -58,6 +60,8 @@ public class RunAll {
 
 		TestFunctions.run();
 		TestFiles.run();
+		TestImages.run();
+		TestNumPy.run();
 		TestMetadata.run();
 		TestTaskPool.run();
 		TestChart.run();

@@ -53,7 +53,13 @@ desktop and task concurrency packages) must be as well defined as possible.
   kind as metadata, `ParameterDialog`, `AverageIndicator` (the parent of the
   averages, with the optional band), `MovingAverage`, `TrendSpine` the
   centered Gaussian fit); `ChartObjectsDialog` lists the bars and the
-  indicators, hides or shows them and removes the indicators;
+  indicators, hides or shows them and removes the indicators; `Ruler`, the
+  tool of the chart menu that measures from one point to another (a drag
+  instead of the pan, Esc quits): a table of the bars and the calendar time,
+  then the price and each line of the indicators shown, at start and end,
+  with the change in price and percentage; its values and texts without
+  JavaFX in `RulerMeasure`; the
+  chart menu also saves the chart as a PNG (`util.Images`, no AWT);
   `ui.chart.icons`: `ChartIcons`, the chart icons drawn in code; without
   JavaFX, `BarSource`
   (the narrow interface of the data), `Bars`, `Slots`, `SlotIndex` (positions
@@ -64,6 +70,9 @@ desktop and task concurrency packages) must be as well defined as possible.
   (calendar labels of the time axis).
   TRX implements the source over QUOTES in `app.trx.chart`, where
   `SeriesChooser` asks for the server, instrument and time frame to chart.
+  `app.trx.training`: `TaskExportTrainingData`, the export of a training
+  dataset (`util.NumPy` writes the arrays), launched from the Training folder
+  of the menu by `app.trx.action.ActionExportTrainingData`.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
   the library. The library never imports from `msfx.app`. Its catalog
   providers are in `app.trx.md`: `CatalogProviderTRX` defines the charting
@@ -108,7 +117,13 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   ([0002](docs/adr/0002-application-package-and-library-boundary.md)). The
   Python module: uv with a lock file, Python 3.13, PyTorch for CUDA 13.2 on
   native Windows, four spaces, f-strings and Google docstrings
-  ([0030](docs/adr/0030-python-environment.md)).
+  ([0030](docs/adr/0030-python-environment.md)). Training datasets: a folder
+  per export in `F:\TRX_TRAIN\datasets`, never rewritten, with the whole
+  series in NumPy files (bars without empty slots, the final spine and σ, and
+  the provisional tails as known at each bar, all computed in Java by the
+  chart's indicator) and a JSON manifest with the calendar cut; Python cuts
+  the sets by position, context and horizon set per run; the first scenario
+  fixed in constants ([0031](docs/adr/0031-training-datasets.md)).
 - **Sessions.** Self-contained, nothing shared between them; a static
   registry by identifier, the desktop session as `MASTER`
   ([0012](docs/adr/0012-sessions-self-contained.md)). Desktop code uses
@@ -195,8 +210,8 @@ static state but the session registry; startup only creates missing tables,
 so column lists are settled before a table is created; DDL only with the
 author's permission.
 
-Open questions: how trained models come back from Python, and the exchange
-format; immutability of `Value`; the md layer that builds tables from
+Open questions: how trained models come back from Python (ONNX recommended,
+decided at step 4 of plan 4.4); immutability of `Value`; the md layer that builds tables from
 metadata records; the "Update database" process; access control and login;
 log retention and viewer; saved desktop layouts; for a server, generated
 session identifiers, `getCurrent()` per request and session expiry; the

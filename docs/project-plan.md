@@ -364,17 +364,44 @@ Proposed by Claude and agreed (2026-12-18), step by step:
   σ); the same calendar cut for every instrument, since correlated
   instruments would leak; 5 instruments in 2 families are enough to start,
   not to conclude: more to download from Dukascopy before deciding.
-- **Proposed change to step 2:** the context and the horizon are settings of
-  each run, not of the export. Java exports the whole series per instrument,
-  time frame and spine width (the bars, the final spine and σ, the
-  provisional tail known at each bar), and Python cuts the sets, so the grid
-  runs without exporting again.
+- **Step 2 changed (agreed 2026-12-20):** the context and the horizon are
+  settings of each run, not of the export. Java exports the whole series per
+  instrument, time frame and spine width (the bars, the final spine and σ,
+  the provisional tails known at each bar), and Python cuts the sets, so the
+  grid runs without exporting again (ADR 0031).
 - **The daily test bars are UTC days**, against ADR 0020: each week has a
   short Sunday bar with the first 2 or 3 hours of the trading week (forex
   opens Sunday 17:00 New York, 21:00 or 22:00 UTC). Proposed, waiting for
   the go: rebuild D01 from H01 with the session closing at 17:00 New York,
   dated by the day it closes, `BAR_TIME` at 00:00 UTC of that day (to
   confirm), by a task in `app.trx.action.tmp`. Not needed for H01.
+
+**The first scenario** (author, 2026-12-20): build the whole workflow for one
+scenario, fixed in the code, check it, and only then set the rules to vary the
+parameters and the instruments.
+
+- **Scenario:** EURUSD H01 of the test server, bars without blanks (147,487);
+  trend spine w = 377 (the author's hourly spine is 233 to 377), band of 2σ;
+  context C = 2w = 754 bars; horizon H = w/4 = 94 bars. Target: the final
+  spine and σ from *t*-187 to *t*+94.
+- **Calendar cut**, by the date of the bar: training up to 2018 (about 66%),
+  validation 2019 to 2021 (13%), test from 2022 (21%). The sets whose target
+  reaches the next period are dropped. Validation chooses when to stop and
+  which version to keep; the test is measured once, at the end.
+- **The chain, each step checked before the next:** (1) the export in Java,
+  done 2026-12-20 (ADR 0031), from Training in the TRX menu, to
+  `F:\TRX_TRAIN\datasets\EURUSD-H01-W377`; (2) the reading and checks in
+  Python; (3) the first training, the baselines first, ending in an ONNX
+  model; (4) the forecast on the chart, a tool like the ruler: a click sets
+  *t*, and the forecast is drawn over the final spine.
+- **Later steps**, out of the first scenario: once the setup is decided, the
+  final model trained on all the data with the same settings (patterns
+  change, the latest data matters); walk-forward validation, several cuts in
+  sequence, to see how the quality varies and how fast a model ages, which
+  sets the cadence of retraining; in production, a model in use and a
+  candidate retrained with the new data, promoted when it does at least as
+  well on the latest period, every version kept with its dataset, settings
+  and metrics.
 
 ## 5. Java development
 
@@ -1274,3 +1301,11 @@ table is created.
   and spine width, H01 first, one model or one per instrument to be measured;
   the daily test bars found to be UTC days with a short Sunday bar, a
   rebuild from H01 proposed. The chart toolbar shows the bar under the mouse.
+- 2026-12-20: chart tools for checking graphically: Save image (PNG of the
+  chart and its axes) and the Ruler (a temporary measure, Esc quits: bars,
+  calendar time, and the price and indicator values at both ends with their
+  change). The first training scenario fixed by the author (4.4): EURUSD
+  H01, w = 377, C = 2w, H = w/4; the calendar cut; the final training on all
+  the data, walk-forward validation and model versions in production noted
+  as later steps. The export of the dataset built, the Java half of step 2
+  (ADR 0031).

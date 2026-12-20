@@ -15,18 +15,24 @@
  */
 package msfx.lib.ui.chart;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 import javafx.beans.value.ChangeListener;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
+import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
@@ -34,6 +40,10 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.WritableImage;
+import javafx.scene.image.WritablePixelFormat;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
@@ -42,6 +52,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.RowConstraints;
+import javafx.scene.transform.Transform;
+import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.util.Callback;
 import msfx.lib.app.LibTexts;
@@ -54,6 +66,7 @@ import msfx.lib.ui.chart.icons.ChartIcons;
 import msfx.lib.ui.chart.indicators.IndicatorKind;
 import msfx.lib.ui.chart.indicators.ParameterDialog;
 import msfx.lib.ui.chart.series.ChartType;
+import msfx.lib.util.Images;
 
 /**
  * The view of a chart, placed in the docks. First stage, a skeleton: a toolbar
@@ -78,6 +91,11 @@ public class ChartView extends View {
 	 * The smallest width of the scroll bar, in pixels, so it never disappears.
 	 */
 	private static final double MIN_SCROLL_WIDTH = 80;
+	/**
+	 * The space at each side of the hint of the ruler, besides the spacing of
+	 * the toolbar, so it does not run into the information of the bar.
+	 */
+	private static final double HINT_MARGIN = 8;
 
 	/**
 	 * Keeps the scroll bar and the chart in step: the scroll bar follows the
@@ -182,7 +200,7 @@ public class ChartView extends View {
 	 * @param mode    The slots of the time axis, all or only those with a bar.
 	 */
 	public ChartView(Desktop desktop, String title, BarSource source, TimeAxisMode mode) {
-		super(title, layout(new ChartPane(desktop, source, mode), title));
+		super(title, layout(desktop, new ChartPane(desktop, source, mode), title));
 	}
 
 	/**
@@ -191,18 +209,12 @@ public class ChartView extends View {
 	 * The pane takes the space left by the axes, and opens the menu of the chart
 	 * with the secondary button.
 	 *
-	 * @param pane  The pane.
-	 * @param title The title of the view, the name of the series.
+	 * @param desktop The desktop, to report the exceptions of the menu.
+	 * @param pane    The pane.
+	 * @param title   The title of the view, the name of the series.
 	 * @return The layout, the content of the view.
 	 */
-	private static BorderPane layout(ChartPane pane, String title) {
-		ContextMenu menu = createMenu(pane, title);
-		EventHandler<ContextMenuEvent> menuRequested = event -> {
-			menu.show(pane, event.getScreenX(), event.getScreenY());
-			event.consume();
-		};
-		pane.setOnContextMenuRequested(menuRequested);
-
+	private static BorderPane layout(Desktop desktop, ChartPane pane, String title) {
 		PriceAxis priceAxis = pane.getPriceAxis();
 		TimeAxis timeAxis = pane.getTimeAxis();
 		Pane corner = new Pane();
@@ -221,6 +233,13 @@ public class ChartView extends View {
 		grid.getColumnConstraints().addAll(chartColumn, axisColumn);
 		grid.getRowConstraints().addAll(chartRow, axisRow);
 
+		ContextMenu menu = createMenu(desktop, pane, grid, title);
+		EventHandler<ContextMenuEvent> menuRequested = event -> {
+			menu.show(pane, event.getScreenX(), event.getScreenY());
+			event.consume();
+		};
+		pane.setOnContextMenuRequested(menuRequested);
+
 		HBox toolbar = createToolBar(pane);
 		BorderPane layout = new BorderPane();
 		layout.setTop(toolbar);
@@ -233,9 +252,10 @@ public class ChartView extends View {
 	 * the chart: the drop-down of the type of chart, bars by default; the button
 	 * that switches the price scale between logarithmic and linear, showing the
 	 * current one; the scroll bar that pans the chart, taking the rest of the
-	 * width; and at the right the information of the bar under the mouse, or of
-	 * the last one shown, its time and its prices. A row and not a JavaFX tool
-	 * bar, which does not let a control grow into the free space.
+	 * width; the hint of the ruler, only while it is active; and at the right
+	 * the information of the bar under the mouse, or of the last one shown, its
+	 * time and its prices. A row and not a JavaFX tool bar, which does not let a
+	 * control grow into the free space.
 	 *
 	 * @param pane The pane that the controls change.
 	 * @return The toolbar.
@@ -291,8 +311,11 @@ public class ChartView extends View {
 		Runnable followChart = () -> sync.follow();
 		pane.setOnRedraw(followChart);
 
+		Label rulerHint = pane.getRulerHint();
+		Insets hintMargin = new Insets(0, HINT_MARGIN, 0, HINT_MARGIN);
+		HBox.setMargin(rulerHint, hintMargin);
 		BarInfo barInfo = pane.getBarInfo();
-		HBox toolbar = new HBox(types, scale, scroll, barInfo);
+		HBox toolbar = new HBox(types, scale, scroll, rulerHint, barInfo);
 		toolbar.setAlignment(Pos.CENTER_LEFT);
 		toolbar.setSpacing(TOOLBAR_SPACING);
 		String style = ChartStyle.controlStyle();
@@ -304,15 +327,19 @@ public class ChartView extends View {
 	 * Creates the menu of the chart, opened with the secondary button over the
 	 * pane, so the objects that can be installed take no space from the chart:
 	 * for now the indicators, one item per kind, which asks for the parameters
-	 * of the kind and installs it; and the objects of the chart, the bars and
-	 * the indicators, listed in a dialog where they can be hidden or shown, and
-	 * the indicators removed. The menu has the muted colors of the toolbar.
+	 * of the kind and installs it; the tools, for now the ruler, which measures
+	 * from one point of the chart to another; the objects of the chart, the
+	 * bars and the indicators, listed in a dialog where they can be hidden or
+	 * shown, and the indicators removed; and the image of the chart, saved to a
+	 * file. The menu has the muted colors of the toolbar.
 	 *
-	 * @param pane  The pane where the objects are installed.
-	 * @param title The title of the view, the name of the series.
+	 * @param desktop The desktop, to report the exceptions of the menu.
+	 * @param pane    The pane where the objects are installed.
+	 * @param chart   The node of the image, the pane with its axes.
+	 * @param title   The title of the view, the name of the series.
 	 * @return The menu.
 	 */
-	private static ContextMenu createMenu(ChartPane pane, String title) {
+	private static ContextMenu createMenu(Desktop desktop, ChartPane pane, Node chart, String title) {
 		Session session = Session.getMaster();
 		String indicatorsText = session.getString(LibTexts.Chart.MENU_INDICATORS);
 		Menu indicators = new Menu(indicatorsText);
@@ -331,6 +358,14 @@ public class ChartView extends View {
 			indicators.getItems().add(item);
 		}
 
+		String toolsText = session.getString(LibTexts.Chart.MENU_TOOLS);
+		Menu tools = new Menu(toolsText);
+		String rulerText = session.getString(LibTexts.Chart.TOOL_RULER);
+		MenuItem ruler = new MenuItem(rulerText);
+		EventHandler<ActionEvent> activateRuler = event -> pane.activateRuler();
+		ruler.setOnAction(activateRuler);
+		tools.getItems().add(ruler);
+
 		String objectsText = session.getString(LibTexts.Chart.OBJECTS);
 		MenuItem objects = new MenuItem(objectsText);
 		EventHandler<ActionEvent> showObjects = event -> {
@@ -339,10 +374,64 @@ public class ChartView extends View {
 		};
 		objects.setOnAction(showObjects);
 
-		ContextMenu menu = new ContextMenu(indicators, new SeparatorMenuItem(), objects);
+		String saveText = session.getString(LibTexts.Chart.MENU_SAVE_IMAGE);
+		MenuItem save = new MenuItem(saveText);
+		EventHandler<ActionEvent> saveImage = event -> saveImage(desktop, chart, title);
+		save.setOnAction(saveImage);
+
+		ContextMenu menu = new ContextMenu(indicators, tools, new SeparatorMenuItem(), objects, new SeparatorMenuItem(),
+				save);
 		String style = ChartStyle.controlStyle();
 		menu.setStyle(style);
 		return menu;
+	}
+
+	/**
+	 * Saves the image of the chart, the pane with its axes, to a PNG file chosen
+	 * in a dialog, named after the series by default. The image has the pixels
+	 * of the screen: the snapshot is scaled by the render scale of the window.
+	 * The mouse lines are not in it, since the mouse has left the pane for the
+	 * dialog. An exception writing the file is reported.
+	 *
+	 * @param desktop The desktop, to report an exception.
+	 * @param chart   The node of the image, the pane with its axes.
+	 * @param title   The title of the view, the name of the series.
+	 */
+	private static void saveImage(Desktop desktop, Node chart, String title) {
+		Session session = Session.getMaster();
+		FileChooser chooser = new FileChooser();
+		String dialogTitle = session.getString(LibTexts.Chart.SAVE_IMAGE_TITLE);
+		chooser.setTitle(dialogTitle);
+		String filterText = session.getString(LibTexts.Chart.SAVE_IMAGE_FILTER);
+		FileChooser.ExtensionFilter filter = new FileChooser.ExtensionFilter(filterText, "*.png");
+		chooser.getExtensionFilters().add(filter);
+		StringBuilder name = new StringBuilder();
+		name.append(title);
+		name.append(".png");
+		chooser.setInitialFileName(name.toString());
+		Window owner = chart.getScene().getWindow();
+		File file = chooser.showSaveDialog(owner);
+		if (file == null) {
+			return;
+		}
+
+		double scaleX = owner.getRenderScaleX();
+		double scaleY = owner.getRenderScaleY();
+		Transform scale = Transform.scale(scaleX, scaleY);
+		SnapshotParameters parameters = new SnapshotParameters();
+		parameters.setTransform(scale);
+		WritableImage image = chart.snapshot(parameters, null);
+		int width = (int) image.getWidth();
+		int height = (int) image.getHeight();
+		int[] argb = new int[width * height];
+		PixelReader reader = image.getPixelReader();
+		WritablePixelFormat<IntBuffer> format = PixelFormat.getIntArgbInstance();
+		reader.getPixels(0, 0, width, height, format, argb, 0, width);
+		try {
+			Images.writePNG(file, width, height, argb);
+		} catch (IOException exc) {
+			desktop.report(ChartView.class.getName(), exc);
+		}
 	}
 
 	/**

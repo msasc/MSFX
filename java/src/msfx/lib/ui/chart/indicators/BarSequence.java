@@ -15,6 +15,8 @@
  */
 package msfx.lib.ui.chart.indicators;
 
+import java.util.Arrays;
+
 import msfx.lib.ui.chart.Bars;
 
 /**
@@ -84,6 +86,41 @@ public class BarSequence {
 	}
 
 	/**
+	 * Creates a sequence of the bars given.
+	 *
+	 * @param slots The slots of the bars.
+	 * @param open  The open prices.
+	 * @param high  The high prices.
+	 * @param low   The low prices.
+	 * @param close The close prices.
+	 */
+	private BarSequence(long[] slots, double[] open, double[] high, double[] low, double[] close) {
+		this.slots = slots;
+		this.open = open;
+		this.high = high;
+		this.low = low;
+		this.close = close;
+	}
+
+	/**
+	 * Returns a part of the sequence, a copy of its bars, to compute an
+	 * indicator as it was known at a bar, with the bars up to it.
+	 *
+	 * @param from The index of the first bar, included.
+	 * @param to   The index of the last bar, not included.
+	 * @return The sequence of the bars of the part.
+	 */
+	public BarSequence range(int from, int to) {
+		long[] rangeSlots = Arrays.copyOfRange(slots, from, to);
+		double[] rangeOpen = Arrays.copyOfRange(open, from, to);
+		double[] rangeHigh = Arrays.copyOfRange(high, from, to);
+		double[] rangeLow = Arrays.copyOfRange(low, from, to);
+		double[] rangeClose = Arrays.copyOfRange(close, from, to);
+		BarSequence range = new BarSequence(rangeSlots, rangeOpen, rangeHigh, rangeLow, rangeClose);
+		return range;
+	}
+
+	/**
 	 * @return The number of bars.
 	 */
 	public int size() {
@@ -96,6 +133,17 @@ public class BarSequence {
 	 */
 	public long getSlot(int index) {
 		return slots[index];
+	}
+
+	/**
+	 * @param slot A slot.
+	 * @return The index of the bar of the slot, or -1 if the slot has no bar in
+	 *         the sequence.
+	 */
+	public int indexOf(long slot) {
+		int found = Arrays.binarySearch(slots, slot);
+		int index = found >= 0 ? found : -1;
+		return index;
 	}
 
 	/**

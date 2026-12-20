@@ -113,6 +113,76 @@ public final class LibTexts {
 		 */
 		public static final Text MENU_INDICATORS = new Text("lib.chart.menu.indicators", "Indicators");
 		/**
+		 * The menu of the tools in the menu of the chart.
+		 */
+		public static final Text MENU_TOOLS = new Text("lib.chart.menu.tools", "Tools");
+		/**
+		 * The ruler, the tool that measures from one point of the chart to
+		 * another.
+		 */
+		public static final Text TOOL_RULER = new Text("lib.chart.tool.ruler", "Ruler");
+		/**
+		 * The hint shown in the toolbar while the ruler is active.
+		 */
+		public static final Text RULER_HINT = new Text("lib.chart.ruler.hint", "Ruler: drag to measure, Esc to quit");
+		/**
+		 * The name of one bar in the measure of the ruler.
+		 */
+		public static final Text RULER_BAR = new Text("lib.chart.ruler.bar", "bar");
+		/**
+		 * The name of several bars in the measure of the ruler.
+		 */
+		public static final Text RULER_BARS = new Text("lib.chart.ruler.bars", "bars");
+		/**
+		 * The column of the values at the first point of the ruler.
+		 */
+		public static final Text RULER_START = new Text("lib.chart.ruler.start", "Start");
+		/**
+		 * The column of the values at the second point of the ruler.
+		 */
+		public static final Text RULER_END = new Text("lib.chart.ruler.end", "End");
+		/**
+		 * The column of the change from the first point of the ruler to the
+		 * second, in the units of the chart.
+		 */
+		public static final Text RULER_CHANGE = new Text("lib.chart.ruler.change", "Change");
+		/**
+		 * The column of the change in percentage of the value at the first point.
+		 */
+		public static final Text RULER_PERCENT = new Text("lib.chart.ruler.percent", "%");
+		/**
+		 * The row of the prices at the points of the ruler.
+		 */
+		public static final Text RULER_PRICE = new Text("lib.chart.ruler.price", "Price");
+		/**
+		 * The name of the main line of an average, the fit.
+		 */
+		public static final Text LINE_CURVE = new Text("lib.chart.line.curve", "Curve");
+		/**
+		 * The name of the upper line of the band of an average.
+		 */
+		public static final Text LINE_UPPER = new Text("lib.chart.line.upper", "Upper");
+		/**
+		 * The name of the lower line of the band of an average.
+		 */
+		public static final Text LINE_LOWER = new Text("lib.chart.line.lower", "Lower");
+		/**
+		 * The short unit of the weeks in the measure of the ruler.
+		 */
+		public static final Text UNIT_WEEK = new Text("lib.chart.unit.week", "w");
+		/**
+		 * The short unit of the days in the measure of the ruler.
+		 */
+		public static final Text UNIT_DAY = new Text("lib.chart.unit.day", "d");
+		/**
+		 * The short unit of the hours in the measure of the ruler.
+		 */
+		public static final Text UNIT_HOUR = new Text("lib.chart.unit.hour", "h");
+		/**
+		 * The short unit of the minutes in the measure of the ruler.
+		 */
+		public static final Text UNIT_MINUTE = new Text("lib.chart.unit.minute", "m");
+		/**
 		 * The entry of the menu of the chart and the title of the dialog of the
 		 * objects of the chart.
 		 */
@@ -129,6 +199,19 @@ public final class LibTexts {
 		 * The tooltip of the trash that removes an indicator.
 		 */
 		public static final Text OBJECTS_REMOVE = new Text("lib.chart.objects.remove", "Remove from the chart");
+		/**
+		 * The entry of the menu of the chart that saves it as an image.
+		 */
+		public static final Text MENU_SAVE_IMAGE = new Text("lib.chart.menu.save_image", "Save image...");
+		/**
+		 * The title of the dialog that chooses the file of the image.
+		 */
+		public static final Text SAVE_IMAGE_TITLE = new Text("lib.chart.save_image.title",
+				"Save the chart as an image");
+		/**
+		 * The description of the type of file of the image.
+		 */
+		public static final Text SAVE_IMAGE_FILTER = new Text("lib.chart.save_image.filter", "PNG images");
 		/**
 		 * The name of the simple moving average.
 		 */
