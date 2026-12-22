@@ -25,10 +25,10 @@ bars (twice the width) and a horizon of 94 bars (a quarter of it).
 
 | Step | Where | What | State |
 |---|---|---|---|
-| 1. Export | Java, TRX > Training > Export the training data | the whole series and the curve, final and as known at each bar, to `F:\TRX_TRAIN\datasets\curves` | done |
+| 1. Export | Java, TRX > Training > Export the training data | the whole series and the curve, final and as known at each bar, to `datasets\curves` of the root of the training data | done |
 | 2. Reading | Python, `msfx.data.curves`, `msfx.forecast.sets` | maps the files, checks them, gives the valid positions, cuts the sets | done |
-| 3. Training | Python, `msfx.forecast.train` | baselines, model, training, metrics, ONNX export | done, to improve |
-| 4. Forecast on the chart | Java, ONNX Runtime | a tool like the ruler: a click sets *t*, the forecast is drawn over the final curve | next |
+| 3. Training | Python, `msfx.forecast.train`, launched from TRX > Training > Train a model | baselines, model, training, metrics, ONNX export | done, to improve |
+| 4. Forecast on the chart | Java, ONNX Runtime, the chart's Tools > Forecast... | a click sets *t*, the forecast is drawn over the final curve, the periods of the training shaded | done |
 
 Java owns the data and draws; Python only trains (ADR
 [0001](adr/0001-java-and-python-modules.md)). The trained model comes back
@@ -42,11 +42,16 @@ organized for them:
 
 | Package | What |
 |---|---|
-| `msfx.common` | what every scheme uses: the folders on `F:\TRX_TRAIN`, the run folder and its report, the ONNX export and its check |
-| `msfx.data` | one reader per kind of dataset: `curves` maps and checks a dataset of a curve |
-| `msfx.forecast` | this scheme: `config`, `sets`, `baselines`, `model`, `train` |
+| `msfx.launcher`, `msfx.schemes` | the commands TRX runs (ADR [0036](adr/0036-training-launched-from-trx.md)), and the closed list of the schemes by the kind of dataset they train on |
+| `msfx.common` | what every scheme uses: the folders under the root of the training data, the run folder and its report, the ONNX export and its check, the progress told to TRX and the stop |
+| `msfx.data` | one reader per kind of dataset: `curves` maps and checks a dataset of a curve; `manifests` reads the manifest of any kind |
+| `msfx.forecast` | this scheme: `config`, `sets`, `baselines`, `model`, `schedule`, `train`, and `scheme`, what TRX launches |
 
-A **run** is one training, leaving a folder in `F:\TRX_TRAIN\runs\forecast`;
+The root of the training data (`F:\TRX_TRAIN` on this machine) is never
+written in the code: TRX finds it in its class path and passes it to Python,
+and the commands run by hand take `--root`.
+
+A **run** is one training, leaving a folder in `runs\forecast` of the root;
 an **experiment** is a set of runs varied and compared; a **model** is the
 ONNX file and contract a run leaves, which Java, and later other schemes,
 use.
@@ -65,7 +70,8 @@ keeps, for every bar *t*, the values of the curve **as they were known at
 
 ### The dataset (ADR [0031](adr/0031-training-datasets.md))
 
-A folder per export, never rewritten, `F:\TRX_TRAIN\datasets\curves\EURUSD-H01-W377`:
+A folder per export, never rewritten, `datasets\curves\EURUSD-H01-W377` in
+the root of the training data:
 
 | File | Content |
 |---|---|
@@ -74,13 +80,13 @@ A folder per export, never rewritten, `F:\TRX_TRAIN\datasets\curves\EURUSD-H01-W
 | `spine.npy` | the final spine and σ, computed over the whole series |
 | `prov_spine.npy` | at row *t*, the spine of bars *t*-187 to *t* as known at *t* |
 | `prov_sigma.npy` | at row *t*, σ of bars *t*-375 to *t* as known at *t* |
-| `manifest.json` | how it was built, the files, what is final at *t*, the calendar cut |
+| `manifest.json` | its kind (`curves`), how it was built, the files, what is final at *t*, the calendar cut |
 
 Everything is computed by the chart's own `TrendSpine` in Java, so the model
 and the chart see the same numbers. The export checks at every bar that the
 values known at *t* equal the final ones where they must (spine at *t*-188,
 σ at *t*-376), and the Python tests recompute the spine from its definition
-and match Java to 1e-9. The export takes 3 seconds. The prices and σ are kept
+and match Java to 1e-9. The export takes about 5 seconds. The prices and σ are kept
 in the dataset, though the curve forecaster does not use them.
 
 ### The calendar cut
@@ -181,12 +187,51 @@ volatile one, at any price level.
 - **Validation** four times per epoch on the validation period; the best
   version is kept, and training stops after 12 validations without
   improvement.
-- **Run folder** in `F:\TRX_TRAIN\runs\forecast`: settings, log, history, metrics bar by
-  bar, `skill.png`, the weights, `model.onnx` and `model.json` (its
-  contract: input `curve_known`, output `forecast`). ONNX Runtime is run on
-  256 test sets and compared with PyTorch before the run ends.
+- **Run folder** in `runs\forecast` of the root, named after the moment, the
+  dataset and the seed: settings, log, history, metrics bar by bar,
+  `skill.png`, the weights, `model.onnx` and `model.json`, its contract,
+  which stands alone: the series, the curve, input `curve_known` and output
+  `forecast`, the periods of the dataset, the skill, and three test positions
+  with their forecasts for Java to check. ONNX Runtime is run on 256 test
+  sets and compared with PyTorch before the run ends.
 
 On the GPU a run takes under a minute.
+
+### Launched from TRX (ADR [0036](adr/0036-training-launched-from-trx.md))
+
+Training > Train a model lists the datasets, proposes the settings of the
+scheme for the one chosen (context 2w, horizon w/4, the rest the defaults),
+validates them in Python, and opens the run in an execution view: the report
+of the run in its console, and a bar of the training batches done.
+
+- **The bar is the latest end.** The training stops when the validation has
+  not improved in 12 validations, so its end is not known: the total is the
+  batch where it would stop if the validation did not improve any more,
+  revised at each validation. An improvement pushes the end further and the
+  bar goes back; at the stop the total is exact.
+- **Stop** ends the training at its next batch; the best version validated is
+  measured and exported as at a normal end.
+- Two runs at a time share the GPU; a third waits for a free place.
+
+### On the chart (ADR [0037](adr/0037-forecast-on-the-chart.md))
+
+The chart of a series lists the models trained on it, of the same server,
+instrument and time frame: Tools > Forecast... in its menu. A click on a bar
+*t* runs the model with ONNX Runtime in Java, without Python, and draws:
+
+- the context, the 754 bars the model sees, lightly shaded, and a line at *t*;
+- the curve the model was given, as known at *t*, dashed: computed by the
+  chart's own trend spine on the bars up to *t*, the same values as the
+  dataset, so the model sees on the chart what it was trained on;
+- the final curve of the bars forecast, faint, to compare;
+- the forecast, from *t*-187 to *t*+94; at the last bars it goes into the
+  empty space after the last bar, where the chart can now be panned.
+
+The periods of the training are shaded with their names: a forecast in the
+training period proves nothing, the model learned those bars; only the test
+period is honest. A check runs the whole chain: for the test positions of
+the contract, Java computes the curve from QUOTES and finds the forecasts of
+Python to 1e-7.
 
 ## 8. Results so far
 
@@ -221,15 +266,21 @@ On the GPU a run takes under a minute.
 - **What the model is given decides what it can learn**, and it must match
   the purpose: a forecaster of curves sees only curves.
 - **A skill relative to a near-perfect baseline explodes** where the baseline
-  is near perfect; the loss needs a floor, and the picture is cut at -1.
+  is near perfect; the loss needs a floor, and the picture is cut at -1. The
+  summary of the provisional part is still a plain mean of that skill: in the
+  first runs from TRX (2026-12-22), seed 0 gave -1.70 there on test while
+  seed 1 gave +0.24, both near +0.17 to +0.20 on the future part. That
+  summary needs the floor too, or another measure.
 - **The chain is checked at every joint**: the export against itself, Python
   against an independent implementation, ONNX against PyTorch.
 
 ## 10. Next
 
-- Improve the training, each change measured on validation: dropout and a
-  smaller dense layer, B1 as the base of the corrections, the other
-  instruments of the test server.
-- Step 4: the forecast on the chart with ONNX Runtime in Java.
+- Improve the training, each change measured on validation, with several
+  runs launched from TRX: dropout and a smaller dense layer, B1 as the base
+  of the corrections, the other instruments of the test server.
+- Look at forecasts on the chart, in the test period above all, and decide
+  the refinements; later, forecasts along a range of bars and several models
+  at a time.
 - Open: whether to test neighbouring widths (144, 377), the rebuild of the
   daily bars from H01.

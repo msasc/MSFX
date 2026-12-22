@@ -28,8 +28,9 @@ import javafx.scene.text.Font;
 
 /**
  * The colors, the font and the sizes shared by the panes of a chart and its
- * axes, until colors and configurations are discussed. Public only for the
- * style of the controls, which the dialogs of the sub-packages use.
+ * axes, until colors and configurations are discussed. Public only for what
+ * the sub-packages use: the style of the controls of their dialogs, the font,
+ * and the colors and opacities of their layers.
  *
  * @author Miquel Sas
  */
@@ -121,6 +122,36 @@ public class ChartStyle {
 			Color.rgb(200, 170, 90), Color.rgb(90, 170, 170), Color.rgb(160, 130, 200), Color.rgb(200, 120, 150),
 			Color.rgb(130, 180, 100), Color.rgb(110, 150, 210) };
 	/**
+	 * The color of a forecast, and of the lines of the mouse and the hint while
+	 * the tool of the forecast is active.
+	 */
+	public static final Color FORECAST = Color.rgb(225, 150, 80);
+	/**
+	 * The color of the final curve drawn with a forecast, to compare.
+	 */
+	public static final Color FORECAST_FINAL = Color.rgb(175, 175, 175);
+	/**
+	 * The color of the shading of the context of a forecast, the bars the model
+	 * sees.
+	 */
+	public static final Color FORECAST_CONTEXT = Color.rgb(110, 150, 210, 0.08);
+	/**
+	 * The color of the period whose bars trained a model.
+	 */
+	public static final Color PERIOD_TRAINING = Color.rgb(200, 110, 100);
+	/**
+	 * The color of the period that chose the version of a model.
+	 */
+	public static final Color PERIOD_VALIDATION = Color.rgb(200, 180, 90);
+	/**
+	 * The color of the period never seen by a model.
+	 */
+	public static final Color PERIOD_TEST = Color.rgb(100, 180, 120);
+	/**
+	 * The opacity of the shading of a period, light so the bars stay readable.
+	 */
+	public static final double PERIOD_OPACITY = 0.07;
+	/**
 	 * The opacity of what a line draws without firm data under it, so it is seen
 	 * fainter than the rest: the provisional values of an indicator, those that
 	 * change as new bars come, and the joins across empty slots.
@@ -132,9 +163,9 @@ public class ChartStyle {
 	 */
 	public static final double BAND_OPACITY = 0.55;
 	/**
-	 * The font of the labels of the axes, small but readable.
+	 * The font of the labels of the axes and of the chart, small but readable.
 	 */
-	static final Font FONT = Font.font(11);
+	public static final Font FONT = Font.font(11);
 	/**
 	 * The length of a tick of an axis, in pixels.
 	 */

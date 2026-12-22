@@ -65,6 +65,7 @@ import msfx.lib.ui.chart.Bars;
 import msfx.lib.ui.chart.ChartView;
 import msfx.lib.ui.chart.Slots;
 import msfx.lib.ui.chart.TimeAxisMode;
+import msfx.lib.ui.chart.forecast.ForecastModels;
 import msfx.lib.ui.chart.indicators.IndicatorKind;
 import msfx.lib.util.Images;
 
@@ -202,7 +203,8 @@ public class TestChartImage extends Application {
 		Session session = new Session(Session.MASTER);
 		Session.register(session);
 		Desktop desktop = new Desktop(stage, 1000, 600);
-		ChartView view = new ChartView(desktop, "TEST WALK H01", new WalkSource(), TimeAxisMode.BAR_SLOTS);
+		ChartView view = new ChartView(desktop, "TEST WALK H01", new WalkSource(), TimeAxisMode.BAR_SLOTS,
+				ForecastModels.none());
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 		stage.setX(-3000);

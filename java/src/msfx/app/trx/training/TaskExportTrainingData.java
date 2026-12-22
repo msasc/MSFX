@@ -17,6 +17,7 @@ package msfx.app.trx.training;
 
 import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
@@ -27,6 +28,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinTask;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.IntConsumer;
@@ -54,8 +57,10 @@ import msfx.lib.util.json.JSONWriter;
  * scenario is fixed in the constants of this class until the rules to vary
  * it are set.
  * <p>
- * The folder, named after the instrument, the time frame and the width, holds
- * these files, the bar <i>i</i> being row <i>i</i> of each array:
+ * The folder, named after the instrument, the time frame and the width, in the
+ * datasets of a curve of the root of the training data (see
+ * {@link TrainingFolders}), holds these files, the bar <i>i</i> being row
+ * <i>i</i> of each array:
  * <ul>
  * <li><b>time.npy</b>: int64 (n), the start of each bar, UTC milliseconds.</li>
  * <li><b>bars.npy</b>: float64 (n, 4), open, high, low and close.</li>
@@ -65,9 +70,9 @@ import msfx.lib.util.json.JSONWriter;
  * <i>t</i>-187 to <i>t</i> as known at <i>t</i>, oldest first.</li>
  * <li><b>prov_sigma.npy</b>: float32 (n, 376), at row <i>t</i> the σ of bars
  * <i>t</i>-375 to <i>t</i> as known at <i>t</i>, oldest first.</li>
- * <li><b>manifest.json</b>: how the dataset was built, the files, the bars where
- * the values are final, and the calendar cut in training, validation and
- * test.</li>
+ * <li><b>manifest.json</b>: its kind, curves, how the dataset was built, the
+ * files, the bars where the values are final, and the calendar cut in
+ * training, validation and test.</li>
  * </ul>
  * At bar <i>t</i>, the spine of the bars up to <i>t</i>-188 and the σ of the bars
  * up to <i>t</i>-376 are already final: the values of the provisional files are
@@ -78,7 +83,8 @@ import msfx.lib.util.json.JSONWriter;
  * chart, on the bars up to it, enough of them that the window is cut only at
  * the bar. As a check, the values at bars <i>t</i>-188 (spine) and <i>t</i>-376
  * (σ), computed with the bars up to <i>t</i>, must be equal to the final ones;
- * the export fails if any differs. The bars are computed in parallel.
+ * the export fails if any differs. The bars are computed in parallel. The
+ * steps are written to the console of the execution and to the log.
  * <p>
  * A dataset is never rewritten, so a training run can always be repeated from
  * the dataset it names: if the folder exists, the export fails, and the folder
@@ -93,10 +99,11 @@ public class TaskExportTrainingData extends Task {
 	 */
 	private static final int FORMAT = 1;
 	/**
-	 * The folder of the datasets of a curve, one of the kinds of datasets of
-	 * the training (ADR 0033).
+	 * The kind of the dataset, a curve: the folder of the datasets of the kind
+	 * in the root of the training data (ADR 0033), and the kind written in the
+	 * manifest, the reader Python maps it with.
 	 */
-	private static final String DATASETS = "F:\\TRX_TRAIN\\datasets\\curves";
+	private static final String KIND = "curves";
 	/**
 	 * The code of the server, the test server.
 	 */
@@ -128,7 +135,7 @@ public class TaskExportTrainingData extends Task {
 	 */
 	private static final LocalDate VALIDATION_END = LocalDate.of(2021, 12, 31);
 	/**
-	 * The share of the bars after which the progress is printed again.
+	 * The share of the bars after which the progress is written again.
 	 */
 	private static final int PROGRESS_STEPS = 10;
 
@@ -160,10 +167,13 @@ public class TaskExportTrainingData extends Task {
 
 	/**
 	 * @return The dataset folder.
+	 * @throws FileNotFoundException If the root of the training data is not in
+	 *                               the class path.
 	 */
-	static File getDatasetFolder() {
+	static File getDatasetFolder() throws FileNotFoundException {
 		String name = getDatasetName();
-		File folder = new File(DATASETS, name);
+		File datasets = TrainingFolders.getDatasets(KIND);
+		File folder = new File(datasets, name);
 		return folder;
 	}
 
@@ -171,7 +181,9 @@ public class TaskExportTrainingData extends Task {
 	 * Reads the bars, computes the spine and σ, final and as known at each bar,
 	 * checks them and writes the dataset.
 	 *
-	 * @throws IOException  If the folder exists or a file can not be written.
+	 * @throws IOException  If the root of the training data is not in the class
+	 *                      path, the folder exists or a file can not be
+	 *                      written.
 	 * @throws SQLException If the quotes can not be read, or there are none.
 	 */
 	@Override
@@ -225,8 +237,13 @@ public class TaskExportTrainingData extends Task {
 				progress(msg.toString(), start);
 			}
 		};
+		// In the common pool: a parallel stream runs in the pool of the thread
+		// that starts it, and the pool of the task has a single thread.
 		IntStream bars = IntStream.range(0, size);
-		bars.parallel().forEach(knownAt);
+		Runnable allBars = () -> bars.parallel().forEach(knownAt);
+		ForkJoinPool common = ForkJoinPool.commonPool();
+		ForkJoinTask<?> job = common.submit(allBars);
+		job.join();
 		if (shouldCancel()) {
 			setCancelled();
 			return;
@@ -328,25 +345,18 @@ public class TaskExportTrainingData extends Task {
 			float[] provSpine, float[] provSigma) {
 		int spineTail = spine.getProvisionalBars(0);
 		int sigmaTail = spine.getProvisionalBars(1);
-		int window = spine.getBarsBack() + sigmaTail + 1;
-		int from = Math.max(0, t - window + 1);
-		BarSequence known = sequence.range(from, t + 1);
-		IndicatorData data = new IndicatorData(spine.getLineCount(), known.size());
-		spine.compute(known, data);
-		int last = known.size() - 1;
+		// The bars from t - sigmaTail, the check bar of sigma, to t: index k is
+		// the bar t - sigmaTail + k, and t itself is the last one.
+		int count = sigmaTail + 1;
+		IndicatorData data = spine.computeKnownAt(sequence, t, count);
+		int last = count - 1;
 		for (int k = 0; k < spineTail; k++) {
 			int index = last - (spineTail - 1 - k);
-			if (index < 0) {
-				continue;
-			}
 			double curve = data.get(0, index);
 			provSpine[t * spineTail + k] = (float) curve;
 		}
 		for (int k = 0; k < sigmaTail; k++) {
 			int index = last - (sigmaTail - 1 - k);
-			if (index < 0) {
-				continue;
-			}
 			double curve = data.get(0, index);
 			double upper = data.get(1, index);
 			double sigma = (upper - curve) / DEVIATIONS;
@@ -354,6 +364,7 @@ public class TaskExportTrainingData extends Task {
 		}
 		// The check bars need their whole windows: from the start of the series
 		// on, the first bar of a window is cut.
+		int window = spine.getBarsBack() + sigmaTail + 1;
 		if (t < window - 1) {
 			return true;
 		}
@@ -379,6 +390,7 @@ public class TaskExportTrainingData extends Task {
 		int sigmaTail = spine.getProvisionalBars(1);
 		JSONObject manifest = new JSONObject();
 		manifest.put("format", FORMAT);
+		manifest.put("kind", KIND);
 		manifest.put("name", getDatasetName());
 		manifest.put("created", Instant.now().toString());
 
@@ -541,8 +553,9 @@ public class TaskExportTrainingData extends Task {
 	}
 
 	/**
-	 * Prints a step of the export with the seconds since the start, writes it to
-	 * the log and notifies it as the message of the progress.
+	 * Writes a step of the export with the seconds since the start to the
+	 * console of the execution and to the log, and notifies it as the message of
+	 * the progress.
 	 *
 	 * @param step  The step.
 	 * @param start The start, from {@link System#nanoTime()}.
@@ -554,8 +567,9 @@ public class TaskExportTrainingData extends Task {
 		msg.append(" (");
 		msg.append(seconds);
 		msg.append(" s)");
-		System.out.println(msg);
-		getLog().info(getClass().getName(), msg.toString());
-		notifyMessage(msg.toString());
+		String text = msg.toString();
+		notifyConsole(text);
+		getLog().info(getClass().getName(), text);
+		notifyMessage(text);
 	}
 }

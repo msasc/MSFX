@@ -4,7 +4,9 @@
 - Status: Accepted (first stage: one pane, the bars of one series); every
   slot shown only when the chart is opened so, see
   [0027](0027-time-axis-without-empty-slots.md); the bars kept in a cache by
-  blocks, see [0029](0029-cache-of-bars-by-blocks.md)
+  blocks, see [0029](0029-cache-of-bars-by-blocks.md); the pan goes past the
+  last bar into empty space, the margin at the right the minimum, see
+  [0037](0037-forecast-on-the-chart.md)
 
 ## Context
 

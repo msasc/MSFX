@@ -86,4 +86,40 @@ public abstract class Indicator {
 	 *             one value per bar.
 	 */
 	public abstract void compute(BarSequence bars, IndicatorData data);
+
+	/**
+	 * Computes the values of the last bars up to a bar as they were known at it:
+	 * on the bars up to that bar alone, with the bars back the first of them
+	 * needs, as a chart that ended at the bar would show them. The values of the
+	 * bars far enough back are final, those of the last bars of each line
+	 * provisional (see {@link #getProvisionalBars(int)}), what a forecast is
+	 * given at the bar.
+	 *
+	 * @param bars  The sequence of bars.
+	 * @param t     The index of the bar.
+	 * @param count The number of bars, up to the bar included.
+	 * @return The values of the bars from t - count + 1 to t, in this order, NaN
+	 *         for the bars before the first bar of the sequence.
+	 */
+	public IndicatorData computeKnownAt(BarSequence bars, int t, int count) {
+		int first = t - count + 1;
+		int back = getBarsBack();
+		int from = Math.max(0, first - back);
+		BarSequence known = bars.range(from, t + 1);
+		int lines = getLineCount();
+		IndicatorData computed = new IndicatorData(lines, known.size());
+		compute(known, computed);
+		IndicatorData data = new IndicatorData(lines, count);
+		for (int k = 0; k < count; k++) {
+			int index = first + k - from;
+			if (index < 0) {
+				continue;
+			}
+			for (int line = 0; line < lines; line++) {
+				double value = computed.get(line, index);
+				data.set(line, k, value);
+			}
+		}
+		return data;
+	}
 }

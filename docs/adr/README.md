@@ -39,3 +39,7 @@ its file with the status "Superseded by NNNN".
 | [0031](0031-training-datasets.md) | Training datasets: whole series in NumPy files, cut by Python | 2026-12-20 |
 | [0032](0032-forecast-of-a-curve-from-its-points.md) | The forecast of a curve from its own points | 2026-12-20 |
 | [0033](0033-organization-of-the-training-code.md) | Organization of the training code: schemes, runs, experiments | 2026-12-20 |
+| [0034](0034-user-interface-packages-by-component.md) | User interface packages by component | 2026-12-22 |
+| [0035](0035-execution-view-and-console.md) | A view per execution, with its console | 2026-12-22 |
+| [0036](0036-training-launched-from-trx.md) | Training launched from TRX, Python as the engine | 2026-12-22 |
+| [0037](0037-forecast-on-the-chart.md) | The forecast on the chart, models back from Python as ONNX | 2026-12-22 |

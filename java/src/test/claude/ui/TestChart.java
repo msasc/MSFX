@@ -939,8 +939,29 @@ public class TestChart {
 		scale.pan(60);
 		equal("A drag to the right shows earlier slots", String.valueOf(scale.getFirstVisibleSlot()), "894");
 		equal("The left edge of the band is the first visible slot", String.valueOf(scale.toPosition(12)), "894.0");
+		scale.pan(-360);
+		equal("The pan goes past the last bar, 50 empty slots after it", String.valueOf(scale.toX(1000)), "288.0");
+		equal("Past the last bar, the position stays at the end", rounded(scale.getPosition()), "1.0");
+		equal("The visible slots go on after the last bar", String.valueOf(scale.getLastVisibleSlot()), "1050");
+		scale.zoom(0.5, 300);
+		equal("A zoom out keeps the empty space it had, around the mouse", String.valueOf(scale.toPosition(300)),
+				String.valueOf(954 + 288 / 6.0));
+		scale.zoom(2, 300);
+		double spaceBefore = scale.getPlotRight() - scale.toX(1000);
+		scale.setWidth(540);
+		double spaceAfter = scale.getPlotRight() - scale.toX(1000);
+		equal("A narrower pane keeps the space after the last bar", rounded(spaceAfter), rounded(spaceBefore));
+		scale.setWidth(600);
+		scale.setPosition(1);
+		scale.setWidth(540);
+		equal("With the last bar at the right edge, it stays there", rounded(scale.toX(1000)),
+				rounded(scale.getPlotRight()));
+		scale.setWidth(600);
 		scale.pan(-600);
-		equal("The pan stops at the right edge of the band", String.valueOf(scale.toX(1000)), "588.0");
+		equal("The pan stops with the last bar at the left edge of the band", String.valueOf(scale.toX(999)),
+				"12.0");
+		scale.setPosition(1);
+		equal("Position 1 brings the last bar back to the right edge", String.valueOf(scale.toX(1000)), "588.0");
 		scale.pan(100000);
 		equal("The pan stops at the left edge of the band", String.valueOf(scale.toX(0)), "12.0");
 		scale.pan(-100000);

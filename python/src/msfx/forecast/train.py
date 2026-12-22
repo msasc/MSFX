@@ -13,8 +13,10 @@
 # limitations under the License.
 """Trains the forecast of the curve of the scenario and exports it for Java.
 
-Run with ``uv run python -m msfx.forecast.train`` from the ``python`` folder,
-its folder going to the runs of the scheme. A run:
+Run with ``uv run python -m msfx.forecast.train --root <root>`` from the
+``python`` folder, the root being the one of the training data, its folder
+going to the runs of the scheme; or launched from TRX, which edits the
+settings (``msfx.launcher``). A run:
 
 1. Measures the baseline B0 on the training positions, bar by bar of the
    target: the loss divides each squared error by it, so the loss is one
@@ -33,9 +35,17 @@ Everything goes to a folder of the run: the settings, the log, the history of
 the validations, the metrics, the weights, the picture of the skill, and the
 model for Java with its contract.
 
+The run tells its progress (``msfx.common.progress``): the training batches
+done out of the latest end, revised at each validation (``schedule``), and a
+message. Asked to stop, it stops at the next batch and goes on as if the
+training had ended there: the best version validated is measured and
+exported; before the first validation there is nothing to measure, and only
+the settings and the log remain.
+
 Author: Miquel Sas
 """
 
+import argparse
 import copy
 import csv
 import time
@@ -52,17 +62,23 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
 from msfx.common import onnx, paths  # noqa: E402
+from msfx.common.progress import STOPPED, SUCCEEDED, Progress  # noqa: E402
 from msfx.common.runs import Report, create_run, write_json  # noqa: E402
 from msfx.data import curves  # noqa: E402
-from msfx.forecast import baselines  # noqa: E402
+from msfx.forecast import baselines, schedule  # noqa: E402
 from msfx.forecast import sets as fs  # noqa: E402
-from msfx.forecast.config import RUNS, Config  # noqa: E402
+from msfx.forecast.config import SCHEME, Config  # noqa: E402
 from msfx.forecast.model import CurveForecaster, normalized_errors  # noqa: E402
 
 DISTANCES = (0, 24, 47, 94)
 """The bars after t whose skill the summary reports, those within the horizon."""
 ONNX_CHECK_SETS = 256
 """The test sets on which ONNX Runtime is compared with PyTorch."""
+CHECK_SAMPLES = 3
+"""The test positions whose forecasts the contract gives for Java to check."""
+CONTRACT_FORMAT = 2
+"""The version of the contract of the model: 2 adds the series, the periods,
+the skill and the checks, so the contract stands without its dataset."""
 
 
 def _tensors(sets: fs.Sets, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
@@ -285,8 +301,68 @@ def export_onnx(
     return difference
 
 
-def _contract(data: curves.Dataset, config: Config, folder: Path, difference: float) -> dict[str, Any]:
-    """Describes the exported model for Java.
+def _check_samples(data: curves.Dataset, positions: np.ndarray, config: Config, folder: Path) -> list[dict[str, Any]]:
+    """Forecasts some test positions with the exported model, for Java to check.
+
+    The forecasts are those of ONNX Runtime on the CPU, the runtime Java uses:
+    Java computes the curve known at each position from its own bars, runs the
+    model and must find the same forecast.
+
+    Args:
+        data: The dataset.
+        positions: The test positions.
+        config: The settings.
+        folder: The folder of the run.
+
+    Returns:
+        For each sample, the time of the bar t, UTC milliseconds, and the
+        forecast.
+    """
+    chosen = np.unique(positions[np.linspace(0, len(positions) - 1, CHECK_SAMPLES).astype(int)])
+    sets = fs.cut(data, chosen, config.context, config.horizon)
+    curve_known = np.ascontiguousarray(sets.curve_known, dtype=np.float32)
+    forecasts = onnx.run(folder / "model.onnx", {"curve_known": curve_known}, "forecast")
+    samples = []
+    for row, t in enumerate(chosen):
+        sample = {"time": int(data.time[t]), "forecast": [float(value) for value in forecasts[row]]}
+        samples.append(sample)
+    return samples
+
+
+def _periods(data: curves.Dataset) -> list[dict[str, Any]]:
+    """Describes the periods of the calendar cut of the dataset.
+
+    Args:
+        data: The dataset.
+
+    Returns:
+        For each period, its name, its dates as the manifest gives them, and the
+        times of its first and last bar, UTC milliseconds.
+    """
+    periods = []
+    for name in curves.PERIODS:
+        period = data.period(name)
+        entry = data.manifest["cut"][name]
+        described = {
+            "name": name,
+            "from": entry["from"],
+            "to": entry["to"],
+            "firstTime": int(data.time[period.start]),
+            "lastTime": int(data.time[period.end - 1]),
+        }
+        periods.append(described)
+    return periods
+
+
+def _contract(
+    data: curves.Dataset,
+    config: Config,
+    folder: Path,
+    difference: float,
+    metrics: dict[str, Any],
+    samples: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Describes the exported model for Java, all of it, without its dataset.
 
     Args:
         data: The dataset.
@@ -294,20 +370,33 @@ def _contract(data: curves.Dataset, config: Config, folder: Path, difference: fl
         folder: The folder of the run.
         difference: The largest relative difference of ONNX Runtime against
             PyTorch.
+        metrics: The metrics of the validation and test periods.
+        samples: The forecasts of some test positions, for Java to check.
 
     Returns:
-        The contract: the curve, the input, the output and the check.
+        The contract: the series and the curve, the input, the output, the
+        periods of the dataset, the skill and the checks.
     """
     tail = data.curve_tail
     indicator = data.manifest["indicator"]
+    series = data.manifest["series"]
     contract = {
-        "format": 1,
+        "format": CONTRACT_FORMAT,
         "run": folder.name,
         "dataset": config.dataset,
+        "series": {
+            "server": series["server"],
+            "instrument": series["instrument"],
+            "timeFrame": series["timeFrame"],
+        },
         "curve": {"name": indicator["name"], "period": indicator["period"]},
         "context": config.context,
         "horizon": config.horizon,
         "tail": tail,
+        "seed": config.seed,
+        "periods": _periods(data),
+        "skill": {period: metrics[period]["summary"]["model"] for period in ("validation", "test")},
+        "checks": samples,
         "input": {
             "name": "curve_known",
             "dtype": "float32",
@@ -325,31 +414,28 @@ def _contract(data: curves.Dataset, config: Config, folder: Path, difference: fl
     return contract
 
 
-def _validation_points(batches: int, validations: int) -> set[int]:
-    """Returns the batches after which the model is validated.
+def run_name(config: Config) -> str:
+    """Returns what the name of a run tells after its moment.
 
     Args:
-        batches: The batches of an epoch.
-        validations: The validations per epoch.
+        config: The settings.
 
     Returns:
-        The indexes of the batches, the last one of the epoch always included.
+        The dataset and the seed, like EURUSD-H01-W377-s0, so that two runs of
+        one dataset started at the same second differ by their seed.
     """
-    points = {max(0, round(batches * k / validations) - 1) for k in range(1, validations + 1)}
-    return points
+    name = f"{config.dataset}-s{config.seed}"
+    return name
 
 
-def train(
-    config: Config = Config(),  # noqa: B008
-    datasets: Path = paths.CURVES,
-    runs: Path = RUNS,
-) -> Path:
+def train(config: Config, datasets: Path, runs: Path, progress: Progress | None = None) -> Path:
     """Trains, measures and exports a model.
 
     Args:
         config: The settings.
         datasets: The folder of the datasets of curves.
         runs: The folder of the runs of the scheme.
+        progress: Where the progress is told and the stop asked, silent if None.
 
     Returns:
         The folder of the run.
@@ -357,12 +443,14 @@ def train(
     Raises:
         ValueError: If ONNX Runtime does not give the outputs of PyTorch.
     """
+    told = Progress() if progress is None else progress
     start = time.perf_counter()
     torch.manual_seed(config.seed)
     generator = np.random.default_rng(config.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     data = curves.load(config.dataset, datasets)
-    folder = create_run(runs, config.dataset)
+    folder = create_run(runs, run_name(config))
+    told.run(folder)
     report = Report(folder)
     settings = asdict(config)
     settings["device"] = str(device)
@@ -382,6 +470,9 @@ def train(
     optimizer = torch.optim.AdamW(model.parameters(), lr=config.learning_rate, weight_decay=config.weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=config.max_epochs)
 
+    plan = schedule.schedule(len(positions["training"]), config)
+    told.total(plan.latest_end(0, 0, config.patience))
+    told.message(f"epoch 1 of at most {config.max_epochs}, before the first validation")
     history_path = folder / "history.csv"
     with history_path.open("w", newline="", encoding="utf-8") as file:
         csv.writer(file).writerow(["epoch", "loss", "validation_skill", "learning_rate", "seconds"])
@@ -389,16 +480,22 @@ def train(
     best_point = 0.0
     best_state = copy.deepcopy(model.state_dict())
     since_best = 0
-    stopped = False
+    validated = 0
+    done = 0
+    point = 0.0
+    patience_out = False
+    asked_to_stop = False
     model.train()
     for epoch in range(1, config.max_epochs + 1):
         order = generator.permutation(positions["training"])
         batches = _chunks(order, config.batch)
-        points = _validation_points(len(batches), config.validations_per_epoch)
         learning_rate = scheduler.get_last_lr()[0]
         losses = []
         point_start = time.perf_counter()
         for index, batch in enumerate(batches):
+            if told.stop_requested():
+                asked_to_stop = True
+                break
             sets = fs.cut(data, batch, config.context, config.horizon)
             curve_known, target = _tensors(sets, device)
             forecast = model(curve_known)
@@ -408,7 +505,9 @@ def train(
             loss.backward()
             optimizer.step()
             losses.append(loss.detach())
-            if index not in points:
+            done += 1
+            told.done(done)
+            if index not in plan.points:
                 continue
 
             point = epoch - 1 + (index + 1) / len(batches)
@@ -418,6 +517,7 @@ def train(
             validation_skill = float(1 - np.mean(validation_errors / validation_reference))
             seconds = time.perf_counter() - point_start
             point_start = time.perf_counter()
+            validated += 1
             improved = validation_skill > best_skill
             if improved:
                 best_skill = validation_skill
@@ -435,17 +535,32 @@ def train(
                 row = [f"{point:.2f}", f"{loss_value:.6f}", f"{validation_skill:.6f}", f"{learning_rate:.6g}"]
                 row.append(f"{seconds:.1f}")
                 csv.writer(file).writerow(row)
+            told.total(plan.latest_end(validated, since_best, config.patience))
+            told.message(
+                f"epoch {point:.2f} of at most {config.max_epochs}, validation skill {validation_skill:+.4f}, "
+                f"best {best_skill:+.4f} at epoch {best_point:.2f}"
+            )
             if since_best >= config.patience:
-                stopped = True
+                patience_out = True
                 break
         scheduler.step()
-        if stopped:
+        if patience_out:
             report.line(
                 f"stopped at epoch {point:.2f}: no improvement in {config.patience} validations, "
                 f"best at epoch {best_point:.2f}"
             )
             break
+        if asked_to_stop:
+            break
 
+    outcome = STOPPED if asked_to_stop else SUCCEEDED
+    if asked_to_stop and validated == 0:
+        report.line(f"stopped when asked after {done} batches, before the first validation: nothing to measure")
+        told.end(outcome)
+        return folder
+    if asked_to_stop:
+        report.line(f"stopped when asked after {done} batches, best at epoch {best_point:.2f}")
+    told.message("measuring and exporting the best version")
     model.load_state_dict(best_state)
     torch.save(best_state, folder / "model.pt")
     offsets = _offsets(data, config)
@@ -464,15 +579,23 @@ def train(
     report.line(f"ONNX Runtime against PyTorch: largest relative difference {difference:.1e}")
     if not difference <= onnx.TOLERANCE:
         raise ValueError(f"ONNX Runtime differs from PyTorch by {difference:.1e}")
-    write_json(folder / "model.json", _contract(data, config, folder, difference))
+    samples = _check_samples(data, positions["test"], config, folder)
+    write_json(folder / "model.json", _contract(data, config, folder, difference, metrics, samples))
     minutes = (time.perf_counter() - start) / 60
     report.line(f"written {folder} in {minutes:.1f} min")
+    told.end(outcome)
     return folder
 
 
 def main() -> None:
-    """Trains the model of the scenario."""
-    train()
+    """Trains the model of the scenario, in the root given by ``--root``."""
+    parser = argparse.ArgumentParser(prog="msfx.forecast.train", description="Trains the model of the scenario.")
+    paths.add_root_argument(parser)
+    arguments = parser.parse_args()
+    root = arguments.root
+    datasets = paths.datasets(root, curves.KIND)
+    runs = paths.runs(root, SCHEME)
+    train(Config(), datasets, runs)
 
 
 if __name__ == "__main__":

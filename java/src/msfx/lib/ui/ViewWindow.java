@@ -18,6 +18,7 @@ package msfx.lib.ui;
 import java.util.List;
 
 import javafx.application.Platform;
+import javafx.beans.binding.BooleanBinding;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
@@ -40,7 +41,8 @@ import javafx.stage.StageStyle;
 /**
  * The free window of a detached view, out of any tab pane: an undecorated
  * window with a thin bar of its own, the title, a button to maximize or
- * restore and a button to close, and the content of the view below.
+ * restore and a button to close, disabled while the view is not closable, and
+ * the content of the view below.
  * <p>
  * The window moves itself when its title is dragged, so the manager follows
  * the mouse and the release. Released over a dock of the frame, the view
@@ -146,6 +148,8 @@ class ViewWindow {
 		close.setFocusTraversable(false);
 		EventHandler<ActionEvent> closeAction = event -> manager.windowClosed(this);
 		close.setOnAction(closeAction);
+		BooleanBinding notClosable = view.getTab().closableProperty().not();
+		close.disableProperty().bind(notClosable);
 
 		HBox bar = new HBox(titleArea, maximize, close);
 		bar.setAlignment(Pos.CENTER_LEFT);

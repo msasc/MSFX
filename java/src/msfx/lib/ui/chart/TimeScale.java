@@ -28,8 +28,13 @@ package msfx.lib.ui.chart;
  * <p>
  * Once the positions of the series are known, the chart opens with the last
  * bar at the right edge of the band, zooms out until the whole series fills the
- * band, and the pan stops when the first bar reaches the left edge of the band
- * or the last bar the right one.
+ * band, and the pan stops when the first bar reaches the left edge of the band.
+ * To the other side the pan goes on past the end of the series, opening empty
+ * space at the right for what is drawn after the last bar, a forecast, until
+ * the last bar reaches the left edge of the band: the space at the right of
+ * the band is the minimum (ADR 0037). Beyond the last bar each position is the
+ * next slot (see {@link SlotIndex}). The position of a scroll bar covers the
+ * series only: in the space after it, it stays at the end.
  *
  * @author Miquel Sas
  */
@@ -117,17 +122,26 @@ public class TimeScale {
 	/**
 	 * Sets the width of the pane. Once the series is known, the slot width
 	 * grows if the series no longer fills the plot band, and the scale is kept
-	 * within the limits of the pan.
+	 * within the limits of the pan. With the last bar shown, at the right edge
+	 * of the band or with empty space after it, the last bar keeps its distance
+	 * to the right edge, so it is never hidden by a narrower pane; otherwise the
+	 * left edge keeps its position.
 	 *
 	 * @param width The width of the pane, in pixels.
 	 */
 	public void setWidth(double width) {
+		boolean lastShown = seriesKnown && this.width > 0 && firstPosition >= getLastAtRightPosition();
+		double spaceAfter = lastShown ? firstPosition - getLastAtRightPosition() : 0;
 		this.width = width;
 		if (!seriesKnown) {
 			return;
 		}
 		double minimum = getMinSlotWidth();
 		slotWidth = Math.max(slotWidth, minimum);
+		if (lastShown) {
+			double lastAtRight = getLastAtRightPosition();
+			firstPosition = lastAtRight + spaceAfter;
+		}
 		limit();
 	}
 
@@ -261,7 +275,7 @@ public class TimeScale {
 		}
 		double minimum = getMinSlotWidth();
 		slotWidth = Math.max(slotWidth, minimum);
-		firstPosition = getHighestFirstPosition();
+		firstPosition = getLastAtRightPosition();
 	}
 
 	/**
@@ -277,13 +291,15 @@ public class TimeScale {
 
 	/**
 	 * Zooms around an x coordinate, which keeps its position, within the limits
-	 * of the slot width and the pan.
+	 * of the slot width and the pan. Without empty space after the last bar, the
+	 * zoom opens none: the last bar does not leave the right edge of the band.
 	 *
 	 * @param factor The factor of the slot width, greater than one to zoom in.
 	 * @param x      The x coordinate that stays fixed, in pixels from the left
 	 *               edge of the pane.
 	 */
 	public void zoom(double factor, double x) {
+		boolean noSpaceAfter = seriesKnown && firstPosition <= getLastAtRightPosition();
 		double anchor = toPosition(x);
 		double minimum = getMinSlotWidth();
 		double newWidth = slotWidth * factor;
@@ -292,6 +308,10 @@ public class TimeScale {
 		slotWidth = newWidth;
 		double left = getPlotLeft();
 		firstPosition = anchor - (x - left) / slotWidth;
+		if (noSpaceAfter) {
+			double lastAtRight = getLastAtRightPosition();
+			firstPosition = Math.min(firstPosition, lastAtRight);
+		}
 		limit();
 	}
 
@@ -317,7 +337,8 @@ public class TimeScale {
 	/**
 	 * Returns the position of the visible part within the series, the position
 	 * of the thumb of a scroll bar: 0 with the first bar at the left edge of the
-	 * band, 1 with the last bar at the right edge.
+	 * band, 1 with the last bar at the right edge, and also past it, with empty
+	 * space after the last bar.
 	 *
 	 * @return The position, from 0 to 1; 1 when the whole series is visible, 0
 	 *         while the series is not known.
@@ -327,7 +348,7 @@ public class TimeScale {
 			return 0;
 		}
 		double lowest = seriesFirstPosition;
-		double highest = getHighestFirstPosition();
+		double highest = getLastAtRightPosition();
 		if (highest <= lowest) {
 			return 1;
 		}
@@ -349,17 +370,17 @@ public class TimeScale {
 			return;
 		}
 		double lowest = seriesFirstPosition;
-		double highest = getHighestFirstPosition();
+		double highest = getLastAtRightPosition();
 		firstPosition = lowest + position * (highest - lowest);
 		limit();
 	}
 
 	/**
 	 * @return The position at the left edge of the band that places the end of
-	 *         the last bar at the right edge of the band, the highest the pan
-	 *         allows.
+	 *         the last bar at the right edge of the band: where the chart opens
+	 *         and where the position of a scroll bar ends.
 	 */
-	private double getHighestFirstPosition() {
+	private double getLastAtRightPosition() {
 		double plotWidth = getPlotWidth();
 		double position = seriesLastPosition + 1 - plotWidth / slotWidth;
 		return position;
@@ -368,15 +389,18 @@ public class TimeScale {
 	/**
 	 * Keeps the position at the left edge of the band within the limits of the
 	 * pan, once the series is known: the first bar not to the right of the left
-	 * edge, the last bar not to the left of the right edge. When the series is
-	 * narrower than the band, the last bar goes to the right edge.
+	 * edge, and the last bar not to the left of it, the space after it empty.
+	 * When the series is narrower than the band, it can not move to the right of
+	 * where its last bar is at the right edge.
 	 */
 	private void limit() {
 		if (!seriesKnown) {
 			return;
 		}
-		double highest = getHighestFirstPosition();
-		firstPosition = Math.max(firstPosition, seriesFirstPosition);
+		double lastAtRight = getLastAtRightPosition();
+		double lowest = Math.min(seriesFirstPosition, lastAtRight);
+		double highest = seriesLastPosition;
+		firstPosition = Math.max(firstPosition, lowest);
 		firstPosition = Math.min(firstPosition, highest);
 	}
 }

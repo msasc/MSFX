@@ -15,6 +15,7 @@
  */
 package msfx.lib.util;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -49,5 +50,30 @@ public class Dates {
 		Instant instant = Instant.ofEpochMilli(millis);
 		LocalDateTime time = LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
 		return time;
+	}
+
+	/**
+	 * Writes a duration as hours, minutes and seconds, HH:MM:SS, the hours with
+	 * at least two digits and beyond 24 when the duration is longer than a day.
+	 * The fraction of a second is dropped.
+	 *
+	 * @param duration The duration, zero or positive.
+	 * @return The text, like 00:02:15 or 31:40:05.
+	 */
+	public static String toHMS(Duration duration) {
+		long seconds = duration.getSeconds();
+		long hours = seconds / 3600;
+		long minutes = (seconds / 60) % 60;
+		long secs = seconds % 60;
+		String hh = Strings.leftPad(hours, 2, "0");
+		String mm = Strings.leftPad(minutes, 2, "0");
+		String ss = Strings.leftPad(secs, 2, "0");
+		StringBuilder text = new StringBuilder();
+		text.append(hh);
+		text.append(":");
+		text.append(mm);
+		text.append(":");
+		text.append(ss);
+		return text.toString();
 	}
 }

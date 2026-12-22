@@ -163,6 +163,24 @@ public class DockManager {
 	}
 
 	/**
+	 * Closes a view from the code, as its own close button does: removes it from
+	 * its dock or closes its free window. A view already closed is left as it is.
+	 *
+	 * @param view The view.
+	 */
+	public void closeView(View view) {
+		Dock dock = getDock(view);
+		if (dock != null) {
+			dock.remove(view);
+			return;
+		}
+		ViewWindow window = windows.get(view);
+		if (window != null) {
+			windowClosed(window);
+		}
+	}
+
+	/**
 	 * @param dock The dock clicked.
 	 */
 	void setActive(Dock dock) {

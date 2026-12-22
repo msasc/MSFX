@@ -38,20 +38,20 @@ away from the computer, which earlier developments needed too.
 | 2026-12-18, from 15:29 | 1.5 h | the Python module (ADR 0030): uv, Python 3.13, PyTorch for CUDA 13.2 on the GPU, a check and tests, setup document; the plan of a first forecast of the trend spine; analysis of the training sets: context, horizon and spine width as ratios, one model or one per instrument, H01 first; the bar under the mouse in the toolbar of the chart, its day name apart; the Sunday bars of the daily test data found |
 | 2026-12-18, from 16:57, and 2026-12-20 | 3.75 h | the organization of the training explained (datasets, sets cut by position, runs, model back to Java, progress); the parameters of the trend spine; chart tools: Save image (a PNG writer without AWT) and the Ruler, a temporary measure with a table of the price and the indicator values at both ends; the first scenario fixed (EURUSD H01, w 377, C 2w, H w/4) and the calendar cut; the export of the training dataset in NumPy files with the values as known at each bar, checked exactly, in 3 s (ADR 0031) |
 | 2026-12-20, from 11:16 | 1.5 h | the Python reading of the dataset, its checks and the cut of the sets, the Java values matched by an independent implementation; the first training: baselines, a convolutional model with its normalization inside, the training loop, metrics per target bar, ONNX export checked against ONNX Runtime; a first run that beat the baselines; the system redefined as a forecaster of a curve from its own points (ADR 0032), with a floor in the loss and validation within epochs, and run again; a document of how the forecast system works |
-
 | 2026-12-20, from 17:46 | 0.75 h | the training code organized by scheme (ADR 0033): common, readers of data by kind, the forecast scheme, the data on F: by kind and scheme; runs found not deterministic on the GPU; running trainings concurrently; the plan of the training launched from TRX, Python as an engine |
+| 2026-12-20, from 18:34, to 2026-12-22 | 2 h | the user interface packages by component (ADR 0034); the console of the tasks and the execution view (ADR 0035); the training launched from TRX (ADR 0036): the Python launcher with its progress lines and stop, a revisable total of the progress, the folders from the class path, the settings dialog, two runs at once; the forecast on the chart (ADR 0037): ONNX Runtime, the models of the chart's series, the forecast from a clicked bar with the periods of the training shaded, the pan into the future, the chain checked against Python |
 
-**Total: 80.25 h.**
+**Total: 82.25 h.**
 
 ## Size of the code
 
-At the last update, 2026-12-20:
+At the last update, 2026-12-22:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 170 | 42,700 |
-| Tests, `java/src/test/claude` | 23 | 10,400 |
-| Training module, `python/src` and `python/tests` | 21 | 2,490 |
+| Library and application, `java/src/msfx` | 188 | 44,400 |
+| Tests, `java/src/test/claude` | 27 | 11,200 |
+| Training module, `python/src` and `python/tests` | 30 | 3,270 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is
 generated and not counted, neither in the tests nor in its copy in the

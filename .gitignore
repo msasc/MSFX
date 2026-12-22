@@ -5,6 +5,7 @@ java/bin/
 # SDKs: large binaries, downloaded separately (see setup guide)
 java/lib/jdk/
 java/lib/javafx/
+java/lib/onnxruntime/
 
 # CMA metadata of a client application, kept local (input of CatalogCMAGenerator)
 java/res/cma/

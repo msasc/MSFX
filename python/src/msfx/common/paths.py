@@ -11,21 +11,57 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""The folders of the training data, outside the repository.
+"""The folders of the training data, under a root outside the repository.
 
-The datasets exported by Java are kept by kind, and the runs by training
-scheme (ADR 0033).
+The root is never written in the code: Java finds it in its class path and
+passes it to every command, and a command run by hand takes it with
+``--root``. Under it, the datasets exported by Java are kept by kind, and the
+runs by training scheme (ADR 0033).
 
 Author: Miquel Sas
 """
 
+import argparse
 from pathlib import Path
 
-DATA_ROOT = Path("F:/TRX_TRAIN")
-"""The root of the training data."""
-DATASETS = DATA_ROOT / "datasets"
+DATASETS = "datasets"
 """The folder of the datasets exported by Java, one folder per kind."""
-CURVES = DATASETS / "curves"
-"""The datasets of a curve, final and as known at each bar (ADR 0031)."""
-RUNS = DATA_ROOT / "runs"
+RUNS = "runs"
 """The folder of the training runs, one folder per scheme."""
+
+
+def datasets(root: Path, kind: str) -> Path:
+    """Returns the folder of the datasets of a kind.
+
+    Args:
+        root: The root of the training data.
+        kind: The kind of dataset, like curves.
+
+    Returns:
+        The folder.
+    """
+    folder = root / DATASETS / kind
+    return folder
+
+
+def runs(root: Path, scheme: str) -> Path:
+    """Returns the folder of the runs of a scheme.
+
+    Args:
+        root: The root of the training data.
+        scheme: The name of the scheme, like forecast.
+
+    Returns:
+        The folder.
+    """
+    folder = root / RUNS / scheme
+    return folder
+
+
+def add_root_argument(parser: argparse.ArgumentParser) -> None:
+    """Adds the argument of the root to the parser of a command.
+
+    Args:
+        parser: The parser.
+    """
+    parser.add_argument("--root", type=Path, required=True, help="the root of the training data")

@@ -14,7 +14,8 @@
 """The readers of the datasets exported by Java, one module per kind (ADR 0033).
 
 A reader maps and checks a dataset, whatever the scheme that uses it: the
-dataset of a curve (``curves``), later the chart images.
+dataset of a curve (``curves``), later the chart images. The manifest of any
+kind is read by ``manifests``, its ``kind`` naming the reader.
 
 Author: Miquel Sas
 """

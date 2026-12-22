@@ -20,11 +20,16 @@ import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.app.trx.training.TaskExportTrainingData;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.adapters.DBEngineSQLServer;
+import msfx.lib.task.ConsoleLines;
+import msfx.lib.task.Execution;
+import msfx.lib.task.TaskPool;
 
 /**
- * Runs the export of the training data without the desktop, as the menu of
- * TRX does, on the local msfx database: the task started by hand, its steps
- * printed. Manual, it writes the dataset folder, which must not exist.
+ * Runs the export of the training data without the desktop, on the local
+ * msfx database: the task executed in a pool of one, as the menu of TRX does,
+ * and the lines of its console printed at the end. Manual, it writes the
+ * dataset folder in the root of the training data found in the class path,
+ * which must not hold the dataset yet.
  *
  * @author Miquel Sas
  */
@@ -34,22 +39,33 @@ public class RunExportTrainingData {
 	 * Entry point.
 	 *
 	 * @param args Not used.
+	 * @throws InterruptedException If interrupted while waiting for the export.
 	 */
-	public static void main(String[] args) {
+	public static void main(String[] args) throws InterruptedException {
 		DBEngine db = new DBEngineSQLServer();
 		db.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
 		db.addSchema(CatalogProviderTRX.SCHEMA_DAT);
 		db.getCatalog().addProvider(new CatalogProviderTRX());
-		TaskExportTrainingData export = new TaskExportTrainingData(db);
-		export.run();
-		Exception failure = export.getException();
-		if (failure != null) {
-			failure.printStackTrace();
+		TaskPool pool = new TaskPool("EXPORT-TRAINING", 1);
+		try {
+			TaskExportTrainingData export = new TaskExportTrainingData(db);
+			Execution execution = pool.submit("EXPORT", "Export of the training data", export);
+			execution.await();
+			ConsoleLines lines = execution.getConsole(0);
+			for (String line : lines.lines()) {
+				System.out.println(line);
+			}
+			Exception failure = export.getException();
+			if (failure != null) {
+				failure.printStackTrace();
+			}
+			StringBuilder msg = new StringBuilder();
+			msg.append("Export ");
+			msg.append(failure == null ? "succeeded" : "failed");
+			System.out.println(msg);
+		} finally {
+			pool.shutdown();
+			db.close();
 		}
-		StringBuilder msg = new StringBuilder();
-		msg.append("Export ");
-		msg.append(failure == null ? "succeeded" : "failed");
-		System.out.println(msg);
-		db.close();
 	}
 }

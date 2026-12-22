@@ -17,20 +17,19 @@ package msfx.app.trx.action;
 
 import java.util.List;
 
-import javafx.application.Platform;
 import msfx.app.trx.TRXApp;
+import msfx.app.trx.TRXTexts;
 import msfx.app.trx.training.TaskExportTrainingData;
 import msfx.lib.app.Session;
 import msfx.lib.db.DBEngine;
 import msfx.lib.log.Log;
-import msfx.lib.task.Execution;
-import msfx.lib.task.ExecutionState;
-import msfx.lib.task.Snapshot;
 import msfx.lib.task.Task;
 import msfx.lib.task.TaskGroup;
 import msfx.lib.task.TaskPool;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.Desktop;
+import msfx.lib.ui.DockManager;
+import msfx.lib.ui.task.ExecutionView;
 
 /**
  * Exports the data of the training to a dataset folder (see
@@ -38,36 +37,29 @@ import msfx.lib.ui.Desktop;
  * task; the action will offer the choices of the export when the rules to vary
  * it are set.
  * <p>
- * The export runs in a pool, without a progress window: the task prints its
- * steps to the standard output. A thread waits for the end, prints the outcome
- * and, if the task failed, reports its exception on the desktop.
+ * Each call opens the view of a new export, ready to start: the steps of the
+ * export are written to its console, and a failure is shown in it. The pool
+ * has one thread, so two exports never run at a time: a second one waits for
+ * the first, and then fails because the dataset exists.
  *
  * @author Miquel Sas
  */
 public class ActionExportTrainingData extends Action {
 
 	/**
-	 * The key of the execution.
+	 * The key of the executions.
 	 */
 	private static final String EXECUTION_KEY = "trx.export_training";
-	/**
-	 * The title of the execution.
-	 */
-	private static final String EXECUTION_TITLE = "Export of the training data";
 	/**
 	 * The name of the pool, the root of the names of its threads.
 	 */
 	private static final String POOL_NAME = "EXPORT-TRAINING";
-	/**
-	 * The name of the thread that waits for the end.
-	 */
-	private static final String WAITER_NAME = "EXPORT-TRAINING-WAITER";
 
 	/**
-	 * The execution of the last export, null if none was launched, to refuse a
-	 * second one while it runs.
+	 * The pool of the exports, created on the first call. Its thread ends when it
+	 * stays idle.
 	 */
-	private Execution execution;
+	private TaskPool pool;
 
 	/**
 	 * @param desktop The desktop.
@@ -77,75 +69,23 @@ public class ActionExportTrainingData extends Action {
 	}
 
 	/**
-	 * Launches the export, without waiting for it.
-	 *
-	 * @throws IllegalStateException If an export is already running.
+	 * Opens the view of a new export in the active dock, ready to start.
 	 */
 	@Override
 	protected void perform() {
-		if (execution != null && !execution.hasTerminated()) {
-			throw new IllegalStateException("The export of the training data is already running");
-		}
 		Session session = Session.getMaster();
+		if (pool == null) {
+			Log log = session.getLog();
+			pool = new TaskPool(POOL_NAME, 1, log);
+		}
 		DBEngine db = session.getDBEngine(TRXApp.DB_MSFX);
 		Task export = new TaskExportTrainingData(db);
 		List<Task> tasks = List.of(export);
-		Log log = session.getLog();
-		TaskPool pool = new TaskPool(POOL_NAME, 1, log);
-		TaskGroup group = new TaskGroup(EXECUTION_KEY, EXECUTION_TITLE, tasks);
-		long timeStart = System.nanoTime();
-		Execution started = pool.submit(group);
-		pool.shutdown();
-		execution = started;
-
-		StringBuilder msg = new StringBuilder();
-		msg.append(EXECUTION_TITLE);
-		msg.append(" started");
-		System.out.println(msg);
-		log.info(getClass().getName(), msg.toString());
-
-		Runnable waiter = () -> awaitEnd(started, export, timeStart);
-		Thread thread = new Thread(waiter, WAITER_NAME);
-		thread.setDaemon(true);
-		thread.start();
-	}
-
-	/**
-	 * Waits for the end of the export, in the thread of the waiter, prints the
-	 * outcome and, if the task failed, reports its exception on the desktop,
-	 * from the JavaFX thread.
-	 *
-	 * @param started   The execution.
-	 * @param export    The task of the export.
-	 * @param timeStart The start, from {@link System#nanoTime()}.
-	 */
-	private void awaitEnd(Execution started, Task export, long timeStart) {
-		try {
-			started.await();
-		} catch (InterruptedException exc) {
-			Thread.currentThread().interrupt();
-			return;
-		}
-		long seconds = (System.nanoTime() - timeStart) / 1000000000L;
-		Snapshot snapshot = started.getSnapshot();
-		ExecutionState state = snapshot.getState();
-		StringBuilder msg = new StringBuilder();
-		msg.append(EXECUTION_TITLE);
-		msg.append(" ended ");
-		msg.append(state);
-		msg.append(" in ");
-		msg.append(seconds);
-		msg.append(" s");
-		System.out.println(msg);
-		Session session = Session.getMaster();
-		Log log = session.getLog();
-		log.info(getClass().getName(), msg.toString());
-
-		Exception failure = export.getException();
-		if (failure != null) {
-			String source = getClass().getName();
-			Runnable report = () -> getDesktop().report(source, failure);
-			Platform.runLater(report);
-		}
+		String title = session.getString(TRXTexts.Training.EXPORT_TITLE);
+		TaskGroup group = new TaskGroup(EXECUTION_KEY, title, tasks);
+		Desktop desktop = getDesktop();
+		ExecutionView view = new ExecutionView(desktop, pool, group);
+		DockManager docks = desktop.getDocks();
+		docks.addView(view);
 	}
 }

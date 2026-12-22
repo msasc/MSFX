@@ -44,7 +44,9 @@
             "projectName": "msfx_2198cc6b",
             "classPaths": [
                 "$Auto",
-                "${workspaceFolder}/java/res"
+                "${workspaceFolder}/java/res",
+                "${workspaceFolder}/python",
+                "F:/TRX_TRAIN"
             ],
             "vmArgs": [
                 "--module-path",

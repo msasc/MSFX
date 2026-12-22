@@ -22,16 +22,9 @@ import numpy as np
 import pytest
 from small_dataset import CONTEXT, HALF, HORIZON, SIZE, TEST_START, VALIDATION_START, spine_and_sigma
 
-from msfx.common import paths
 from msfx.data import curves
 from msfx.forecast import config
 from msfx.forecast import sets as fs
-
-real_dataset = pytest.mark.skipif(
-    not (paths.CURVES / config.DATASET / "manifest.json").exists(),
-    reason="the dataset of the scenario is not exported",
-)
-"""Skips a test when the real dataset is not there."""
 
 
 def test_positions_bounds(write: Callable[..., curves.Dataset]) -> None:
@@ -77,10 +70,8 @@ def test_cut_refuses_positions_without_bars(write: Callable[..., curves.Dataset]
         fs.cut(small, SIZE - HORIZON, CONTEXT, HORIZON)
 
 
-@real_dataset
-def test_real_dataset_cuts() -> None:
+def test_real_dataset_cuts(real: curves.Dataset) -> None:
     """The ends of each period cut with the shapes of the scenario, with no NaN."""
-    real = curves.load(config.DATASET)
     for name in curves.PERIODS:
         valid = fs.positions(real, name)
         ts = np.array([valid[0], valid[-1]])

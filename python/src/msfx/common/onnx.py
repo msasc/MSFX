@@ -76,3 +76,21 @@ def export_and_check(
     outputs = session.run([output], feeds)
     difference = float(np.max(np.abs(outputs[0] - expected) / np.abs(expected)))
     return difference
+
+
+def run(path: Path, inputs: dict[str, np.ndarray], output: str) -> np.ndarray:
+    """Runs an exported model with ONNX Runtime on the CPU, as Java runs it.
+
+    Args:
+        path: The ONNX file.
+        inputs: The inputs by name, float32 arrays whose first dimension is the
+            batch.
+        output: The name of the output.
+
+    Returns:
+        The output.
+    """
+    session = onnxruntime.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+    outputs = session.run([output], inputs)
+    result = outputs[0]
+    return result

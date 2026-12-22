@@ -1,0 +1,110 @@
+/*
+ * Copyright (c) 2026 Miquel Sas
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package test.claude.training;
+
+import java.util.List;
+import java.util.Locale;
+
+import msfx.app.trx.chart.QuotesBarSource;
+import msfx.app.trx.md.CatalogProviderTRX;
+import msfx.app.trx.training.ModelCatalog;
+import msfx.lib.db.DBEngine;
+import msfx.lib.db.adapters.DBEngineSQLServer;
+import msfx.lib.ui.chart.Slots;
+import msfx.lib.ui.chart.forecast.Forecast;
+import msfx.lib.ui.chart.forecast.ForecastModel;
+import msfx.lib.ui.chart.forecast.ForecastModels;
+import msfx.lib.ui.chart.forecast.Forecaster;
+import msfx.lib.util.json.JSONArray;
+import msfx.lib.util.json.JSONEntry;
+import msfx.lib.util.json.JSONObject;
+
+/**
+ * Checks the whole chain of a forecast between Java and Python, on the local
+ * msfx database: for every model of the series of the scenario in the root of
+ * the training data found in the class path, and for every check sample of its
+ * contract, the chart computes the curve as known at the bar of the sample
+ * from the bars of QUOTES, runs the model with ONNX Runtime and compares its
+ * forecast with the one Python computed on its dataset. They must be equal up
+ * to the rounding of float32, which shows that the chart gives the model
+ * exactly what it was trained on. Manual.
+ *
+ * @author Miquel Sas
+ */
+public class CheckForecastChain {
+
+	/**
+	 * The largest relative difference allowed between Java and Python.
+	 */
+	private static final double TOLERANCE = 1e-5;
+
+	/**
+	 * Entry point.
+	 *
+	 * @param args Not used.
+	 * @throws Exception If the models, the bars or the contracts can not be read.
+	 */
+	public static void main(String[] args) throws Exception {
+		DBEngine db = new DBEngineSQLServer();
+		db.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
+		db.addSchema(CatalogProviderTRX.SCHEMA_DAT);
+		db.getCatalog().addProvider(new CatalogProviderTRX());
+		boolean passed = true;
+		try {
+			QuotesBarSource source = new QuotesBarSource(db, "TD", "EURUSD", "H01");
+			long period = source.getPeriod().toMillis();
+			long seriesFirstSlot = Slots.slotOf(source.getFirstTime(), period);
+			long seriesLastSlot = Slots.slotOf(source.getLastTime(), period);
+			ModelCatalog catalog = new ModelCatalog();
+			ForecastModels models = catalog.forSeries("TD", "EURUSD", "H01");
+			List<ForecastModel> listed = models.list();
+			if (listed.isEmpty()) {
+				System.out.println("No models of the series: FAILED");
+				passed = false;
+			}
+			for (ForecastModel model : listed) {
+				Forecaster forecaster = models.open(model);
+				JSONObject contract = ModelCatalog.readContract(model.name());
+				JSONArray checks = contract.get("checks").getArray();
+				for (JSONEntry entry : checks) {
+					JSONObject check = entry.getObject();
+					long time = check.get("time").getNumber().longValue();
+					JSONArray expected = check.get("forecast").getArray();
+					long slot = Slots.slotOf(time, period);
+					Forecast forecast = Forecast.compute(source, model, forecaster, slot, seriesFirstSlot,
+							seriesLastSlot);
+					double[] values = forecast.getValues();
+					double largest = 0;
+					for (int k = 0; k < values.length; k++) {
+						double python = expected.get(k).getNumber().doubleValue();
+						double difference = Math.abs(values[k] - python) / Math.abs(python);
+						largest = Math.max(largest, difference);
+					}
+					boolean same = forecast.getSlot() == slot && values.length == expected.size()
+							&& largest <= TOLERANCE;
+					passed &= same;
+					String line = String.format(Locale.ROOT, "%s at %d: %d values, largest relative difference %.1e, %s",
+							model.name(), time, values.length, largest, same ? "OK" : "FAILED");
+					System.out.println(line);
+				}
+			}
+		} finally {
+			db.close();
+		}
+		System.out.println(passed ? "Forecast chain: PASSED" : "Forecast chain: FAILED");
+	}
+}

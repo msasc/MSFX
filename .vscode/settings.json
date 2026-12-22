@@ -32,13 +32,15 @@
     "python.testing.pytestArgs": [
         "tests"
     ],
-    // Libraries on the classpath: the JavaFX jars and the JDBC drivers. The drivers
-    // are found at runtime by DriverManager, the adapters do not reference them.
+    // Libraries on the classpath: the JavaFX jars, the JDBC drivers and ONNX
+    // Runtime, which runs in TRX the models trained in Python. The drivers are
+    // found at runtime by DriverManager, the adapters do not reference them.
     // Sources and javadoc jars are not libraries, the sources are attached.
     "java.project.referencedLibraries": {
         "include": [
             "java/lib/javafx/lib/*.jar",
-            "java/lib/drivers/*.jar"
+            "java/lib/drivers/*.jar",
+            "java/lib/onnxruntime/*.jar"
         ],
         "exclude": [
             "java/lib/drivers/*-sources.jar",

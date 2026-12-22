@@ -25,6 +25,7 @@ import msfx.app.trx.TRXTexts;
 import msfx.app.trx.chart.QuotesBarSource;
 import msfx.app.trx.chart.Series;
 import msfx.app.trx.chart.SeriesChooser;
+import msfx.app.trx.training.ModelCatalog;
 import msfx.lib.app.Session;
 import msfx.lib.db.DBEngine;
 import msfx.lib.ui.Action;
@@ -32,12 +33,14 @@ import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 import msfx.lib.ui.chart.BarSource;
 import msfx.lib.ui.chart.ChartView;
+import msfx.lib.ui.chart.forecast.ForecastModels;
 
 /**
  * Opens the chart of a series of quotes chosen in a dialog: the server, the
  * instrument and one of its time frames with quotes, and whether the time
- * axis removes the empty slots. The dialog opens on the choice made last. First stage, a sample, until there are utilities to
- * select from tables.
+ * axis removes the empty slots. The dialog opens on the choice made last. The
+ * chart gets the models trained on its series, for the forecast of its menu.
+ * First stage, a sample, until there are utilities to select from tables.
  *
  * @author Miquel Sas
  */
@@ -48,6 +51,11 @@ public class ActionSampleChart extends Action {
 	 * was chosen yet.
 	 */
 	private SeriesChooser.Choice lastChoice;
+	/**
+	 * The models trained in Python, shared by the charts, so a model opened from
+	 * one chart is not opened again from another.
+	 */
+	private final ModelCatalog catalog = new ModelCatalog();
 
 	/**
 	 * @param desktop The desktop.
@@ -94,7 +102,11 @@ public class ActionSampleChart extends Action {
 		title.append(chosen.instrumentId());
 		title.append(" ");
 		title.append(chosen.timeFrameId());
-		ChartView view = new ChartView(desktop, title.toString(), source, choice.mode());
+		String serverId = chosen.serverId();
+		String instrumentId = chosen.instrumentId();
+		String timeFrameId = chosen.timeFrameId();
+		ForecastModels models = catalog.forSeries(serverId, instrumentId, timeFrameId);
+		ChartView view = new ChartView(desktop, title.toString(), source, choice.mode(), models);
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 	}

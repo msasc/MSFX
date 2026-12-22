@@ -13,7 +13,8 @@
 # limitations under the License.
 """Tests the reading and the checks of the datasets of a curve.
 
-On the small dataset of the tests, and on the real one when it is there,
+On the small dataset of the tests, and on the real one when the root of the
+training data is given with ``--root`` and the dataset is there,
 whose values are checked against the spine computed from its definition
 (``small_dataset``).
 
@@ -27,15 +28,7 @@ import numpy as np
 import pytest
 from small_dataset import HALF, SIZE, TAIL, TEST_START, VALIDATION_START, Change, known_at, spine_and_sigma
 
-from msfx.common import paths
 from msfx.data import curves
-from msfx.forecast import config
-
-real_dataset = pytest.mark.skipif(
-    not (paths.CURVES / config.DATASET / "manifest.json").exists(),
-    reason="the dataset of the scenario is not exported",
-)
-"""Skips a test when the real dataset is not there."""
 
 
 def test_load_maps_the_arrays(write: Callable[..., curves.Dataset]) -> None:
@@ -58,6 +51,16 @@ def test_load_refuses_another_format(write: Callable[..., curves.Dataset]) -> No
         manifest["format"] = curves.FORMAT + 1
 
     with pytest.raises(ValueError, match="format"):
+        write(change)
+
+
+def test_load_refuses_another_kind(write: Callable[..., curves.Dataset]) -> None:
+    """A manifest without the kind of a curve, as before the kind was written, is refused."""
+
+    def change(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
+        del manifest["kind"]
+
+    with pytest.raises(ValueError, match="kind"):
         write(change)
 
 
@@ -120,17 +123,13 @@ def test_check_reports_problems(write: Callable[..., curves.Dataset], change: Ch
     assert any(problem in text for text in problems), problems
 
 
-@real_dataset
-def test_real_dataset_checks() -> None:
+def test_real_dataset_checks(real: curves.Dataset) -> None:
     """The dataset of the scenario has no problems."""
-    real = curves.load(config.DATASET)
     assert curves.check(real) == []
 
 
-@real_dataset
-def test_real_dataset_matches_the_definition() -> None:
+def test_real_dataset_matches_the_definition(real: curves.Dataset) -> None:
     """The values exported by Java match the spine computed here from its definition."""
-    real = curves.load(config.DATASET)
     half = real.half_width
     bars = np.asarray(real.bars)
     spine, sigma = spine_and_sigma(bars, half)

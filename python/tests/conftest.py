@@ -11,7 +11,11 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""The fixtures shared by the tests: the small dataset, written and loaded.
+"""The fixtures shared by the tests: the small dataset and the real one.
+
+The small dataset is written and loaded in a temporary folder; the real
+dataset of the scenario is loaded when the root of the training data is
+given with ``--root``.
 
 Author: Miquel Sas
 """
@@ -23,7 +27,18 @@ import numpy as np
 import pytest
 import small_dataset
 
+from msfx.common import paths
 from msfx.data import curves
+from msfx.forecast import config
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Adds the option of the root of the training data.
+
+    Args:
+        parser: The parser of the options of pytest.
+    """
+    parser.addoption("--root", type=Path, default=None, help="the root of the training data, for the real dataset")
 
 
 @pytest.fixture(scope="session")
@@ -43,3 +58,16 @@ def write(tmp_path: Path, arrays: dict[str, np.ndarray]) -> Callable[..., curves
         return loaded
 
     return write_and_load
+
+
+@pytest.fixture(scope="session")
+def real(request: pytest.FixtureRequest) -> curves.Dataset:
+    """The dataset of the scenario, skipping the test without ``--root`` or without the dataset."""
+    root = request.config.getoption("--root")
+    if root is None:
+        pytest.skip("the root of the training data is not given with --root")
+    folder = paths.datasets(root, curves.KIND)
+    if not (folder / config.DATASET / "manifest.json").exists():
+        pytest.skip("the dataset of the scenario is not exported")
+    dataset = curves.load(config.DATASET, folder)
+    return dataset

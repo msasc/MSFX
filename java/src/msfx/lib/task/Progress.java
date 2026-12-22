@@ -30,8 +30,9 @@ import java.util.concurrent.atomic.AtomicReference;
  * pool notifies the number of tasks to count as the total work and one step
  * per task counted. When the counting ends, the pool switches it to the
  * processing, with the sum of the totals of the tasks as the total work and
- * the work done back to zero; from then on, the tasks notify their work. The
- * last task to end ends it. A group with nothing to count switches to the
+ * the work done back to zero; from then on, the tasks notify their work, and a
+ * task that revises its total changes the total by the difference. The last
+ * task to end ends it. A group with nothing to count switches to the
  * processing right after the start.
  * <p>
  * <b>State.</b> The state of the execution follows from the phase: COUNTING
@@ -66,6 +67,10 @@ import java.util.concurrent.atomic.AtomicReference;
  * durations are measured with the monotonic clock, {@link System#nanoTime()},
  * so that a jump of the wall clock, on a daylight saving change or when the
  * system clock is adjusted, does not spoil them.
+ * <p>
+ * <b>Console.</b> The progress also keeps the console of the execution, the
+ * lines its tasks write, in any phase. It is read apart from the snapshot,
+ * from a line number, see {@link Console}.
  *
  * @author Miquel Sas
  */
@@ -159,6 +164,10 @@ final class Progress {
 	 * shown as empty in the snapshot.
 	 */
 	private final AtomicReference<String> message = new AtomicReference<>("");
+	/**
+	 * The console, the lines written by the tasks.
+	 */
+	private final Console console = new Console();
 
 	/**
 	 * Creates a progress, determinate or not.
@@ -330,12 +339,57 @@ final class Progress {
 	}
 
 	/**
+	 * Revises the total work of the processing, when a task revises its own: the
+	 * total changes by the difference between the new total of the task and the
+	 * one it had.
+	 *
+	 * @param difference The difference, positive or negative.
+	 * @throws IllegalStateException If the progress is indeterminate or not
+	 *                               processing: while counting, the total is the
+	 *                               number of tasks to count.
+	 */
+	void reviseTotalWork(long difference) {
+		if (indeterminate) {
+			throw new IllegalStateException("Not supported for an indeterminate progress");
+		}
+		boolean switched = (processing.get() != null);
+		if (!switched) {
+			throw new IllegalStateException("The total work is revised only while processing");
+		}
+		this.totalWork.addAndGet(difference);
+	}
+
+	/**
 	 * Notifies one unit of work done in the current phase.
 	 *
 	 * @throws IllegalStateException If the progress is indeterminate.
 	 */
 	void notifyStep() {
 		notifyWorkIncrease(1);
+	}
+
+	/**
+	 * Writes a line to the console, from any thread and in any phase, without
+	 * blocking. A null line is written as an empty one.
+	 *
+	 * @param line The line.
+	 */
+	void notifyConsole(String line) {
+		console.write(line);
+	}
+
+	/**
+	 * Reads the lines of the console from a number on, see
+	 * {@link Console#read(long)}.
+	 *
+	 * @param fromLine The number of the first line to read, zero the first time.
+	 * @return The lines, with the number to ask in the next read.
+	 * @throws IllegalArgumentException If the number is negative or beyond the
+	 *                                  lines written.
+	 */
+	ConsoleLines getConsole(long fromLine) {
+		ConsoleLines lines = console.read(fromLine);
+		return lines;
 	}
 
 	/**

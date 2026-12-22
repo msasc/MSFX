@@ -39,8 +39,12 @@ import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
 import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
+import msfx.lib.app.Text;
 import msfx.lib.md.Record;
 import msfx.lib.ui.Desktop;
+import msfx.lib.ui.chart.forecast.ForecastLayer;
+import msfx.lib.ui.chart.forecast.ForecastModel;
+import msfx.lib.ui.chart.forecast.Forecaster;
 import msfx.lib.ui.chart.indicators.IndicatorKind;
 import msfx.lib.ui.chart.indicators.IndicatorLayer;
 import msfx.lib.ui.chart.series.ChartType;
@@ -70,6 +74,13 @@ import msfx.lib.ui.chart.series.SeriesLayer;
  * the ruler and a hint shows in the toolbar. The measure stays until the next
  * drag, and Esc clears it and returns to panning. The wheel still zooms.
  * <p>
+ * The forecast, also a tool of the menu, installs the layer of a model (one at
+ * a time, a new one replaces it) and activates its tool: a click, a press and
+ * release without moving, chooses the bar t of the forecast, while a drag
+ * still pans; the lines of the mouse and the hint take the color of the
+ * forecast, and the hint tells when a bar can not be forecast. Esc ends the
+ * tool and the forecast stays.
+ * <p>
  * If the bars can not be read, the pane stops redrawing and reports the
  * exception on the desktop, once.
  *
@@ -78,9 +89,32 @@ import msfx.lib.ui.chart.series.SeriesLayer;
 class ChartPane extends Pane {
 
 	/**
+	 * What the mouse does on the pane.
+	 */
+	private enum Tool {
+		/**
+		 * A drag pans: no tool active.
+		 */
+		PAN,
+		/**
+		 * A drag measures.
+		 */
+		RULER,
+		/**
+		 * A click chooses the bar of the forecast, a drag pans.
+		 */
+		FORECAST
+	}
+
+	/**
 	 * The color of the lines of the mouse.
 	 */
 	private static final Color MOUSE_LINES = Color.rgb(150, 150, 150);
+	/**
+	 * The largest movement of the mouse between a press and a release that is
+	 * still a click, in pixels.
+	 */
+	private static final double CLICK_TOLERANCE = 3;
 	/**
 	 * The factor of the slot width for each step of the wheel.
 	 */
@@ -173,10 +207,14 @@ class ChartPane extends Pane {
 	 */
 	private final Ruler ruler;
 	/**
-	 * The hint of the ruler, placed by the view in the toolbar and shown while
-	 * the ruler is active.
+	 * The hint of the tool, placed by the view in the toolbar and shown while a
+	 * tool is active.
 	 */
-	private final Label rulerHint = new Label();
+	private final Label toolHint = new Label();
+	/**
+	 * The layer of the forecast, or null.
+	 */
+	private ForecastLayer forecastLayer;
 	/**
 	 * The timer that redraws the pane.
 	 */
@@ -187,17 +225,21 @@ class ChartPane extends Pane {
 	 */
 	private SlotIndex barIndex;
 	/**
-	 * The filter of Esc on the scene of the pane while the ruler is active.
+	 * The filter of Esc on the scene of the pane while a tool is active.
 	 */
 	private final EventHandler<KeyEvent> escapeFilter = event -> escapePressed(event);
 	/**
-	 * Whether the ruler is active: a drag measures instead of panning.
+	 * The tool active, what the mouse does.
 	 */
-	private boolean rulerActive = false;
+	private Tool tool = Tool.PAN;
 	/**
-	 * The scene that holds the filter of Esc while the ruler is active, or null.
+	 * The scene that holds the filter of Esc while a tool is active, or null.
 	 */
-	private Scene rulerScene;
+	private Scene toolScene;
+	/**
+	 * The x coordinate of the last press, to tell a click from a drag.
+	 */
+	private double pressX;
 	/**
 	 * Whether the pane must be redrawn at the next frame.
 	 */
@@ -251,7 +293,7 @@ class ChartPane extends Pane {
 		this.ruler = new Ruler(period, decimals);
 		List<Node> rulerNodes = ruler.getNodes();
 		getChildren().addAll(rulerNodes);
-		configureRulerHint();
+		configureToolHint();
 		// The measure of the ruler may reach beyond the pane after a zoom.
 		Rectangle clip = new Rectangle();
 		clip.widthProperty().bind(widthProperty());
@@ -265,6 +307,8 @@ class ChartPane extends Pane {
 		setOnMousePressed(pressed);
 		EventHandler<MouseEvent> dragged = event -> drag(event);
 		setOnMouseDragged(dragged);
+		EventHandler<MouseEvent> released = event -> release(event);
+		setOnMouseReleased(released);
 		EventHandler<MouseEvent> moved = event -> moveMouseLines(event.getX(), event.getY());
 		setOnMouseMoved(moved);
 		EventHandler<MouseEvent> exited = event -> showMouseLines(false);
@@ -274,11 +318,9 @@ class ChartPane extends Pane {
 
 		// The timer runs while the pane is in a scene: a detached view moves the
 		// pane to the scene of its window, and a closed one leaves it in none.
-		// The ruler ends, since its filter of Esc is in the scene it leaves.
+		// The tool ends, since its filter of Esc is in the scene it leaves.
 		ChangeListener<Scene> sceneChanged = (observable, oldScene, newScene) -> {
-			if (rulerActive) {
-				deactivateRuler();
-			}
+			endTool();
 			if (newScene == null) {
 				redrawer.stop();
 			} else {
@@ -305,84 +347,132 @@ class ChartPane extends Pane {
 	}
 
 	/**
-	 * Configures the hint of the ruler: the font of the labels in the color of
-	 * the ruler, hidden and taking no room until the ruler is active.
+	 * Configures the hint of the tools: the font of the labels, hidden and
+	 * taking no room until a tool is active.
 	 */
-	private void configureRulerHint() {
-		Session session = Session.getMaster();
-		String hint = session.getString(LibTexts.Chart.RULER_HINT);
-		rulerHint.setText(hint);
-		rulerHint.setFont(ChartStyle.FONT);
-		rulerHint.setTextFill(ChartStyle.RULER_CURSOR);
-		rulerHint.setVisible(false);
-		rulerHint.setManaged(false);
+	private void configureToolHint() {
+		toolHint.setFont(ChartStyle.FONT);
+		toolHint.setVisible(false);
+		toolHint.setManaged(false);
 	}
 
 	/**
 	 * Activates the ruler: a drag measures instead of panning, the lines of the
-	 * mouse take its color and the hint shows. Esc is caught by a filter on the
-	 * scene of the pane, not by the pane: in the docks the focus stays on the
-	 * tab pane, so the pane would not get the key.
+	 * mouse take its color and its hint shows.
 	 */
 	void activateRuler() {
-		if (rulerActive) {
+		startTool(Tool.RULER, ChartStyle.RULER_CURSOR);
+	}
+
+	/**
+	 * Activates the tool of the forecast, if there is a forecast: a click
+	 * chooses its bar, the lines of the mouse take its color and its hint shows.
+	 */
+	private void activateForecast() {
+		if (forecastLayer == null) {
 			return;
 		}
-		rulerActive = true;
-		rulerScene = getScene();
-		rulerScene.addEventFilter(KeyEvent.KEY_PRESSED, escapeFilter);
-		vertical.setStroke(ChartStyle.RULER_CURSOR);
-		horizontal.setStroke(ChartStyle.RULER_CURSOR);
-		rulerHint.setVisible(true);
-		rulerHint.setManaged(true);
+		startTool(Tool.FORECAST, ChartStyle.FORECAST);
 	}
 
 	/**
-	 * Deactivates the ruler: removes its measure and its filter of Esc, and a
-	 * drag pans again.
+	 * Starts a tool, ending the one active. Esc is caught by a filter on the
+	 * scene of the pane, not by the pane: in the docks the focus stays on the
+	 * tab pane, so the pane would not get the key.
+	 *
+	 * @param started The tool.
+	 * @param color   The color of the lines of the mouse and of the hint.
 	 */
-	private void deactivateRuler() {
-		rulerActive = false;
-		rulerScene.removeEventFilter(KeyEvent.KEY_PRESSED, escapeFilter);
-		rulerScene = null;
-		ruler.clear();
+	private void startTool(Tool started, Color color) {
+		if (tool == started) {
+			return;
+		}
+		endTool();
+		tool = started;
+		toolScene = getScene();
+		toolScene.addEventFilter(KeyEvent.KEY_PRESSED, escapeFilter);
+		vertical.setStroke(color);
+		horizontal.setStroke(color);
+		toolHint.setTextFill(color);
+		showToolHint();
+		toolHint.setVisible(true);
+		toolHint.setManaged(true);
+	}
+
+	/**
+	 * Ends the tool active, if any: removes its filter of Esc and the measure of
+	 * the ruler, and a drag pans again. A forecast stays.
+	 */
+	private void endTool() {
+		if (tool == Tool.PAN) {
+			return;
+		}
+		if (tool == Tool.RULER) {
+			ruler.clear();
+		}
+		tool = Tool.PAN;
+		toolScene.removeEventFilter(KeyEvent.KEY_PRESSED, escapeFilter);
+		toolScene = null;
 		vertical.setStroke(MOUSE_LINES);
 		horizontal.setStroke(MOUSE_LINES);
-		rulerHint.setVisible(false);
-		rulerHint.setManaged(false);
+		toolHint.setVisible(false);
+		toolHint.setManaged(false);
 	}
 
 	/**
-	 * @return The hint of the ruler, placed by the view in the toolbar.
+	 * Shows the hint of the tool active: how to use it or, with the forecast,
+	 * why the bar chosen can not be forecast.
 	 */
-	Label getRulerHint() {
-		return rulerHint;
+	private void showToolHint() {
+		Text hint = switch (tool) {
+			case PAN:
+				yield null;
+			case RULER:
+				yield LibTexts.Chart.RULER_HINT;
+			case FORECAST:
+				Text problem = forecastLayer.getProblem();
+				yield problem != null ? problem : LibTexts.Chart.FORECAST_HINT;
+		};
+		if (hint == null) {
+			return;
+		}
+		Session session = Session.getMaster();
+		String text = session.getString(hint);
+		toolHint.setText(text);
 	}
 
 	/**
-	 * Deactivates the ruler with Esc, a key pressed anywhere in the scene of the
-	 * pane while the ruler is active, and consumes the key.
+	 * @return The hint of the tools, placed by the view in the toolbar.
+	 */
+	Label getToolHint() {
+		return toolHint;
+	}
+
+	/**
+	 * Ends the tool active with Esc, a key pressed anywhere in the scene of the
+	 * pane while a tool is active, and consumes the key.
 	 *
 	 * @param event The key event.
 	 */
 	private void escapePressed(KeyEvent event) {
 		boolean escape = event.getCode() == KeyCode.ESCAPE;
 		if (escape) {
-			deactivateRuler();
+			endTool();
 			event.consume();
 		}
 	}
 
 	/**
-	 * Starts a drag with the primary button: keeps the x coordinate to pan or,
-	 * with the ruler active, starts a measure at the mouse.
+	 * Starts a drag with the primary button: keeps the x coordinate to pan and
+	 * to tell a click or, with the ruler active, starts a measure at the mouse.
 	 *
 	 * @param event The mouse event.
 	 */
 	private void press(MouseEvent event) {
 		dragX = event.getX();
+		pressX = event.getX();
 		boolean primary = event.getButton() == MouseButton.PRIMARY;
-		if (!rulerActive || !primary) {
+		if (tool != Tool.RULER || !primary) {
 			return;
 		}
 		double x = event.getX();
@@ -406,7 +496,7 @@ class ChartPane extends Pane {
 		if (!primary) {
 			return;
 		}
-		if (rulerActive) {
+		if (tool == Tool.RULER) {
 			double x = Math.clamp(event.getX(), 0, getWidth() - 1);
 			double y = Math.clamp(event.getY(), 0, getHeight() - 1);
 			long slot = slotAt(x);
@@ -423,6 +513,28 @@ class ChartPane extends Pane {
 		timeScale.pan(dx);
 		dirty = true;
 		moveMouseLines(x, event.getY());
+	}
+
+	/**
+	 * Ends a press with the primary button: with the tool of the forecast
+	 * active, a click, the mouse not moved, chooses the bar of the forecast at
+	 * the mouse.
+	 *
+	 * @param event The mouse event.
+	 */
+	private void release(MouseEvent event) {
+		boolean primary = event.getButton() == MouseButton.PRIMARY;
+		if (tool != Tool.FORECAST || !primary) {
+			return;
+		}
+		double x = event.getX();
+		boolean click = Math.abs(x - pressX) <= CLICK_TOLERANCE;
+		if (!click) {
+			return;
+		}
+		long slot = slotAt(x);
+		forecastLayer.setSlot(slot);
+		dirty = true;
 	}
 
 	/**
@@ -570,6 +682,7 @@ class ChartPane extends Pane {
 		timeAxis.redraw();
 		placeRuler();
 		showBarInfo();
+		showToolHint();
 		if (onRedraw != null) {
 			onRedraw.run();
 		}
@@ -624,6 +737,51 @@ class ChartPane extends Pane {
 		layers.remove(layer);
 		indicators.remove(layer);
 		dirty = true;
+	}
+
+	/**
+	 * Installs the forecast of a model on its own layer on top of the others,
+	 * replacing the forecast installed before, and activates its tool, so the
+	 * next click chooses its bar.
+	 *
+	 * @param model        The model.
+	 * @param forecaster   The forecaster of the model.
+	 * @param shadePeriods Whether the periods of the training are shaded.
+	 */
+	void installForecast(ForecastModel model, Forecaster forecaster, boolean shadePeriods) {
+		if (forecastLayer != null) {
+			removeForecast();
+		}
+		ForecastLayer layer = new ForecastLayer(source, model, forecaster, shadePeriods);
+		forecastLayer = layer;
+		addLayer(layer);
+		activateForecast();
+	}
+
+	/**
+	 * Removes the forecast, its layer and its canvas, ends its tool if active,
+	 * and redraws the pane.
+	 */
+	void removeForecast() {
+		if (tool == Tool.FORECAST) {
+			endTool();
+		}
+		// The canvas is reached as a chart layer, as for the indicators.
+		ChartLayer chartLayer = forecastLayer;
+		Canvas canvas = chartLayer.getCanvas();
+		canvas.widthProperty().unbind();
+		canvas.heightProperty().unbind();
+		getChildren().remove(canvas);
+		layers.remove(chartLayer);
+		forecastLayer = null;
+		dirty = true;
+	}
+
+	/**
+	 * @return The layer of the forecast, or null.
+	 */
+	ForecastLayer getForecast() {
+		return forecastLayer;
 	}
 
 	/**

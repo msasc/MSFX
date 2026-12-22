@@ -35,12 +35,16 @@ desktop and task concurrency packages) must be as well defined as possible.
 - `java/src/msfx/lib/log`: `Log` (the narrow logging interface that lower
   packages receive), `Level`, `ConsoleLog` (standard error). The session's
   implementation writes to the system table `LOGS` in the background.
-- `java/src/msfx/lib/ui`: the JavaFX desktop components, tested in TRXApp.
-  First the docks: `View`, `Dock`, `DockPane`, `DockManager`, `ViewWindow`.
-  `Desktop` (the frame and the reporting of exceptions), `Action` (the
-  abstract action), `MenuOption` and `MenuView` (the tree menu), `ActionExit`,
-  `Forms` (the rules shared by the form dialogs, like the first focus).
-  The actions of TRX are in `app.trx.action`.
+- `java/src/msfx/lib/ui`: the JavaFX desktop, tested in TRXApp, one
+  sub-package per component (ADR 0034). The root holds only the core: the
+  docks (`View`, `Dock`, `DockPane`, `DockManager`, `ViewWindow`), `Desktop`
+  (the frame and the reporting of exceptions), `Action` (the abstract
+  action), `ActionExit`, `Forms` (the rules shared by the form dialogs, like
+  the first focus). The actions of TRX are in `app.trx.action`.
+  `ui.menu`: the tree menu, `MenuView` and `MenuOption`.
+  `ui.task`: `ExecutionView`, one long execution: the progress, the console
+  the tasks write with `Task.notifyConsole`, Start, Stop and Close (ADR
+  0035).
   `ui.chart`: the chart view, its root classes. `ChartView` (with its
   toolbar), `ChartPane` (canvas layers and the mouse lines), `ChartLayer`
   (the public layer contract), `LineDrawer`, `PriceAxis`, `TimeAxis`,
@@ -60,11 +64,21 @@ desktop and task concurrency packages) must be as well defined as possible.
   with the change in price and percentage; its values and texts without
   JavaFX in `RulerMeasure`; the
   chart menu also saves the chart as a PNG (`util.Images`, no AWT);
+  `ui.chart.forecast` (ADR 0037): the forecast of a model at a bar chosen
+  with a click, Tools > Forecast...: `ForecastModels` and `Forecaster`, the
+  narrow interfaces the application implements (the models of the series of
+  the chart, running one), `ForecastModel` and `ForecastPeriod`,
+  `ForecastDialog` (the choice of the model), `Forecast` (the curve as known
+  at t, `Indicator.computeKnownAt`, the forecast and the final curve,
+  without JavaFX), `ForecastLayer` (the periods of the training shaded, the
+  context, the curve given, the final curve and the forecast); `ChartPane`
+  has tools, pan, ruler or forecast, with one hint;
   `ui.chart.icons`: `ChartIcons`, the chart icons drawn in code; without
   JavaFX, `BarSource`
   (the narrow interface of the data), `Bars`, `Slots`, `SlotIndex` (positions
   of the axis to slots, all or only those with a bar, by `TimeAxisMode`),
-  `TimeScale` (in positions),
+  `TimeScale` (in positions, the pan going past the last bar into empty
+  space),
   `CachedBarSource` (the cache of a chart, by blocks),
   `PriceScale`, `Ticks` (round values of the price labels), `TimeTicks`
   (calendar labels of the time axis).
@@ -72,7 +86,17 @@ desktop and task concurrency packages) must be as well defined as possible.
   `SeriesChooser` asks for the server, instrument and time frame to chart.
   `app.trx.training`: `TaskExportTrainingData`, the export of a training
   dataset (`util.NumPy` writes the arrays), launched from the Training folder
-  of the menu by `app.trx.action.ActionExportTrainingData`.
+  of the menu by `app.trx.action.ActionExportTrainingData` in an execution
+  view; the training launched in Python (ADR 0036): `TrainingFolders` (the
+  root of the training data and the Python module, found in the class path),
+  `PythonLauncher` (the commands and the protocol of `msfx.launcher`),
+  `TrainingDialog` (the dataset and its settings, validated by Python),
+  `TaskTrainModel` (a run, its progress and its stop), launched by
+  `app.trx.action.ActionTrainModel` (Training > Train a model, a pool of
+  two); the models back on the chart (ADR 0037): `ModelCatalog` (the models
+  of a series from the contracts of the runs, one session per model) and
+  `OnnxForecaster` (ONNX Runtime), given to the charts by
+  `ActionSampleChart`.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
   the library. The library never imports from `msfx.app`. Its catalog
   providers are in `app.trx.md`: `CatalogProviderTRX` defines the charting
@@ -84,34 +108,46 @@ desktop and task concurrency packages) must be as well defined as possible.
   found with `util.Files.findFileFromClassPath`.
 - `java/src/test`: manual tests, run with `main`. Claude writes its tests in
   `test.claude`, in sub-packages as needed, never as scratch files.
-- `java/lib`: JDK and JavaFX (not in Git, downloaded separately) and the JDBC
-  drivers. `java/doc` is generated Javadoc.
+- `java/lib`: JDK, JavaFX and ONNX Runtime (not in Git, downloaded
+  separately, see the setup guide) and the JDBC drivers. `java/doc` is
+  generated Javadoc.
 - `python`: the training module, managed by uv (`pyproject.toml`, `uv.lock`
   in Git, `.venv` built by `uv sync`), Python 3.13 and PyTorch for CUDA 13.2.
   The package `msfx` in `src/msfx`, organized by training scheme (ADR 0033):
   `check` (the environment and the GPU, `uv run python -m msfx.check`);
-  `common`, what every scheme uses: `paths` (the folders on
-  `F:\TRX_TRAIN`), `runs` (the run folder, its settings and report), `onnx`
-  (export checked against ONNX Runtime); `data`, the readers of the datasets
-  by kind: `curves` (maps and checks a dataset of a curve); `forecast`,
+  `launcher` (the commands TRX runs, `datasets`, `validate` and `run`, ADR
+  0036) and `schemes` (the closed list of the schemes, by the kinds of
+  datasets they train on); `common`, what every scheme uses: `paths` (the
+  folders under the root of the training data, given with `--root`, never
+  written in the code), `runs` (the run folder, its settings and report),
+  `onnx` (export checked against ONNX Runtime), `progress` (the progress of a
+  run told to TRX as `@msfx` lines, and its stop from the standard input),
+  `scheme` (what a scheme gives to TRX: settings, validation, run); `data`,
+  the readers of the datasets by kind: `manifests` (the manifest of any
+  kind), `curves` (maps and checks a dataset of a curve); `forecast`,
   scheme 1, the forecast of a curve from its own points: `config` (the first
   scenario as defaults, the `Config` of a run), `sets` (the valid positions
-  and the sets, `uv run python -m msfx.forecast.sets` prints the summary),
-  `baselines` (B0 the provisional curve held, B1 its last slope extended,
-  the errors in units of the curve's own change per bar), `model`
-  (`CurveForecaster`: the curve as known at t in, normalized inside, 1D
-  convolutions forecasting corrections to B0, the final curve out as
-  prices), `train` (`uv run python -m msfx.forecast.train`: a run folder in
-  `F:\TRX_TRAIN\runs\forecast` with settings, log, history of the
-  validations, metrics per target bar, skill picture, weights, `model.onnx`
-  and `model.json`, its contract). Experiments, trading and portfolio
-  schemes come as packages beside `forecast` when their work starts.
-  The tests share a small synthetic dataset (`tests/small_dataset.py`).
-  How the whole forecast system works, for a reader new to it:
-  [docs/forecast-system.md](docs/forecast-system.md). Tests in
-  `python/tests`, run with `uv run pytest`. The data of the training lives
-  in `F:\TRX_TRAIN`, outside the repository: datasets by kind, runs by
-  scheme. Setting up a machine: [docs/setup.md](docs/setup.md).
+  and the sets, `uv run python -m msfx.forecast.sets --root <root>` prints
+  the summary), `baselines` (B0 the provisional curve held, B1 its last
+  slope extended, the errors in units of the curve's own change per bar),
+  `model` (`CurveForecaster`: the curve as known at t in, normalized inside,
+  1D convolutions forecasting corrections to B0, the final curve out as
+  prices), `schedule` (the batches, the validations and the latest end of a
+  training), `train` (`uv run python -m msfx.forecast.train --root <root>`,
+  or from TRX: a run folder in `runs\forecast` with settings, log, history
+  of the validations, metrics per target bar, skill picture, weights,
+  `model.onnx` and `model.json`, its contract), `scheme` (the settings
+  proposed for a dataset, their validation, the run). Experiments, trading
+  and portfolio schemes come as packages beside `forecast` when their work
+  starts. The tests share a small synthetic dataset
+  (`tests/small_dataset.py`). How the whole forecast system works, for a
+  reader new to it: [docs/forecast-system.md](docs/forecast-system.md).
+  Tests in `python/tests`, run with `uv run pytest`, and with
+  `--root=<root>` (with the equals sign) for the real dataset. The data of
+  the training lives outside the repository, in `F:\TRX_TRAIN` on this
+  machine, marked by `msfx-training.json` and added to the class path of
+  TRX: datasets by kind, runs by scheme. Setting up a machine:
+  [docs/setup.md](docs/setup.md).
 
 ## Databases
 
@@ -150,6 +186,13 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   training code by scheme: `common`, readers of data by kind, a package per
   scheme; runs, experiments and models as the units of work; the data on F:
   by kind and scheme ([0033](docs/adr/0033-organization-of-the-training-code.md)).
+  The training launched from TRX, the only interface: Python as the engine
+  of `msfx.launcher` commands, answers and progress as `@msfx` JSON lines,
+  the stop through the standard input (or its end), the total the latest
+  end revised at each validation, a closed list of schemes by the kind of
+  the dataset, the root of the data and the module found in the class path
+  and passed to Python, two runs at a time
+  ([0036](docs/adr/0036-training-launched-from-trx.md)).
 - **Sessions.** Self-contained, nothing shared between them; a static
   registry by identifier, the desktop session as `MASTER`
   ([0012](docs/adr/0012-sessions-self-contained.md)). Desktop code uses
@@ -181,7 +224,13 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   an abstract `Action`, whose final `execute` logs and shows the exceptions
   of `perform`, plus an uncaught exception handler on the FX thread; code
   catches only where continuing makes sense; long work through `lib.task`
-  ([0019](docs/adr/0019-desktop-actions-and-exception-reporting.md)).
+  ([0019](docs/adr/0019-desktop-actions-and-exception-reporting.md)). The
+  core of the desktop in `lib.ui`, each component in its sub-package
+  ([0034](docs/adr/0034-user-interface-packages-by-component.md)). A view
+  per long execution: the progress, a console the tasks write (a lock-free
+  ring of 10,000 lines in the task package, read from a position), Start,
+  Stop and Close; no pause yet; a total the tasks can revise as they go
+  ([0035](docs/adr/0035-execution-view-and-console.md)).
 - **Charting data.** Servers, instruments by server, a closed list of time
   frames (M01 to W01, units M, H, D, W as possible values) and one QUOTES
   table of closed bars, mid prices, the bar start in UTC, daily bars by the
@@ -221,7 +270,15 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   swings was tried and rejected ([0025](docs/adr/0025-swing-spine.md)). Every
   average has an optional band at a number of deviations of the residuals
   against the curve, over the window of the fit with its weights
-  ([0028](docs/adr/0028-band-of-the-averages.md)). Icons
+  ([0028](docs/adr/0028-band-of-the-averages.md)). The forecast of a model
+  at a bar chosen with a click: the models come back from Python as ONNX
+  files run with ONNX Runtime in Java, the same version as Python's, their
+  contract standing alone with check samples; the chart reaches them
+  through narrow interfaces the application implements, the models of its
+  own series (server, instrument, time frame); the periods of the training
+  shaded with their names; the pan goes past the last bar into empty space,
+  the margin at the right the minimum
+  ([0037](docs/adr/0037-forecast-on-the-chart.md)). Icons
   drawn in code
   with JavaFX shapes, as factories of new nodes
   ([0022](docs/adr/0022-icons-drawn-in-code.md)).
@@ -236,8 +293,7 @@ static state but the session registry; startup only creates missing tables,
 so column lists are settled before a table is created; DDL only with the
 author's permission.
 
-Open questions: how trained models come back from Python (ONNX recommended,
-decided at step 4 of plan 4.4); immutability of `Value`; the md layer that builds tables from
+Open questions: immutability of `Value`; the md layer that builds tables from
 metadata records; the "Update database" process; access control and login;
 log retention and viewer; saved desktop layouts; for a server, generated
 session identifiers, `getCurrent()` per request and session expiry; the
@@ -246,7 +302,11 @@ values (TODO, keeping the strings in step with changes in the values); a
 utility to fill the English texts of every table before translating;
 `WITH (HOLDLOCK)` in the SQL Server `MERGE` of `QSaveBatch`; logging the
 failures of tasks, kept in the task and the execution but not logged; how
-the fixed rows of `TIME_FRAMES` are inserted.
+the fixed rows of `TIME_FRAMES` are inserted; exiting the application with
+an execution running; pause and the two-level progress of the execution
+view; the gain of two training runs at a time, to measure on longer runs;
+forecasts along a range of bars and several models at a time on a chart;
+the dates of the future bars across weekends and nights.
 
 ## Design rules
 
@@ -281,6 +341,12 @@ the fixed rows of `TIME_FRAMES` are inserted.
   description. Providers set the English texts with `set…Default`; the
   `set…Locale` versions hold the language of the session, and the plain
   getters return the locale text if set, otherwise the default.
+- **User interface packages.** `lib.ui` holds only the core of the desktop
+  (the desktop, the docks and views, the actions, the rules of the forms);
+  each component, a kind of view with the classes that belong only to it,
+  goes in its own sub-package: `ui.chart`, `ui.menu`, `ui.task`, later
+  `ui.table`, `ui.form`. A component reaches the core only through public
+  members.
 - **Icons** are drawn in code with JavaFX shapes, never taken from libraries
   or image files: each icon is a method that creates a new node, designed on
   a 16 by 16 grid, with muted colors.

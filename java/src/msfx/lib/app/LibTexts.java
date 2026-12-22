@@ -51,6 +51,95 @@ public final class LibTexts {
 	}
 
 	/**
+	 * The texts of the execution view, the progress of a long execution, its
+	 * console and its buttons.
+	 */
+	public static final class Execution {
+		private Execution() { }
+
+		/**
+		 * The label of the state of the execution.
+		 */
+		public static final Text STATE = new Text("lib.execution.state", "State");
+		/**
+		 * The label of the message of the execution.
+		 */
+		public static final Text MESSAGE = new Text("lib.execution.message", "Message");
+		/**
+		 * The label of the bar of the progress.
+		 */
+		public static final Text PROGRESS = new Text("lib.execution.progress", "Progress");
+		/**
+		 * The label of the work done over the total.
+		 */
+		public static final Text WORK = new Text("lib.execution.work", "Work");
+		/**
+		 * The label of the time when the execution started.
+		 */
+		public static final Text START_TIME = new Text("lib.execution.start_time", "Started");
+		/**
+		 * The label of the duration elapsed.
+		 */
+		public static final Text ELAPSED = new Text("lib.execution.elapsed", "Elapsed");
+		/**
+		 * The label of the duration estimated to be pending.
+		 */
+		public static final Text PENDING = new Text("lib.execution.pending", "Pending");
+		/**
+		 * The label of the time when the execution is expected to end.
+		 */
+		public static final Text EXPECTED_END = new Text("lib.execution.expected_end", "Expected end");
+		/**
+		 * The label of the time when the execution ended.
+		 */
+		public static final Text ENDED = new Text("lib.execution.ended", "Ended");
+		/**
+		 * The label of the cause of a failure.
+		 */
+		public static final Text FAILURE = new Text("lib.execution.failure", "Failure");
+		/**
+		 * The state of an execution prepared and not started yet.
+		 */
+		public static final Text STATE_READY = new Text("lib.execution.state.ready", "Ready to start");
+		/**
+		 * The state of an execution counting its work.
+		 */
+		public static final Text STATE_COUNTING = new Text("lib.execution.state.counting", "Counting");
+		/**
+		 * The state of an execution doing its work.
+		 */
+		public static final Text STATE_RUNNING = new Text("lib.execution.state.running", "Running");
+		/**
+		 * The state of an execution asked to stop, until it ends.
+		 */
+		public static final Text STATE_STOPPING = new Text("lib.execution.state.stopping", "Stopping");
+		/**
+		 * The state of an execution that succeeded.
+		 */
+		public static final Text STATE_SUCCEEDED = new Text("lib.execution.state.succeeded", "Succeeded");
+		/**
+		 * The state of an execution that was cancelled.
+		 */
+		public static final Text STATE_CANCELLED = new Text("lib.execution.state.cancelled", "Stopped");
+		/**
+		 * The state of an execution that failed.
+		 */
+		public static final Text STATE_FAILED = new Text("lib.execution.state.failed", "Failed");
+		/**
+		 * The button that starts the execution.
+		 */
+		public static final Text START = new Text("lib.execution.start", "Start");
+		/**
+		 * The button that asks the execution to stop.
+		 */
+		public static final Text STOP = new Text("lib.execution.stop", "Stop");
+		/**
+		 * The button that closes the view.
+		 */
+		public static final Text CLOSE = new Text("lib.execution.close", "Close");
+	}
+
+	/**
 	 * The texts of the chart view, its menu, its dialogs and its indicators.
 	 */
 	public static final class Chart {
@@ -244,5 +333,60 @@ public final class LibTexts {
 		 */
 		public static final Text PERIOD_AT_LEAST_THREE = new Text("lib.chart.indicator.period_at_least_three",
 				"The period must be at least 3");
+		/**
+		 * The forecast, the tool that shows the forecast of a model from a bar,
+		 * and the title of its dialog.
+		 */
+		public static final Text TOOL_FORECAST = new Text("lib.chart.tool.forecast", "Forecast...");
+		/**
+		 * The name of the forecast in the objects of the chart, before the name of
+		 * its model.
+		 */
+		public static final Text FORECAST = new Text("lib.chart.forecast", "Forecast");
+		/**
+		 * The label of the model in the dialog of the forecast.
+		 */
+		public static final Text FORECAST_MODEL = new Text("lib.chart.forecast.model", "Model");
+		/**
+		 * The check box that shades the periods of the training.
+		 */
+		public static final Text FORECAST_SHADE = new Text("lib.chart.forecast.shade",
+				"Shade the training, validation and test periods");
+		/**
+		 * The message when no model was trained on the series of the chart.
+		 */
+		public static final Text FORECAST_NO_MODELS = new Text("lib.chart.forecast.no_models",
+				"There are no models trained on this series.");
+		/**
+		 * The context and the horizon of a model, in the dialog.
+		 */
+		public static final Text FORECAST_SHAPE = new Text("lib.chart.forecast.shape", "Context and horizon, bars");
+		/**
+		 * The skill of a model on the test period, in the dialog.
+		 */
+		public static final Text FORECAST_SKILL = new Text("lib.chart.forecast.skill",
+				"Test skill, future and provisional bars");
+		/**
+		 * The hint shown in the toolbar while the tool of the forecast is active.
+		 */
+		public static final Text FORECAST_HINT = new Text("lib.chart.forecast.hint",
+				"Forecast: click a bar to forecast from it, Esc to quit");
+		/**
+		 * The hint when the bar clicked has too few bars before it.
+		 */
+		public static final Text FORECAST_TOO_EARLY = new Text("lib.chart.forecast.too_early",
+				"Forecast: too few bars before this bar for the context of the model");
+		/**
+		 * The period whose bars trained a model.
+		 */
+		public static final Text PERIOD_TRAINING = new Text("lib.chart.period.training", "Training");
+		/**
+		 * The period that chose the version of a model.
+		 */
+		public static final Text PERIOD_VALIDATION = new Text("lib.chart.period.validation", "Validation");
+		/**
+		 * The period never seen by a model.
+		 */
+		public static final Text PERIOD_TEST = new Text("lib.chart.period.test", "Test");
 	}
 }

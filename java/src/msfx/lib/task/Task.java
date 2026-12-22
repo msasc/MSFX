@@ -62,13 +62,15 @@ import msfx.lib.log.Log;
  * <p>
  * <b>Progress.</b> While it does its work, a determinate task notifies it with
  * {@link #notifyStep()} or {@link #notifyWorkIncrease(long)}, in the units of
- * its total work, and any task can describe it with
+ * its total work, revises the total with {@link #reviseTotalWork(long)} if it
+ * learns it as it goes, and any task can describe it with
  * {@link #notifyMessage(String)}. The notifications go to the progress of the
  * group, followed by the user interface through
  * {@link Execution#getSnapshot()}. They are ignored while the group is
  * counting, and the messages are shown only when the task is alone in its
- * group. A task started by hand has no progress, and its notifications are
- * ignored.
+ * group. Any task writes lines to the console of the execution with
+ * {@link #notifyConsole(String)}, in any phase. A task started by hand has no
+ * progress, and its notifications are ignored.
  * <p>
  * <b>Exceptions.</b> An {@link Exception} thrown by the before hook or by the
  * work, checked or not, ends the task as FAILED and is kept in
@@ -589,6 +591,57 @@ public abstract class Task implements Runnable, Callable<Void> {
 	}
 
 	/**
+	 * Revises the total work of the task while it does its work, for a task
+	 * that learns its total as it goes: a training that stops when its
+	 * validation does not improve gives as its total the latest it can end, and
+	 * revises it at each validation. The total kept by the task changes, and
+	 * the total of the progress of the group changes by the difference, so the
+	 * estimates follow the new total; a total below the work done leaves
+	 * nothing pending until the end.
+	 * <p>
+	 * The progress is not changed while the group is counting, when it is
+	 * indeterminate, because another task of the group is, and when the task has
+	 * no progress, as when it is started by hand. Called before the total is
+	 * calculated, it sets it.
+	 *
+	 * @param total The new total work, zero or greater.
+	 * @throws IllegalStateException    If the task is indeterminate.
+	 * @throws IllegalArgumentException If the total is negative.
+	 */
+	protected void reviseTotalWork(long total) {
+		// Validated here, whatever the group, so that a mistake of the task shows
+		// also when the progress is not changed.
+		if (indeterminate) {
+			throw new IllegalStateException("An indeterminate task has no total work to revise");
+		}
+		if (total < 0) {
+			throw new IllegalArgumentException("The total work can not be negative");
+		}
+		long difference;
+		synchronized (this) {
+			if (totalWork < 0) {
+				totalWork = total;
+				return;
+			}
+			difference = total - totalWork;
+			totalWork = total;
+		}
+		Progress progress = getGroupProgress();
+		if (progress == null || difference == 0) {
+			return;
+		}
+		boolean processing = progress.isProcessing();
+		if (!processing) {
+			return;
+		}
+		boolean groupIndeterminate = progress.isIndeterminate();
+		if (groupIndeterminate) {
+			return;
+		}
+		progress.reviseTotalWork(difference);
+	}
+
+	/**
 	 * Notifies the message that describes the current work, shown with the
 	 * progress of the group in place of its processing message. Determinate or
 	 * not, any task can notify it, but it is shown only when the task is alone in
@@ -615,6 +668,25 @@ public abstract class Task implements Runnable, Callable<Void> {
 			return;
 		}
 		progress.notifyMessage(message);
+	}
+
+	/**
+	 * Writes a line to the console of the execution, what the task wants the
+	 * user to read as it works, like the steps done or the figures of a training.
+	 * Unlike the message, any task of the group writes it, in any phase, also
+	 * from {@link #calculateTotalWork()}, and every line is kept: the console
+	 * keeps the last 10,000, read with {@link Execution#getConsole(long)}. It
+	 * never blocks, so it can be called from the work. It is ignored when the
+	 * task has no progress, as when it is started by hand.
+	 *
+	 * @param line The line, a null one written as empty.
+	 */
+	protected void notifyConsole(String line) {
+		Progress progress = getGroupProgress();
+		if (progress == null) {
+			return;
+		}
+		progress.notifyConsole(line);
 	}
 
 	/**

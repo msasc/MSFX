@@ -364,6 +364,16 @@ Proposed by Claude and agreed (2026-12-18), step by step:
   σ); the same calendar cut for every instrument, since correlated
   instruments would leak; 5 instruments in 2 families are enough to start,
   not to conclude: more to download from Dukascopy before deciding.
+  The author foresees (2026-12-22) models per instrument and server, nearly
+  sure per instrument: the major currency pairs oscillate in ranges set by
+  the interest rates of each side, without very long trends, while indexes
+  like the S&P 500, following the economy, rise in the long term. The
+  normalization removes the level and the volatility, not the behaviour of
+  a slope (fading in a range, persisting in a drift), which a model that sees
+  only the curve can not tell apart; per family (forex majors, indexes) is
+  the middle way when the data of one instrument is too little. Models are
+  per time frame too. Meanwhile a model is shown only on the charts of its
+  own series: server, instrument and time frame.
 - **Step 2 changed (agreed 2026-12-20):** the context and the horizon are
   settings of each run, not of the export. Java exports the whole series per
   instrument, time frame and spine width (the bars, the final spine and σ,
@@ -452,6 +462,47 @@ parameters and the instruments.
      folders checked. Then ADR 0034 and the documents.
   Later: richer progress like `task.Progress` (a structured progress line,
   a bar or a small chart), experiments launched from TRX.
+
+  **Revised and built (2026-12-22, ADR 0036)**, after the execution view
+  (5.2, item 5), which took the place of the console view of part 2. Decided
+  by the author: the progress as a **revisable ceiling**, the total of a run
+  being the latest it can end, revised at each validation
+  (`Task.reviseTotalWork`); **no absolute path** in the code, the root of the
+  training data and the Python module found in the class path of TRX, each
+  by a file it holds, and the root passed to Python (`--root`); the process
+  task and the dialog in TRX, this training being particular to it. Taken
+  as recommended: the stop through the standard input (a `stop` line, or its
+  end), OK validating (no Validate button), the datasets listed by Python
+  (`launcher datasets`, which also gives the settings proposed, so no
+  `inspect` command), a pool of two runs. Checked end to end off screen
+  (`test.claude.training.TestTrainingImage`): the dialog and its problems,
+  three runs in a pool of two, the first to its early stop, the second
+  stopped with its best version exported, the third stopped while waiting;
+  the two runs took 21 seconds together. Next: the author tries Training >
+  Train a model, after removing and exporting again the dataset (it needs
+  its `kind`); then step 4 of the chain, the forecast on the chart.
+- **Step 4, the forecast on the chart** (agreed and built 2026-12-22, ADR
+  0037). Decided by the author: first the forecast at a bar chosen with a
+  click, to start looking at results and refining (forecasts along a range
+  later); the code as a component of the chart in the library with narrow
+  interfaces implemented by TRX; the periods of the training **shaded** on
+  the chart with their names, which also shows at a glance how much of the
+  history the model learned; a model shown only on the charts of its own
+  **series**, server, instrument and time frame (models per instrument and
+  server foreseen, see above); a forecast also at the last bars, the **pan
+  going past the last bar** into empty space, until the last bar reaches the
+  left edge of the band, the margin at the right the minimum, the scroll bar
+  keeping the series as its range; ONNX Runtime 1.32.0, the version of
+  Python's, installed in `java/lib/onnxruntime`. Built: the contract of the
+  model standing alone (format 2: series, periods, skill, check samples);
+  `Indicator.computeKnownAt`, the export unchanged to the byte;
+  `lib.ui.chart.forecast`; `ModelCatalog` and `OnnxForecaster` in TRX.
+  Checked: the whole chain, Java computing the curves of the check samples
+  from QUOTES and finding the forecasts of Python to 1e-7
+  (`test.claude.training.CheckForecastChain`), and the forecast on a chart
+  off screen (`TestForecastImage`): at the last bar into the future, in the
+  test period, a bar too early, the periods zoomed out. Next: the author
+  looks at forecasts and decides the refinements.
 - **Later steps**, out of the first scenario: once the setup is decided, the
   final model trained on all the data with the same settings (patterns
   change, the latest data matters); walk-forward validation, several cuts in
@@ -573,6 +624,56 @@ Comments on the table view (2026-12-06):
    and reopened later to see its state.
 
    Note: the task package has no pause yet; it will be added with this view.
+
+   **Changed by the author (2026-12-22), agreed, to build next** (the training
+   from TRX of 4.4 paused meanwhile): **one view per execution**, docked like
+   any view, several executions as several tabs, in three bands:
+   - *top*, a form with the progress: the state and the message, a bar
+     (determinate or indeterminate), the work done over the total, the start,
+     elapsed, pending and expected end times, the failure if any;
+   - *middle*, a console with the lines the tasks write: a virtualized list,
+     following the end unless scrolled up;
+   - *bottom*, a bar of buttons enabled by state: **Start** (the view opens
+     with the execution prepared, Start submits it, once), **Stop** (the
+     existing cancel request, the task ends gracefully at its next check
+     point), **Close** (once ended). **No pause** for now.
+
+   The console (Claude's choice, accepted): `Task.notifyConsole(String)`,
+   from any task of the group, never blocking it; `Progress` keeps the lines
+   numbered in a buffer of the last 10,000, the oldest dropped and counted;
+   the view reads from a position, `Execution.getConsole(fromLine)` giving
+   the new lines and the next position, so nothing is consumed and a snapshot
+   stays free for anyone. Steps, each checked before the next: (1) the
+   console in `lib.task`, tested in `TestTaskPool` (order, numbering, limit,
+   several writers); (2) `ExecutionView` in `lib.ui`, refreshed by a timer a
+   few times per second until the end, texts in `LibTexts`, checked off
+   screen; (3) a sample task in TRX (Samples) that counts, writes and
+   honours Stop; (4) the export of the training data moved to the view. Then
+   an ADR. Later: the revisable total of the training (with an "at the
+   latest" ceiling), pause, the two-level progress of batch processes.
+
+   **Steps 1 to 3 done (2026-12-22).** The console: `Task.notifyConsole`,
+   `Console` (a ring of 10,000 numbered lines, written without locks, never
+   over a newer line; a read stops at a line not yet put, so the lines
+   returned are always consecutive), `Execution.getConsole(fromLine)`
+   returning `ConsoleLines` (first line, lines, next line), tested with
+   several writers and a reader following them. `ExecutionView` in
+   `lib.ui.task` (ADR 0034, the user interface by component):
+   the form (state, message, bar and percentage, work, started, elapsed,
+   pending, expected end, then "Ended"; the failure only when failed), the
+   console in a fixed width font, following the end unless scrolled up, the
+   stack trace of a failure added at its end; Start, Stop, Close by state;
+   the view can not be closed while it runs (`View.setClosable`, also the
+   button of a free window), and closes itself through
+   `DockManager.closeView`. TRX: Samples > Sample task (300 steps of 100 ms).
+   Checked off screen (`test.claude.ui.TestExecutionImage`). Next: step 4,
+   the export of the training data in the view, then the ADR (0035).
+
+   **Step 4 done (2026-12-22), ADR 0035.** The export of the training data
+   opens its view, its steps on the console, in a pool of one thread kept by
+   the action; its parallel part runs in the common pool (inside a pool of
+   one it took 55 seconds instead of 5). The manifest gets its `kind`. The
+   training runs of 4.4 use the same view, with a total revised as they go.
 6. **A form view**, modal or modeless, that can contain anything.
 
    A special kind, proven very practical in earlier developments and covering
@@ -1367,3 +1468,7 @@ table is created.
   the data, walk-forward validation and model versions in production noted
   as later steps. The export of the dataset built, the Java half of step 2
   (ADR 0031).
+- 2026-12-22: a view per long execution with its console (ADR 0035), the
+  user interface by component (ADR 0034), and the training launched from
+  TRX, Python as the engine, the progress a ceiling revised at each
+  validation, no absolute path in the code (ADR 0036).

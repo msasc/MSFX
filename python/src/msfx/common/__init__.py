@@ -13,8 +13,10 @@
 # limitations under the License.
 """What every training scheme uses, nothing specific to one (ADR 0033).
 
-The folders of the training data, the folder of a run and its report, and the
-export of a model to ONNX with its check against ONNX Runtime.
+The folders of the training data under the root given, the folder of a run
+and its report, the export of a model to ONNX with its check against ONNX
+Runtime, the progress of a run told to TRX and its stop, and what a scheme
+gives to be launched from TRX.
 
 Author: Miquel Sas
 """

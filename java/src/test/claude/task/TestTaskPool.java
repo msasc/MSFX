@@ -21,10 +21,12 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import msfx.lib.log.Level;
 import msfx.lib.log.Log;
+import msfx.lib.task.ConsoleLines;
 import msfx.lib.task.Execution;
 import msfx.lib.task.Snapshot;
 import msfx.lib.task.Task;
@@ -35,8 +37,9 @@ import test.claude.Check;
 /**
  * Tests of Task, TaskGroup and TaskPool: execution of collections and groups,
  * waiting or not, the cancel and failure broadcast of a group, the counting
- * phase, the progress followed through the snapshot of the execution, and the
- * validations of the pool and the group.
+ * phase, the progress followed through the snapshot of the execution, the
+ * console, the total revised by the tasks, and the validations of the pool and
+ * the group.
  *
  * @author Miquel Sas
  */
@@ -331,6 +334,172 @@ public class TestTaskPool {
 	}
 
 	/**
+	 * A determinate task that writes numbered lines to the console, one per unit
+	 * of work, and one more line when it is counted.
+	 */
+	private static final class ConsoleTask extends Task {
+		/**
+		 * The name of the task, the start of its lines.
+		 */
+		private final String name;
+		/**
+		 * The number of lines to write in the work.
+		 */
+		private final int lines;
+
+		/**
+		 * Creates the task.
+		 *
+		 * @param name  The name, the start of its lines.
+		 * @param lines The number of lines to write in the work.
+		 */
+		private ConsoleTask(String name, int lines) {
+			super(false);
+			this.name = name;
+			this.lines = lines;
+		}
+
+		/**
+		 * Writes the counting line and returns the number of lines.
+		 */
+		@Override
+		protected long calculateTotalWork() throws Exception {
+			StringBuilder line = new StringBuilder();
+			line.append(name);
+			line.append("-count");
+			notifyConsole(line.toString());
+			return lines;
+		}
+
+		/**
+		 * Writes the lines, name-0, name-1..., and a null line at the end.
+		 */
+		@Override
+		public void execute() throws Exception {
+			for (int i = 0; i < lines; i++) {
+				StringBuilder line = new StringBuilder();
+				line.append(name);
+				line.append("-");
+				line.append(i);
+				notifyConsole(line.toString());
+				notifyStep();
+			}
+			notifyConsole(null);
+		}
+	}
+
+	/**
+	 * A determinate task that revises its total in its work: it does some steps,
+	 * revises the total, and optionally waits for a latch before ending, so that
+	 * the progress can be read while it runs.
+	 */
+	private static final class ReviseTask extends Task {
+		/**
+		 * The total counted.
+		 */
+		private final long total;
+		/**
+		 * The steps done before the revision.
+		 */
+		private final int steps;
+		/**
+		 * The total revised.
+		 */
+		private final long revised;
+		/**
+		 * The latch to wait for after the revision, or null not to wait.
+		 */
+		private final CountDownLatch hold;
+
+		/**
+		 * Creates the task.
+		 *
+		 * @param total   The total counted.
+		 * @param steps   The steps done before the revision.
+		 * @param revised The total revised.
+		 * @param hold    The latch to wait for after the revision, or null.
+		 */
+		private ReviseTask(long total, int steps, long revised, CountDownLatch hold) {
+			super(false);
+			this.total = total;
+			this.steps = steps;
+			this.revised = revised;
+			this.hold = hold;
+		}
+
+		/**
+		 * Returns the total counted.
+		 */
+		@Override
+		protected long calculateTotalWork() throws Exception {
+			return total;
+		}
+
+		/**
+		 * Does the steps, revises the total and waits for the latch, if any.
+		 */
+		@Override
+		public void execute() throws Exception {
+			for (int i = 0; i < steps; i++) {
+				notifyStep();
+			}
+			reviseTotalWork(revised);
+			if (hold != null) {
+				hold.await();
+			}
+		}
+
+		/**
+		 * Revises the total from outside the work, to test the validations.
+		 *
+		 * @param newTotal The new total.
+		 */
+		private void revise(long newTotal) {
+			reviseTotalWork(newTotal);
+		}
+
+		/**
+		 * @return The total kept by the task, or -1 if it can not be given.
+		 */
+		private long getTotalWorkKept() {
+			try {
+				long kept = getTotalWork();
+				return kept;
+			} catch (Exception exc) {
+				return -1;
+			}
+		}
+	}
+
+	/**
+	 * An indeterminate task that tries to revise a total it does not have.
+	 */
+	private static final class IndeterminateReviseTask extends Task {
+		/**
+		 * Creates the task, indeterminate.
+		 */
+		private IndeterminateReviseTask() {
+			super(true);
+		}
+
+		/**
+		 * Does nothing.
+		 */
+		@Override
+		public void execute() throws Exception {
+		}
+
+		/**
+		 * Revises the total.
+		 *
+		 * @param newTotal The new total.
+		 */
+		private void revise(long newTotal) {
+			reviseTotalWork(newTotal);
+		}
+	}
+
+	/**
 	 * A log that keeps its entries as text.
 	 */
 	private static final class CapturingLog implements Log {
@@ -408,6 +577,10 @@ public class TestTaskPool {
 			testNestedWaiting(pool);
 			testValidations(pool);
 			testLog();
+			testConsole(pool);
+			testConsoleLimit(pool);
+			testConsoleWriters(pool);
+			testRevisedTotal(pool);
 		} catch (InterruptedException exc) {
 			Thread.currentThread().interrupt();
 			Check.report(false, "Interrupted", exc.toString(), "no interruption");
@@ -1123,5 +1296,191 @@ public class TestTaskPool {
 
 		Check.Action badSize = () -> new TaskPool("BAD", 0);
 		Check.error("Pool size zero", IllegalArgumentException.class, badSize);
+	}
+
+	/**
+	 * The console of a single task: the lines in order and numbered from zero,
+	 * the counting line first, a null line written as empty, a read from the
+	 * middle and a read at the end, the numbers rejected, and a task started by
+	 * hand, whose lines are ignored.
+	 *
+	 * @param pool The pool.
+	 * @throws InterruptedException If interrupted.
+	 */
+	private static void testConsole(TaskPool pool) throws InterruptedException {
+		Check.section("Console");
+		ConsoleTask task = new ConsoleTask("a", 3);
+		Execution execution = pool.submit("CONSOLE", "Console", task);
+		execution.await();
+
+		ConsoleLines all = execution.getConsole(0);
+		String text = String.join("|", all.lines());
+		Check.equal("The lines in order, the counting first, the null empty", text, "a-count|a-0|a-1|a-2|");
+		Check.equal("The first line", Long.toString(all.firstLine()), "0");
+		Check.equal("The next line", Long.toString(all.nextLine()), "5");
+
+		ConsoleLines middle = execution.getConsole(2);
+		String middleText = String.join("|", middle.lines());
+		Check.equal("A read from the middle", middleText, "a-1|a-2|");
+		Check.equal("Its first line", Long.toString(middle.firstLine()), "2");
+
+		ConsoleLines end = execution.getConsole(5);
+		Check.equal("A read at the end, no lines", Integer.toString(end.lines().size()), "0");
+		Check.equal("Its next line, the same", Long.toString(end.nextLine()), "5");
+
+		Check.Action negative = () -> execution.getConsole(-1);
+		Check.error("A negative line", IllegalArgumentException.class, negative);
+		Check.Action beyond = () -> execution.getConsole(6);
+		Check.error("A line beyond the lines written", IllegalArgumentException.class, beyond);
+
+		ConsoleTask byHand = new ConsoleTask("h", 2);
+		byHand.run();
+		Check.equal("A task started by hand ignores its lines", states(List.of(byHand)), "SUCCEEDED");
+	}
+
+	/**
+	 * The limit of the console: beyond 10,000 lines the oldest are dropped, and a
+	 * read from zero returns the last 10,000, with the number of the first one
+	 * telling the lines dropped.
+	 *
+	 * @param pool The pool.
+	 * @throws InterruptedException If interrupted.
+	 */
+	private static void testConsoleLimit(TaskPool pool) throws InterruptedException {
+		Check.section("Console limit");
+		// 12,499 lines of work, the counting line and the null line: 12,501 lines.
+		ConsoleTask task = new ConsoleTask("b", 12499);
+		Execution execution = pool.submit("CONSOLE_LIMIT", "Console limit", task);
+		execution.await();
+
+		ConsoleLines kept = execution.getConsole(0);
+		List<String> lines = kept.lines();
+		Check.equal("The lines kept", Integer.toString(lines.size()), "10000");
+		Check.equal("The first line kept, 2,501 dropped", Long.toString(kept.firstLine()), "2501");
+		Check.equal("Its text", lines.get(0), "b-2500");
+		Check.equal("The last line kept", lines.get(lines.size() - 2), "b-12498");
+		Check.equal("The next line", Long.toString(kept.nextLine()), "12501");
+
+		ConsoleLines recent = execution.getConsole(12000);
+		Check.equal("A read of lines still kept", Long.toString(recent.firstLine()), "12000");
+		Check.equal("Its lines", Integer.toString(recent.lines().size()), "501");
+	}
+
+	/**
+	 * Several tasks writing at a time while a reader follows the console: the
+	 * reader gets every line once, consecutive, the counting lines before the
+	 * work, and the lines of each task in the order it wrote them.
+	 *
+	 * @param pool The pool.
+	 * @throws InterruptedException If interrupted.
+	 */
+	private static void testConsoleWriters(TaskPool pool) throws InterruptedException {
+		Check.section("Console with several writers");
+		int writers = 4;
+		int count = 2000;
+		List<ConsoleTask> tasks = new ArrayList<>();
+		for (int w = 0; w < writers; w++) {
+			StringBuilder name = new StringBuilder();
+			name.append("w");
+			name.append(w);
+			tasks.add(new ConsoleTask(name.toString(), count));
+		}
+		Execution execution = pool.submit("CONSOLE_WRITERS", "Console writers", tasks);
+
+		// The reader follows the console while the tasks write, and reads the rest
+		// once they have terminated.
+		List<String> read = new ArrayList<>();
+		long next = 0;
+		boolean consecutive = true;
+		boolean terminated = false;
+		while (!terminated) {
+			terminated = execution.hasTerminated();
+			ConsoleLines lines = execution.getConsole(next);
+			if (lines.firstLine() != next) {
+				consecutive = false;
+			}
+			read.addAll(lines.lines());
+			next = lines.nextLine();
+		}
+		Check.equal("Every line read once", Integer.toString(read.size()), Integer.toString(writers * (count + 2)));
+		Check.report(consecutive, "No line skipped", Boolean.toString(consecutive), "true");
+
+		// The counting lines come first, before any work starts.
+		boolean countingFirst = true;
+		for (int i = 0; i < writers; i++) {
+			String line = read.get(i);
+			if (!line.endsWith("-count")) {
+				countingFirst = false;
+			}
+		}
+		Check.report(countingFirst, "The counting lines first", Boolean.toString(countingFirst), "true");
+
+		// The lines of each task in its order: the number after the name grows by
+		// one at each line of the task.
+		int[] expected = new int[writers];
+		boolean ordered = true;
+		for (int i = writers; i < read.size(); i++) {
+			String line = read.get(i);
+			if (line.isEmpty()) {
+				continue;
+			}
+			int dash = line.indexOf('-');
+			int writer = Integer.parseInt(line.substring(1, dash));
+			int number = Integer.parseInt(line.substring(dash + 1));
+			if (number != expected[writer]) {
+				ordered = false;
+			}
+			expected[writer] = number + 1;
+		}
+		Check.report(ordered, "The lines of each task in order", Boolean.toString(ordered), "true");
+	}
+
+	/**
+	 * The total revised by the tasks in their work: up and down, by two tasks of
+	 * a group, the total of the group changing by each difference; a total below
+	 * the work done, which leaves nothing pending while the task runs; and the
+	 * validations: negative, indeterminate, and a task by hand, whose revision
+	 * sets its total.
+	 *
+	 * @param pool The pool.
+	 * @throws InterruptedException If interrupted.
+	 */
+	private static void testRevisedTotal(TaskPool pool) throws InterruptedException {
+		Check.section("Revised total");
+		ReviseTask down = new ReviseTask(100, 40, 40, null);
+		ReviseTask up = new ReviseTask(60, 30, 80, null);
+		List<ReviseTask> both = List.of(down, up);
+		Execution execution = pool.submit("REVISE", "Revised total", both);
+		execution.await();
+		Snapshot ended = execution.getSnapshot();
+		Check.equal("The total of the group, 100 - 60 + 20", Long.toString(ended.getTotalWork()), "120");
+		Check.equal("The tasks keep their totals", Long.toString(down.getTotalWorkKept()), "40");
+
+		CountDownLatch hold = new CountDownLatch(1);
+		ReviseTask below = new ReviseTask(10, 10, 5, hold);
+		Execution running = pool.submit("REVISE_BELOW", "Revised below the work done", below);
+		Snapshot snapshot = running.getSnapshot();
+		long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+		while (snapshot.getTotalWork() != 5 && System.nanoTime() < deadline) {
+			Thread.sleep(5);
+			snapshot = running.getSnapshot();
+		}
+		Check.equal("The total below the work done", Long.toString(snapshot.getTotalWork()), "5");
+		Check.equal("The work done", Long.toString(snapshot.getWorkDone()), "10");
+		Duration pendingRunning = snapshot.getPendingDuration();
+		Check.equal("Nothing pending while it runs", String.valueOf(pendingRunning), "PT0S");
+		hold.countDown();
+		running.await();
+		Check.equal("It ends as it was", states(List.of(below)), "SUCCEEDED");
+
+		ReviseTask byHand = new ReviseTask(10, 0, 0, null);
+		Check.Action negative = () -> byHand.revise(-1);
+		Check.error("A negative total", IllegalArgumentException.class, negative);
+		byHand.revise(30);
+		Check.equal("By hand, before the count, the revision sets the total", Long.toString(byHand.getTotalWorkKept()),
+				"30");
+		IndeterminateReviseTask indeterminate = new IndeterminateReviseTask();
+		Check.Action noTotal = () -> indeterminate.revise(10);
+		Check.error("An indeterminate task", IllegalStateException.class, noTotal);
 	}
 }

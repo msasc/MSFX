@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.lib.ui;
+package msfx.lib.ui.menu;
 
 import javafx.event.EventHandler;
 import javafx.scene.control.TreeCell;
@@ -26,6 +26,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.util.Callback;
 import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
+import msfx.lib.ui.Action;
+import msfx.lib.ui.View;
 
 /**
  * The view of the tree menu: the options of a root folder, the root not
@@ -92,7 +94,7 @@ public class MenuView extends View {
 	private MenuView(String title, TreeView<MenuOption> tree, MenuOption root) {
 		super(title, tree);
 		this.tree = tree;
-		getTab().setClosable(false);
+		setClosable(false);
 
 		TreeItem<MenuOption> rootItem = createItem(root);
 		tree.setRoot(rootItem);

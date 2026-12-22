@@ -82,6 +82,16 @@ public class View {
 	}
 
 	/**
+	 * Sets whether the user can close the view, from the button of its tab or
+	 * of its free window. Closable by default.
+	 *
+	 * @param closable True if the view can be closed.
+	 */
+	public void setClosable(boolean closable) {
+		tab.setClosable(closable);
+	}
+
+	/**
 	 * @return The tab that shows the view.
 	 */
 	Tab getTab() {

@@ -63,6 +63,10 @@ public final class TRXTexts {
 		 */
 		public static final Text SAMPLE_CHART = new Text("trx.menu.samples.chart", "Sample chart");
 		/**
+		 * The sample task, a long execution in its view.
+		 */
+		public static final Text SAMPLE_TASK = new Text("trx.menu.samples.task", "Sample task");
+		/**
 		 * The folder of the training of the models.
 		 */
 		public static final Text TRAINING = new Text("trx.menu.training", "Training");
@@ -70,6 +74,10 @@ public final class TRXTexts {
 		 * The export of the training data.
 		 */
 		public static final Text EXPORT_TRAINING = new Text("trx.menu.training.export", "Export the training data");
+		/**
+		 * The training of a model, launched in Python.
+		 */
+		public static final Text TRAIN_MODEL = new Text("trx.menu.training.train", "Train a model");
 		/**
 		 * The folder of the system utilities.
 		 */
@@ -95,6 +103,10 @@ public final class TRXTexts {
 		 */
 		public static final Text MESSAGE = new Text("trx.sample.message",
 				"This is a sample message, shown by an action of the menu.");
+		/**
+		 * The title of the execution of the sample task.
+		 */
+		public static final Text TASK_TITLE = new Text("trx.sample.task.title", "Sample task");
 	}
 
 	/**
@@ -128,6 +140,53 @@ public final class TRXTexts {
 		 */
 		public static final Text SERIES_REMOVE_EMPTY = new Text("trx.chart.series.remove_empty",
 				"Remove the empty slots (weekends, nights, holidays)");
+	}
+
+	/**
+	 * The texts of the training: the export of its data and the runs launched
+	 * in Python.
+	 */
+	public static final class Training {
+		private Training() { }
+
+		/**
+		 * The title of the execution of the export of the training data.
+		 */
+		public static final Text EXPORT_TITLE = new Text("trx.training.export.title", "Export of the training data");
+		/**
+		 * The title of the dialog that prepares a run.
+		 */
+		public static final Text TRAIN_TITLE = new Text("trx.training.train.title", "Train a model");
+		/**
+		 * The label of the dataset.
+		 */
+		public static final Text DATASET = new Text("trx.training.train.dataset", "Dataset");
+		/**
+		 * The message when there are no datasets.
+		 */
+		public static final Text NO_DATASETS = new Text("trx.training.train.no_datasets",
+				"There are no datasets in the root of the training data: export one first.");
+		/**
+		 * The message while the settings are validated.
+		 */
+		public static final Text VALIDATING = new Text("trx.training.train.validating", "Validating the settings...");
+		/**
+		 * What a setting that is a whole number requires.
+		 */
+		public static final Text WHOLE_NUMBER = new Text("trx.training.train.whole_number", "a whole number");
+		/**
+		 * What a setting that is a number requires.
+		 */
+		public static final Text NUMBER = new Text("trx.training.train.number", "a number");
+		/**
+		 * The start of the title of the view of a run, followed by its dataset.
+		 */
+		public static final Text RUN_TITLE = new Text("trx.training.run.title", "Training");
+		/**
+		 * The message of a run waiting in the pool for a free place.
+		 */
+		public static final Text RUN_WAITING = new Text("trx.training.run.waiting",
+				"Waiting for a free place for the run");
 	}
 
 	/**

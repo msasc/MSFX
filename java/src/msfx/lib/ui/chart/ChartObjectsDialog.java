@@ -37,6 +37,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.stage.Window;
 import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
+import msfx.lib.ui.chart.forecast.ForecastLayer;
 import msfx.lib.ui.chart.icons.ChartIcons;
 import msfx.lib.ui.chart.indicators.IndicatorLayer;
 import msfx.lib.ui.chart.series.ChartType;
@@ -45,9 +46,10 @@ import msfx.lib.ui.chart.series.ChartType;
  * The modal dialog of the objects of a chart, one row each: first the bars of
  * the series, with the icon of the type of chart and the title of the view,
  * then the installed indicators in the order they were installed, with a
- * square in the color of their lines and their names. Every row has an eye
- * that shows or hides its object, the row dimmed while it is hidden; the rows
- * of the indicators also have a trash that removes them from the chart, the
+ * square in the color of their lines and their names, and the forecast, if
+ * any, with the name of its model. Every row has an eye that shows or hides
+ * its object, the row dimmed while it is hidden; the rows of the indicators
+ * and of the forecast also have a trash that removes them from the chart, the
  * row disappearing and the dialog fitting the rows left. The changes apply to
  * the chart at once. Close or Escape closes it.
  *
@@ -126,6 +128,25 @@ class ChartObjectsDialog {
 			Button trash = createTrash();
 			EventHandler<ActionEvent> removeRow = event -> {
 				pane.removeIndicator(layer);
+				rows.getChildren().remove(row);
+				Scene scene = dialogPane.getScene();
+				Window window = scene.getWindow();
+				window.sizeToScene();
+			};
+			trash.setOnAction(removeRow);
+			row.getChildren().add(trash);
+			rows.getChildren().add(row);
+		}
+
+		ForecastLayer forecast = pane.getForecast();
+		if (forecast != null) {
+			Rectangle swatch = new Rectangle(SWATCH, SWATCH);
+			swatch.setFill(ChartStyle.FORECAST);
+			String name = forecast.getName();
+			HBox row = createRow(pane, forecast, swatch, name);
+			Button trash = createTrash();
+			EventHandler<ActionEvent> removeRow = event -> {
+				pane.removeForecast();
 				rows.getChildren().remove(row);
 				Scene scene = dialogPane.getScene();
 				Window window = scene.getWindow();

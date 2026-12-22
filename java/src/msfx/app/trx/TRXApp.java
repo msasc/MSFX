@@ -36,6 +36,8 @@ import javafx.stage.Stage;
 import msfx.app.trx.action.ActionExportTrainingData;
 import msfx.app.trx.action.ActionSampleChart;
 import msfx.app.trx.action.ActionSampleMessage;
+import msfx.app.trx.action.ActionSampleTask;
+import msfx.app.trx.action.ActionTrainModel;
 import msfx.app.trx.action.tmp.ActionUploadTestServer;
 import msfx.app.trx.md.CatalogProviderCMA;
 import msfx.app.trx.md.CatalogProviderTRX;
@@ -50,9 +52,9 @@ import msfx.lib.ui.Action;
 import msfx.lib.ui.ActionExit;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
-import msfx.lib.ui.MenuOption;
-import msfx.lib.ui.MenuView;
 import msfx.lib.ui.View;
+import msfx.lib.ui.menu.MenuOption;
+import msfx.lib.ui.menu.MenuView;
 import msfx.lib.util.Files;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONEntry;
@@ -70,8 +72,10 @@ import msfx.lib.util.json.JSONObject;
  * with <code>--module-path java/lib/javafx/lib --add-modules
  * javafx.controls</code>. Launched from the classpath, an application class
  * fails with "JavaFX runtime components are missing". The launch
- * configuration also adds the folder java/res to the class path, where the
- * connection file is found.
+ * configuration also adds to the class path the folder java/res, where the
+ * connection file is found, and the folders of the training: the Python
+ * module and the root of the training data (see
+ * {@link msfx.app.trx.training.TrainingFolders}).
  *
  * @author Miquel Sas
  */
@@ -197,12 +201,18 @@ public class TRXApp extends Application {
 		Action chartAction = new ActionSampleChart(desktop);
 		MenuOption chart = new MenuOption(TRXTexts.Menu.SAMPLE_CHART, chartAction);
 		samples.add(chart);
+		Action taskAction = new ActionSampleTask(desktop);
+		MenuOption task = new MenuOption(TRXTexts.Menu.SAMPLE_TASK, taskAction);
+		samples.add(task);
 		root.add(samples);
 
 		MenuOption training = new MenuOption(TRXTexts.Menu.TRAINING);
 		Action exportAction = new ActionExportTrainingData(desktop);
 		MenuOption export = new MenuOption(TRXTexts.Menu.EXPORT_TRAINING, exportAction);
 		training.add(export);
+		Action trainAction = new ActionTrainModel(desktop);
+		MenuOption train = new MenuOption(TRXTexts.Menu.TRAIN_MODEL, trainAction);
+		training.add(train);
 		root.add(training);
 
 		MenuOption system = new MenuOption(TRXTexts.Menu.SYSTEM);

@@ -30,8 +30,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * call, {@link #getSnapshot()}, from a timer started when the execution is
  * submitted, and stops the timer when the snapshot has ended. The progress is
  * started before the submit returns, so the first snapshot already has a
- * start. A caller that is not a user interface uses {@link #hasTerminated()}
- * or {@link #await()}.
+ * start. After each snapshot it reads the new lines of the console with
+ * {@link #getConsole(long)}. A caller that is not a user interface uses
+ * {@link #hasTerminated()} or {@link #await()}.
  * <p>
  * <b>Cancelling it.</b> The user interface cancels the execution with
  * {@link #requestCancel()}, usually from a cancel button. The request is
@@ -161,6 +162,28 @@ public final class Execution {
 			snapshot.message = cancellingMessage;
 		}
 		return snapshot;
+	}
+
+	/**
+	 * Reads the console of the execution, the lines written by its tasks with
+	 * {@link Task#notifyConsole(String)}, from a line number on. The user
+	 * interface reads it after each snapshot, asking the next time for the
+	 * number returned. Nothing is consumed, and it does not block. The console
+	 * keeps the last 10,000 lines: if the first line returned is after the one
+	 * asked, the lines in between were dropped.
+	 * <p>
+	 * Once the snapshot has ended, the console has all its lines: a read after it
+	 * returns the last ones.
+	 *
+	 * @param fromLine The number of the first line to read, the next line of the
+	 *                 last read, zero the first time.
+	 * @return The lines, with the number to ask in the next read.
+	 * @throws IllegalArgumentException If the number is negative or beyond the
+	 *                                  lines written.
+	 */
+	public ConsoleLines getConsole(long fromLine) {
+		ConsoleLines lines = progress.getConsole(fromLine);
+		return lines;
 	}
 
 	/**

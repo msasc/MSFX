@@ -204,8 +204,16 @@ def manifest() -> dict[str, Any]:
     }
     content = {
         "format": curves.FORMAT,
+        "kind": curves.KIND,
         "name": NAME,
-        "series": {"bars": SIZE, "firstBar": "2020-01-01T00:00:00Z", "lastBar": "2020-03-15T23:00:00Z"},
+        "series": {
+            "server": "TEST",
+            "instrument": NAME,
+            "timeFrame": "H01",
+            "bars": SIZE,
+            "firstBar": "2020-01-01T00:00:00Z",
+            "lastBar": "2020-03-15T23:00:00Z",
+        },
         "indicator": {"name": "TrendSpine", "period": 2 * HALF + 1, "halfWidth": HALF},
         "final": {"spineFrom": HALF, "spineTo": SIZE - 1 - HALF, "sigmaFrom": TAIL, "sigmaTo": SIZE - 1 - TAIL},
         "files": files,

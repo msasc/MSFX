@@ -27,7 +27,6 @@ how a scheme cuts its sets is the scheme's own (``msfx.forecast.sets``).
 Author: Miquel Sas
 """
 
-import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -35,10 +34,13 @@ from typing import Any
 
 import numpy as np
 
-from msfx.common import paths
+from msfx.data import manifests
 
 FORMAT = 1
 """The version of the layout of the datasets that this module reads."""
+KIND = "curves"
+"""The kind of the datasets that this module reads, written in their manifest
+and the name of their folder."""
 PERIODS = ("training", "validation", "test")
 """The periods of the calendar cut, in order."""
 PROVISIONAL_LIMIT = 0.01
@@ -130,7 +132,7 @@ class Dataset:
         return period
 
 
-def load(name: str, root: Path = paths.CURVES) -> Dataset:
+def load(name: str, root: Path) -> Dataset:
     """Loads a dataset: reads the manifest and maps the arrays.
 
     The arrays are mapped read-only, so opening is immediate and only the
@@ -138,20 +140,21 @@ def load(name: str, root: Path = paths.CURVES) -> Dataset:
 
     Args:
         name: The name of the dataset, its folder.
-        root: The folder of the datasets.
+        root: The folder of the datasets of a curve.
 
     Returns:
         The dataset.
 
     Raises:
-        ValueError: If the format of the manifest is not the one this module
-            reads, or an array does not have the type or the shape the manifest
-            gives.
+        ValueError: If the manifest is not of a dataset of a curve, its format
+            is not the one this module reads, or an array does not have the
+            type or the shape the manifest gives.
     """
     folder = root / name
-    manifest_path = folder / "manifest.json"
-    with manifest_path.open(encoding="utf-8") as file:
-        manifest = json.load(file)
+    manifest = manifests.read(folder)
+    kind = manifest.get("kind")
+    if kind != KIND:
+        raise ValueError(f"{name}: kind {kind}, not a dataset of a curve; export it again")
     version = manifest["format"]
     if version != FORMAT:
         raise ValueError(f"{name}: format {version}, this module reads format {FORMAT}")

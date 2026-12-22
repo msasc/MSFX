@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 
 import javafx.beans.value.ChangeListener;
 import javafx.event.ActionEvent;
@@ -29,6 +30,7 @@ import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
@@ -62,6 +64,10 @@ import msfx.lib.app.Text;
 import msfx.lib.md.Record;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.View;
+import msfx.lib.ui.chart.forecast.ForecastDialog;
+import msfx.lib.ui.chart.forecast.ForecastModel;
+import msfx.lib.ui.chart.forecast.ForecastModels;
+import msfx.lib.ui.chart.forecast.Forecaster;
 import msfx.lib.ui.chart.icons.ChartIcons;
 import msfx.lib.ui.chart.indicators.IndicatorKind;
 import msfx.lib.ui.chart.indicators.ParameterDialog;
@@ -198,9 +204,11 @@ public class ChartView extends View {
 	 * @param title   The title.
 	 * @param source  The source of the bars.
 	 * @param mode    The slots of the time axis, all or only those with a bar.
+	 * @param models  The models that forecast the series, given by the
+	 *                application, or {@link ForecastModels#none()}.
 	 */
-	public ChartView(Desktop desktop, String title, BarSource source, TimeAxisMode mode) {
-		super(title, layout(desktop, new ChartPane(desktop, source, mode), title));
+	public ChartView(Desktop desktop, String title, BarSource source, TimeAxisMode mode, ForecastModels models) {
+		super(title, layout(desktop, new ChartPane(desktop, source, mode), title, models));
 	}
 
 	/**
@@ -212,9 +220,10 @@ public class ChartView extends View {
 	 * @param desktop The desktop, to report the exceptions of the menu.
 	 * @param pane    The pane.
 	 * @param title   The title of the view, the name of the series.
+	 * @param models  The models that forecast the series.
 	 * @return The layout, the content of the view.
 	 */
-	private static BorderPane layout(Desktop desktop, ChartPane pane, String title) {
+	private static BorderPane layout(Desktop desktop, ChartPane pane, String title, ForecastModels models) {
 		PriceAxis priceAxis = pane.getPriceAxis();
 		TimeAxis timeAxis = pane.getTimeAxis();
 		Pane corner = new Pane();
@@ -233,7 +242,7 @@ public class ChartView extends View {
 		grid.getColumnConstraints().addAll(chartColumn, axisColumn);
 		grid.getRowConstraints().addAll(chartRow, axisRow);
 
-		ContextMenu menu = createMenu(desktop, pane, grid, title);
+		ContextMenu menu = createMenu(desktop, pane, grid, title, models);
 		EventHandler<ContextMenuEvent> menuRequested = event -> {
 			menu.show(pane, event.getScreenX(), event.getScreenY());
 			event.consume();
@@ -255,7 +264,8 @@ public class ChartView extends View {
 	 * width; the hint of the ruler, only while it is active; and at the right
 	 * the information of the bar under the mouse, or of the last one shown, its
 	 * time and its prices. A row and not a JavaFX tool bar, which does not let a
-	 * control grow into the free space.
+	 * control grow into the free space. The hint is the one of the tool active,
+	 * the ruler or the forecast.
 	 *
 	 * @param pane The pane that the controls change.
 	 * @return The toolbar.
@@ -311,11 +321,11 @@ public class ChartView extends View {
 		Runnable followChart = () -> sync.follow();
 		pane.setOnRedraw(followChart);
 
-		Label rulerHint = pane.getRulerHint();
+		Label toolHint = pane.getToolHint();
 		Insets hintMargin = new Insets(0, HINT_MARGIN, 0, HINT_MARGIN);
-		HBox.setMargin(rulerHint, hintMargin);
+		HBox.setMargin(toolHint, hintMargin);
 		BarInfo barInfo = pane.getBarInfo();
-		HBox toolbar = new HBox(types, scale, scroll, rulerHint, barInfo);
+		HBox toolbar = new HBox(types, scale, scroll, toolHint, barInfo);
 		toolbar.setAlignment(Pos.CENTER_LEFT);
 		toolbar.setSpacing(TOOLBAR_SPACING);
 		String style = ChartStyle.controlStyle();
@@ -327,19 +337,23 @@ public class ChartView extends View {
 	 * Creates the menu of the chart, opened with the secondary button over the
 	 * pane, so the objects that can be installed take no space from the chart:
 	 * for now the indicators, one item per kind, which asks for the parameters
-	 * of the kind and installs it; the tools, for now the ruler, which measures
-	 * from one point of the chart to another; the objects of the chart, the
-	 * bars and the indicators, listed in a dialog where they can be hidden or
-	 * shown, and the indicators removed; and the image of the chart, saved to a
-	 * file. The menu has the muted colors of the toolbar.
+	 * of the kind and installs it; the tools: the ruler, which measures from one
+	 * point of the chart to another, and the forecast of a model chosen among
+	 * those trained on the series, from a bar chosen with a click; the objects
+	 * of the chart, the bars, the indicators and the forecast, listed in a
+	 * dialog where they can be hidden or shown, and the indicators and the
+	 * forecast removed; and the image of the chart, saved to a file. The menu
+	 * has the muted colors of the toolbar.
 	 *
 	 * @param desktop The desktop, to report the exceptions of the menu.
 	 * @param pane    The pane where the objects are installed.
 	 * @param chart   The node of the image, the pane with its axes.
 	 * @param title   The title of the view, the name of the series.
+	 * @param models  The models that forecast the series.
 	 * @return The menu.
 	 */
-	private static ContextMenu createMenu(Desktop desktop, ChartPane pane, Node chart, String title) {
+	private static ContextMenu createMenu(Desktop desktop, ChartPane pane, Node chart, String title,
+			ForecastModels models) {
 		Session session = Session.getMaster();
 		String indicatorsText = session.getString(LibTexts.Chart.MENU_INDICATORS);
 		Menu indicators = new Menu(indicatorsText);
@@ -365,6 +379,11 @@ public class ChartView extends View {
 		EventHandler<ActionEvent> activateRuler = event -> pane.activateRuler();
 		ruler.setOnAction(activateRuler);
 		tools.getItems().add(ruler);
+		String forecastText = session.getString(LibTexts.Chart.TOOL_FORECAST);
+		MenuItem forecast = new MenuItem(forecastText);
+		EventHandler<ActionEvent> chooseForecast = event -> chooseForecast(desktop, pane, models);
+		forecast.setOnAction(chooseForecast);
+		tools.getItems().add(forecast);
 
 		String objectsText = session.getString(LibTexts.Chart.OBJECTS);
 		MenuItem objects = new MenuItem(objectsText);
@@ -384,6 +403,52 @@ public class ChartView extends View {
 		String style = ChartStyle.controlStyle();
 		menu.setStyle(style);
 		return menu;
+	}
+
+	/**
+	 * Lists the models trained on the series, asks for one and installs its
+	 * forecast, whose tool waits for the click of a bar. Without models, says
+	 * so. An exception listing or opening the models is reported.
+	 *
+	 * @param desktop The desktop, to report an exception.
+	 * @param pane    The pane where the forecast is installed.
+	 * @param models  The models that forecast the series.
+	 */
+	private static void chooseForecast(Desktop desktop, ChartPane pane, ForecastModels models) {
+		Session session = Session.getMaster();
+		Window owner = pane.getScene().getWindow();
+		String source = ChartView.class.getName();
+		List<ForecastModel> listed;
+		try {
+			listed = models.list();
+		} catch (Exception exc) {
+			desktop.report(source, exc);
+			return;
+		}
+		if (listed.isEmpty()) {
+			String message = session.getString(LibTexts.Chart.FORECAST_NO_MODELS);
+			Alert alert = new Alert(Alert.AlertType.INFORMATION);
+			alert.initOwner(owner);
+			String title = session.getString(LibTexts.Chart.TOOL_FORECAST);
+			alert.setTitle(title);
+			alert.setHeaderText(null);
+			alert.setContentText(message);
+			alert.showAndWait();
+			return;
+		}
+		ForecastDialog.Choice choice = ForecastDialog.ask(owner, listed);
+		if (choice == null) {
+			return;
+		}
+		ForecastModel model = choice.model();
+		Forecaster forecaster;
+		try {
+			forecaster = models.open(model);
+		} catch (Exception exc) {
+			desktop.report(source, exc);
+			return;
+		}
+		pane.installForecast(model, forecaster, choice.shadePeriods());
 	}
 
 	/**

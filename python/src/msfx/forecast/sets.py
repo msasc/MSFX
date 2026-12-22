@@ -19,18 +19,21 @@ horizon. At t the curve is final up to t - tail; the later values of the
 context are taken from the provisional file, so no input depends on a bar
 after t.
 
-Run with ``uv run python -m msfx.forecast.sets`` from the ``python`` folder:
+Run with ``uv run python -m msfx.forecast.sets --root <root>`` from the
+``python`` folder, the root being the one of the training data:
 it loads the dataset of the scenario, checks it and prints a summary with the
 valid positions of each period.
 
 Author: Miquel Sas
 """
 
+import argparse
 import sys
 from dataclasses import dataclass
 
 import numpy as np
 
+from msfx.common import paths
 from msfx.data import curves
 from msfx.forecast import config
 
@@ -155,7 +158,11 @@ def summary(dataset: curves.Dataset, context: int = config.CONTEXT, horizon: int
 
 def main() -> None:
     """Loads the dataset of the scenario, prints its summary and checks it."""
-    dataset = curves.load(config.DATASET)
+    parser = argparse.ArgumentParser(prog="msfx.forecast.sets", description="Summarizes the dataset of the scenario.")
+    paths.add_root_argument(parser)
+    arguments = parser.parse_args()
+    folder = paths.datasets(arguments.root, curves.KIND)
+    dataset = curves.load(config.DATASET, folder)
     for line in summary(dataset):
         print(line)
     problems = curves.check(dataset)

@@ -17,23 +17,22 @@ The first scenario of plan 4.4, as the constants of the export task are on
 the Java side (``TaskExportTrainingData``): EURUSD H01 of the test server, a
 trend spine of 377 bars, a context of twice the width and a horizon of a
 quarter of it. A run takes a ``Config``; an experiment varies it in code,
-without touching the defaults.
+without touching the defaults. Launched from TRX, the settings are proposed
+from the dataset and edited in TRX (``msfx.forecast.scheme``).
 
 Author: Miquel Sas
 """
 
 from dataclasses import dataclass
 
-from msfx.common import paths
-
+SCHEME = "forecast"
+"""The name of the scheme, the folder of its runs."""
 DATASET = "EURUSD-H01-W377"
 """The dataset of the scenario, in the datasets of curves."""
 CONTEXT = 754
 """The bars the model sees, up to the bar t included: twice the width."""
 HORIZON = 94
 """The bars after t that the model forecasts: a quarter of the width."""
-RUNS = paths.RUNS / "forecast"
-"""The folder of the runs of the scheme."""
 
 
 @dataclass(frozen=True)
