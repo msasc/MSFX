@@ -35,6 +35,7 @@ import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
@@ -66,6 +67,7 @@ import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 import msfx.lib.ui.chart.ChartView;
 import msfx.lib.ui.chart.TimeAxisMode;
+import msfx.lib.ui.chart.forecast.ForecastModel;
 import msfx.lib.ui.chart.forecast.ForecastModels;
 import msfx.lib.util.Images;
 
@@ -78,7 +80,8 @@ import msfx.lib.util.Images;
  * hint; and the periods of the training, zoomed out. The class path holds the
  * root of the training data with a model of EURUSD H01 of the test server.
  * Launched from the module path of JavaFX, with the file of the image as
- * argument: each step adds its name to it.
+ * argument: each step adds its name to it; a second argument, optional, a part
+ * of the name of the model to choose, the newest otherwise.
  *
  * @author Miquel Sas
  */
@@ -96,6 +99,10 @@ public class TestForecastImage extends Application {
 	 * The view of the chart.
 	 */
 	private ChartView view;
+	/**
+	 * A part of the name of the model to choose, or null for the newest.
+	 */
+	private String modelName;
 
 	/**
 	 * Opens the chart out of the screen and goes through the steps.
@@ -106,7 +113,9 @@ public class TestForecastImage extends Application {
 	public void start(Stage stage) {
 		Session session = new Session(Session.MASTER);
 		Session.register(session);
-		path = getParameters().getRaw().get(0);
+		List<String> arguments = getParameters().getRaw();
+		path = arguments.get(0);
+		modelName = arguments.size() > 1 ? arguments.get(1) : null;
 		db = new DBEngineSQLServer();
 		db.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
 		db.addSchema(CatalogProviderTRX.SCHEMA_DAT);
@@ -210,6 +219,9 @@ public class TestForecastImage extends Application {
 		}
 		PauseTransition shown = step(1200, () -> {
 			DialogPane dialog = findDialog(stage);
+			if (modelName != null) {
+				chooseModel(dialog);
+			}
 			save(dialog, "dialog");
 			// Out of the animation, as a press of the mouse.
 			Button ok = (Button) dialog.lookupButton(ButtonType.OK);
@@ -224,6 +236,27 @@ public class TestForecastImage extends Application {
 			next.play();
 		};
 		Platform.runLater(choose);
+	}
+
+	/**
+	 * Chooses in the drop-down of the dialog the first model whose name holds the
+	 * part given.
+	 *
+	 * @param dialog The pane of the dialog of the forecast.
+	 */
+	private void chooseModel(DialogPane dialog) {
+		@SuppressWarnings("unchecked")
+		ComboBox<ForecastModel> combo = (ComboBox<ForecastModel>) dialog.lookup(".combo-box");
+		for (ForecastModel model : combo.getItems()) {
+			if (model.name().contains(modelName)) {
+				combo.setValue(model);
+				return;
+			}
+		}
+		StringBuilder msg = new StringBuilder();
+		msg.append("No model named like ");
+		msg.append(modelName);
+		throw new IllegalStateException(msg.toString());
 	}
 
 	/**

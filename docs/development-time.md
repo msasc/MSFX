@@ -40,18 +40,19 @@ away from the computer, which earlier developments needed too.
 | 2026-12-20, from 11:16 | 1.5 h | the Python reading of the dataset, its checks and the cut of the sets, the Java values matched by an independent implementation; the first training: baselines, a convolutional model with its normalization inside, the training loop, metrics per target bar, ONNX export checked against ONNX Runtime; a first run that beat the baselines; the system redefined as a forecaster of a curve from its own points (ADR 0032), with a floor in the loss and validation within epochs, and run again; a document of how the forecast system works |
 | 2026-12-20, from 17:46 | 0.75 h | the training code organized by scheme (ADR 0033): common, readers of data by kind, the forecast scheme, the data on F: by kind and scheme; runs found not deterministic on the GPU; running trainings concurrently; the plan of the training launched from TRX, Python as an engine |
 | 2026-12-20, from 18:34, to 2026-12-22 | 2 h | the user interface packages by component (ADR 0034); the console of the tasks and the execution view (ADR 0035); the training launched from TRX (ADR 0036): the Python launcher with its progress lines and stop, a revisable total of the progress, the folders from the class path, the settings dialog, two runs at once; the forecast on the chart (ADR 0037): ONNX Runtime, the models of the chart's series, the forecast from a clicked bar with the periods of the training shaded, the pan into the future, the chain checked against Python |
+| 2026-12-22, from 19:55, and 2026-12-23 | 2.5 h | the recommended VS Code extensions; the rule of confirming every change; the context and the horizon as factors of the width of the curve; the curve chosen at the export, the trend spine or the moving average, and σ dropped from the datasets; the generation of the forecast training data for any series of minutes or hours, cut by shares of its bars; the analysis of a forecast on the chart; the skill measured on the training period too |
 
-**Total: 82.25 h.**
+**Total: 84.75 h.**
 
 ## Size of the code
 
-At the last update, 2026-12-22:
+At the last update, 2026-12-23:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 188 | 44,400 |
-| Tests, `java/src/test/claude` | 27 | 11,200 |
-| Training module, `python/src` and `python/tests` | 30 | 3,270 |
+| Library and application, `java/src/msfx` | 191 | 45,100 |
+| Tests, `java/src/test/claude` | 28 | 11,600 |
+| Training module, `python/src` and `python/tests` | 30 | 3,500 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is
 generated and not counted, neither in the tests nor in its copy in the

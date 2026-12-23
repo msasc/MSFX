@@ -31,13 +31,15 @@ import msfx.lib.ui.chart.indicators.Indicator;
  * @param curve            The indicator whose first line is the curve.
  * @param context          The bars the model is given, up to t included.
  * @param tail             The provisional bars of the curve at t, the first
- *                         bars of the forecast, up to t included.
+ *                         bars of the forecast, up to t included; zero for a
+ *                         curve that looks only back, like the moving
+ *                         average, whose forecast starts at t + 1.
  * @param horizon          The bars after t forecast.
  * @param periods          The periods of the data the model was trained on.
  * @param testFuture       The skill on the test period over the bars after t,
  *                         against the provisional curve held.
  * @param testProvisional  The skill on the test period over the provisional
- *                         bars, up to t.
+ *                         bars, up to t, NaN if the curve has none.
  * @author Miquel Sas
  */
 public record ForecastModel(String name, Indicator curve, int context, int tail, int horizon, List<Period> periods,

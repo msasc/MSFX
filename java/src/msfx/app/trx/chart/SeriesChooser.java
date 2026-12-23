@@ -19,23 +19,18 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
-import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
-import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
-import javafx.util.StringConverter;
 import msfx.app.trx.TRXTexts;
 import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.app.Session;
@@ -51,11 +46,11 @@ import msfx.lib.ui.chart.TimeAxisMode;
 
 /**
  * Chooses a series of quotes to chart: reads the series that have quotes, an
- * instrument of a server in a time frame, and shows a dialog with a combo box
- * for the server, one for its instruments and one for the time frames of the
- * instrument, each showing the code and the description, and a check box that
- * removes the empty slots of the time axis, on by default. First stage, until
- * there are utilities to select from tables.
+ * instrument of a server in a time frame, and shows a dialog with the fields of
+ * the series ({@link SeriesFields}) and a check box that removes the empty
+ * slots of the time axis, on by default. The series it reads are also those
+ * the generation of the training data chooses from. First stage, until there
+ * are utilities to select from tables.
  *
  * @author Miquel Sas
  */
@@ -65,64 +60,6 @@ public class SeriesChooser {
 	 * The alias of the tables in the selects.
 	 */
 	private static final String ALIAS = "T";
-	/**
-	 * The width of the combo boxes, in pixels.
-	 */
-	private static final double COMBO_WIDTH = 320;
-
-	/**
-	 * A converter that shows a code with its description, for the combo boxes.
-	 */
-	private static class CodeConverter extends StringConverter<String> {
-		/**
-		 * The descriptions by code.
-		 */
-		private final Map<String, String> descriptions = new HashMap<>();
-
-		/**
-		 * Creates the converter, with no descriptions.
-		 */
-		CodeConverter() {
-		}
-
-		/**
-		 * @param code        A code.
-		 * @param description Its description.
-		 */
-		void put(String code, String description) {
-			descriptions.put(code, description);
-		}
-
-		/**
-		 * @param code The code.
-		 * @return The code followed by its description.
-		 */
-		@Override
-		public String toString(String code) {
-			if (code == null) {
-				return "";
-			}
-			StringBuilder text = new StringBuilder();
-			text.append(code);
-			String description = descriptions.get(code);
-			if (description != null && !description.isEmpty()) {
-				text.append(" - ");
-				text.append(description);
-			}
-			return text.toString();
-		}
-
-		/**
-		 * Not used: the combo boxes are not editable.
-		 *
-		 * @param text The text.
-		 * @return Never.
-		 */
-		@Override
-		public String fromString(String text) {
-			throw new UnsupportedOperationException("The combo boxes are not editable");
-		}
-	}
 
 	/**
 	 * The engine of the application database.
@@ -166,6 +103,7 @@ public class SeriesChooser {
 		}
 
 		Map<String, String> timeFrames = new HashMap<>();
+		Map<String, String> units = new HashMap<>();
 		Map<String, Integer> ranks = new HashMap<>();
 		List<Record> timeFrameRecords = read(CatalogProviderTRX.TIME_FRAMES, false, CatalogProviderTRX.TIME_FRAME_ID,
 				CatalogProviderTRX.TIME_FRAMES_UNIT, CatalogProviderTRX.TIME_FRAMES_SIZE,
@@ -178,6 +116,7 @@ public class SeriesChooser {
 			String description = getString(record, 3);
 			int rank = rank(unit, size);
 			timeFrames.put(id, description);
+			units.put(id, unit);
 			ranks.put(id, rank);
 		}
 
@@ -192,8 +131,9 @@ public class SeriesChooser {
 			String serverDescription = servers.getOrDefault(serverId, "");
 			String instrumentDescription = instruments.getOrDefault(key, "");
 			String timeFrameDescription = timeFrames.getOrDefault(timeFrameId, "");
+			String timeFrameUnit = units.getOrDefault(timeFrameId, "");
 			Series one = new Series(serverId, serverDescription, instrumentId, instrumentDescription, timeFrameId,
-					timeFrameDescription);
+					timeFrameUnit, timeFrameDescription);
 			series.add(one);
 		}
 
@@ -293,10 +233,9 @@ public class SeriesChooser {
 	}
 
 	/**
-	 * Shows the dialog to choose a series and waits until it is closed. Changing
-	 * the server lists its instruments and changing the instrument its time
-	 * frames, keeping the instrument and the time frame chosen when they are
-	 * still available. A check box removes the empty slots of the time axis.
+	 * Shows the dialog to choose a series and waits until it is closed: the
+	 * fields of the series (see {@link SeriesFields}) and a check box that
+	 * removes the empty slots of the time axis.
 	 *
 	 * @param owner   The window that owns the dialog.
 	 * @param series  The series that can be chosen, not empty.
@@ -306,78 +245,13 @@ public class SeriesChooser {
 	 */
 	public Choice choose(Stage owner, List<Series> series, Choice initial) {
 		Session session = Session.getMaster();
-		CodeConverter serverTexts = new CodeConverter();
-		CodeConverter instrumentTexts = new CodeConverter();
-		CodeConverter timeFrameTexts = new CodeConverter();
-		Set<String> serverIds = new LinkedHashSet<>();
-		for (Series one : series) {
-			serverIds.add(one.serverId());
-			serverTexts.put(one.serverId(), one.serverDescription());
-			timeFrameTexts.put(one.timeFrameId(), one.timeFrameDescription());
-		}
-
-		ComboBox<String> servers = createCombo(serverTexts);
-		ComboBox<String> instruments = createCombo(instrumentTexts);
-		ComboBox<String> timeFrames = createCombo(timeFrameTexts);
-
-		// The lists are filled explicitly and not only from the change events: a
-		// combo box set to the value it already has sends no event.
-		Runnable fillTimeFrames = () -> {
-			String keep = timeFrames.getValue();
-			String serverId = servers.getValue();
-			String instrumentId = instruments.getValue();
-			List<String> ids = new ArrayList<>();
-			for (Series one : series) {
-				boolean ofServer = one.serverId().equals(serverId);
-				boolean ofInstrument = ofServer && one.instrumentId().equals(instrumentId);
-				if (ofInstrument) {
-					ids.add(one.timeFrameId());
-				}
-			}
-			timeFrames.getItems().setAll(ids);
-			select(timeFrames, keep);
-		};
-		Runnable fillInstruments = () -> {
-			String keep = instruments.getValue();
-			String serverId = servers.getValue();
-			List<String> ids = new ArrayList<>();
-			for (Series one : series) {
-				boolean ofServer = one.serverId().equals(serverId);
-				if (ofServer && !ids.contains(one.instrumentId())) {
-					ids.add(one.instrumentId());
-					instrumentTexts.put(one.instrumentId(), one.instrumentDescription());
-				}
-			}
-			instruments.getItems().setAll(ids);
-			select(instruments, keep);
-			fillTimeFrames.run();
-		};
-		ChangeListener<String> serverChanged = (observable, oldId, newId) -> fillInstruments.run();
-		servers.valueProperty().addListener(serverChanged);
-		ChangeListener<String> instrumentChanged = (observable, oldId, newId) -> fillTimeFrames.run();
-		instruments.valueProperty().addListener(instrumentChanged);
-
-		// The instrument and the time frame are set first, so that filling the
-		// lists of the server keeps them.
 		Series start = (initial != null ? initial.series() : null);
-		if (start == null || !series.contains(start)) {
-			start = series.get(0);
-		}
-		servers.getItems().setAll(serverIds);
-		instruments.setValue(start.instrumentId());
-		timeFrames.setValue(start.timeFrameId());
-		servers.setValue(start.serverId());
-
-		String serverLabel = session.getString(TRXTexts.Chart.SERIES_SERVER);
-		String instrumentLabel = session.getString(TRXTexts.Chart.SERIES_INSTRUMENT);
-		String timeFrameLabel = session.getString(TRXTexts.Chart.SERIES_TIME_FRAME);
+		SeriesFields fields = new SeriesFields(series, start);
 		GridPane grid = new GridPane();
 		grid.setHgap(10);
 		grid.setVgap(10);
 		grid.setPadding(new Insets(20));
-		grid.addRow(0, new Label(serverLabel), servers);
-		grid.addRow(1, new Label(instrumentLabel), instruments);
-		grid.addRow(2, new Label(timeFrameLabel), timeFrames);
+		fields.addRows(grid, 0);
 		String removeEmptyText = session.getString(TRXTexts.Chart.SERIES_REMOVE_EMPTY);
 		CheckBox removeEmpty = new CheckBox(removeEmptyText);
 		boolean barSlots = (initial == null || initial.mode() == TimeAxisMode.BAR_SLOTS);
@@ -391,57 +265,19 @@ public class SeriesChooser {
 		DialogPane pane = dialog.getDialogPane();
 		pane.getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
 		pane.setContent(grid);
-		Forms.focusFirst(dialog, servers);
+		ComboBox<String> first = fields.getFirst();
+		Forms.focusFirst(dialog, first);
 		Optional<ButtonType> result = dialog.showAndWait();
 		boolean accepted = result.isPresent() && result.get() == ButtonType.OK;
 		if (!accepted) {
 			return null;
 		}
-
-		String serverId = servers.getValue();
-		String instrumentId = instruments.getValue();
-		String timeFrameId = timeFrames.getValue();
+		Series chosen = fields.getSeries();
+		if (chosen == null) {
+			return null;
+		}
 		TimeAxisMode mode = removeEmpty.isSelected() ? TimeAxisMode.BAR_SLOTS : TimeAxisMode.ALL_SLOTS;
-		for (Series one : series) {
-			boolean chosen = one.serverId().equals(serverId) && one.instrumentId().equals(instrumentId)
-					&& one.timeFrameId().equals(timeFrameId);
-			if (chosen) {
-				Choice choice = new Choice(one, mode);
-				return choice;
-			}
-		}
-		return null;
-	}
-
-	/**
-	 * @param texts The converter that shows the codes with their descriptions.
-	 * @return A combo box of codes, not editable.
-	 */
-	private static ComboBox<String> createCombo(CodeConverter texts) {
-		ComboBox<String> combo = new ComboBox<>();
-		combo.setConverter(texts);
-		combo.setPrefWidth(COMBO_WIDTH);
-		return combo;
-	}
-
-	/**
-	 * Selects a code in a combo box if it is one of its items, otherwise the
-	 * first item.
-	 *
-	 * @param combo The combo box.
-	 * @param code  The code to keep, or null.
-	 */
-	private static void select(ComboBox<String> combo, String code) {
-		List<String> items = combo.getItems();
-		if (code != null && items.contains(code)) {
-			combo.setValue(code);
-			return;
-		}
-		if (items.isEmpty()) {
-			combo.setValue(null);
-			return;
-		}
-		String first = items.get(0);
-		combo.setValue(first);
+		Choice choice = new Choice(chosen, mode);
+		return choice;
 	}
 }

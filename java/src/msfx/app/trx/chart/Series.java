@@ -24,9 +24,11 @@ package msfx.app.trx.chart;
  * @param instrumentId          The code of the instrument.
  * @param instrumentDescription The description of the instrument.
  * @param timeFrameId           The code of the time frame.
+ * @param timeFrameUnit         The unit of the time frame, one of the units of
+ *                              <code>CatalogProviderTRX</code>, like M or H.
  * @param timeFrameDescription  The description of the time frame.
  * @author Miquel Sas
  */
 public record Series(String serverId, String serverDescription, String instrumentId, String instrumentDescription,
-		String timeFrameId, String timeFrameDescription) {
+		String timeFrameId, String timeFrameUnit, String timeFrameDescription) {
 }

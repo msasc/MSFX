@@ -33,7 +33,7 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
-import msfx.app.trx.action.ActionExportTrainingData;
+import msfx.app.trx.action.ActionGenerateForecastData;
 import msfx.app.trx.action.ActionSampleChart;
 import msfx.app.trx.action.ActionSampleMessage;
 import msfx.app.trx.action.ActionSampleTask;
@@ -207,9 +207,9 @@ public class TRXApp extends Application {
 		root.add(samples);
 
 		MenuOption training = new MenuOption(TRXTexts.Menu.TRAINING);
-		Action exportAction = new ActionExportTrainingData(desktop);
-		MenuOption export = new MenuOption(TRXTexts.Menu.EXPORT_TRAINING, exportAction);
-		training.add(export);
+		Action generateAction = new ActionGenerateForecastData(desktop);
+		MenuOption generate = new MenuOption(TRXTexts.Menu.GENERATE_FORECAST, generateAction);
+		training.add(generate);
 		Action trainAction = new ActionTrainModel(desktop);
 		MenuOption train = new MenuOption(TRXTexts.Menu.TRAIN_MODEL, trainAction);
 		training.add(train);

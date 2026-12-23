@@ -13,10 +13,10 @@
 # limitations under the License.
 """Tests the reading and the checks of the datasets of a curve.
 
-On the small dataset of the tests, and on the real one when the root of the
-training data is given with ``--root`` and the dataset is there,
-whose values are checked against the spine computed from its definition
-(``small_dataset``).
+On the small datasets of the tests, of the trend spine and of the moving
+average, and on the real ones when the root of the training data is given
+with ``--root`` and the datasets are there, whose values are checked against
+the curves computed from their definitions (``small_dataset``).
 
 Author: Miquel Sas
 """
@@ -26,7 +26,19 @@ from typing import Any
 
 import numpy as np
 import pytest
-from small_dataset import HALF, SIZE, TAIL, TEST_START, VALIDATION_START, Change, known_at, spine_and_sigma
+from small_dataset import (
+    HALF,
+    PERIOD,
+    SIZE,
+    SMA,
+    TEST_START,
+    TREND_SPINE,
+    VALIDATION_START,
+    Change,
+    known_at,
+    moving_average,
+    spine,
+)
 
 from msfx.data import curves
 
@@ -35,20 +47,27 @@ def test_load_maps_the_arrays(write: Callable[..., curves.Dataset]) -> None:
     """The arrays are mapped with the sizes and the cut of the manifest."""
     small = write()
     assert small.size == SIZE
-    assert small.half_width == HALF
-    assert small.sigma_tail == TAIL
-    assert small.sigma_from == TAIL
+    assert small.width == PERIOD
     assert small.curve_tail == HALF
     assert small.curve_from == HALF
     assert small.period("validation") == curves.Period("validation", VALIDATION_START, TEST_START)
-    assert isinstance(small.prov_sigma, np.memmap)
+    assert isinstance(small.prov_curve, np.memmap)
+
+
+def test_load_without_provisional_bars(write: Callable[..., curves.Dataset]) -> None:
+    """A curve that looks only back has no provisional file, and a tail of zero."""
+    small = write(kind=SMA)
+    assert small.curve_tail == 0
+    assert small.prov_curve.shape == (SIZE, 0)
+    assert small.curve_from == PERIOD - 1
+    assert curves.check(small) == []
 
 
 def test_load_refuses_another_format(write: Callable[..., curves.Dataset]) -> None:
     """A format this module does not read is refused."""
 
     def change(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
-        manifest["format"] = curves.FORMAT + 1
+        manifest["format"] = curves.FORMAT - 1
 
     with pytest.raises(ValueError, match="format"):
         write(change)
@@ -68,9 +87,19 @@ def test_load_refuses_a_wrong_shape(write: Callable[..., curves.Dataset]) -> Non
     """An array whose shape is not the one of the manifest is refused."""
 
     def change(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
-        arrays["prov_spine"] = arrays["prov_spine"][:, 1:]
+        arrays["prov_curve"] = arrays["prov_curve"][:, 1:]
 
-    with pytest.raises(ValueError, match="prov_spine"):
+    with pytest.raises(ValueError, match="prov_curve"):
+        write(change)
+
+
+def test_load_refuses_a_tail_not_of_the_indicator(write: Callable[..., curves.Dataset]) -> None:
+    """A provisional file whose bars are not those the indicator tells is refused."""
+
+    def change(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
+        manifest["indicator"]["provisionalBars"] = HALF + 1
+
+    with pytest.raises(ValueError, match="provisional bars"):
         write(change)
 
 
@@ -90,14 +119,19 @@ def _low_above_open(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> 
     arrays["bars"][20, 2] = arrays["bars"][20, 0] + 0.01
 
 
+def _nan_in_curve(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
+    """Puts a NaN in the final curve of a bar with its whole window."""
+    arrays["curve"][500] = np.nan
+
+
 def _nan_in_provisional(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
-    """Puts a NaN in the provisional sigma of a bar that exists."""
-    arrays["prov_sigma"][500, 3] = np.nan
+    """Puts a NaN in the provisional curve of a bar that exists."""
+    arrays["prov_curve"][500, 3] = np.nan
 
 
 def _reversed_provisional(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
-    """Reverses the order of the provisional spine, newest first."""
-    arrays["prov_spine"][HALF:] = arrays["prov_spine"][HALF:, ::-1]
+    """Reverses the order of the provisional curve, newest first."""
+    arrays["prov_curve"][HALF:] = arrays["prov_curve"][HALF:, ::-1]
 
 
 def _shifted_cut(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
@@ -111,8 +145,9 @@ def _shifted_cut(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> Non
     [
         (_swap_times, "times"),
         (_low_above_open, "low"),
-        (_nan_in_provisional, "provisional sigma"),
-        (_reversed_provisional, "oldest provisional spine"),
+        (_nan_in_curve, "final curve"),
+        (_nan_in_provisional, "provisional curve has NaN"),
+        (_reversed_provisional, "oldest provisional curve"),
         (_shifted_cut, "validation"),
     ],
 )
@@ -123,20 +158,31 @@ def test_check_reports_problems(write: Callable[..., curves.Dataset], change: Ch
     assert any(problem in text for text in problems), problems
 
 
+def test_check_reports_a_nan_without_provisional_bars(write: Callable[..., curves.Dataset]) -> None:
+    """A NaN in the final curve of a moving average, after its first window, is reported."""
+    small = write(_nan_in_curve, SMA)
+    problems = curves.check(small)
+    assert any("final curve" in text for text in problems), problems
+
+
 def test_real_dataset_checks(real: curves.Dataset) -> None:
-    """The dataset of the scenario has no problems."""
+    """The datasets of the scenario have no problems."""
     assert curves.check(real) == []
 
 
 def test_real_dataset_matches_the_definition(real: curves.Dataset) -> None:
-    """The values exported by Java match the spine computed here from its definition."""
-    half = real.half_width
+    """The values exported by Java match the curve computed here from its definition."""
     bars = np.asarray(real.bars)
-    spine, sigma = spine_and_sigma(bars, half)
-    np.testing.assert_allclose(real.spine[:, 0], spine, rtol=0, atol=1e-9)
-    np.testing.assert_allclose(real.spine[:, 1], sigma, rtol=0, atol=1e-9)
+    kind = real.manifest["indicator"]["kind"]
+    if kind == SMA:
+        average = moving_average(bars, real.width)
+        np.testing.assert_allclose(real.curve, average, rtol=0, atol=1e-9)
+        assert real.curve_tail == 0
+        return
+    assert kind == TREND_SPINE
+    half = real.curve_tail
+    np.testing.assert_allclose(real.curve, spine(bars, half), rtol=0, atol=1e-9)
     ts = np.linspace(0, real.size - 1, 25).astype(int)
     for t in ts:
-        known_spine, known_sigma = known_at(bars, t, half)
-        np.testing.assert_allclose(real.prov_spine[t], known_spine, rtol=1e-6, err_msg=f"spine at {t}")
-        np.testing.assert_allclose(real.prov_sigma[t], known_sigma, rtol=1e-5, err_msg=f"sigma at {t}")
+        known = known_at(bars, t, half)
+        np.testing.assert_allclose(real.prov_curve[t], known, rtol=1e-6, err_msg=f"curve at {t}")

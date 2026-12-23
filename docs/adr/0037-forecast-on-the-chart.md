@@ -1,7 +1,8 @@
 # 0037. The forecast on the chart, models back from Python as ONNX
 
 - Date: 2026-12-22
-- Status: Accepted
+- Status: Accepted; contracts of format 3, the curve of any indicator of the
+  chart, see the note of 2026-12-23 at the end
 
 ## Context
 
@@ -91,3 +92,16 @@ resize keeps the last bar where it was from the right edge.
   the JavaFX thread.
 - Later: forecasts along a range of bars, several forecasts at a time to
   compare models, the end of the series with real sessions.
+
+## Note, 2026-12-23: the curve of any indicator, contracts of format 3
+
+- The contract names the curve by the kind of its indicator in the closed
+  list of the chart (`IndicatorKind`, like `TREND_SPINE` or `SMA`) and its
+  period, and adds the factors of the context and the horizon ([0036](0036-training-launched-from-trx.md));
+  `ModelCatalog` lists only contracts of format 3 and creates the curve of any
+  kind the chart knows, without the band (`TrainingCurves`).
+- A curve that looks only back, like the moving average, has no provisional
+  bars: the model is given the final curve up to t and its forecast starts at
+  t + 1; the dialog shows a dash for its skill over the provisional bars.
+- Contracts of format 2 are no longer listed: their datasets are of format 1
+  ([0031](0031-training-datasets.md)), exported and trained again.

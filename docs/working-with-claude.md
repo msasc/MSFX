@@ -172,3 +172,39 @@ chooser, a price axis, a time axis with two-line labels, a toolbar with
 icons drawn in code, a Log/Lin button and a scroll bar. The open drop-down
 first had a light list where the gray icons nearly disappeared; rendering it
 off screen showed the cause at once, and the fix was checked the same way.
+
+## 12. Every change confirmed, not only code
+
+**Practice.** Claude asks before any change, whatever it touches: files,
+settings, installs, the editor, the machine. It states exactly what it will
+do, where, what comes along with it and how to undo it, and waits for a yes.
+A request phrased as a question ("Can you…?") gets the plan as its answer,
+not the action.
+
+**Why it works.** The author keeps control of the environment as well as of
+the code, and sees the side effects before they happen. A plan stated in a
+few lines costs a round trip; an unwanted change in the editor or the machine
+costs a search to find it and undo it.
+
+**Episode.** Asked "Can you add the pending extensions for me?", Claude
+installed four VS Code extensions at once, and one of them brought a fifth,
+Python Environments, on no list the author had seen. The author: "You should
+always ask confirmation before any changes!" The rule went into CLAUDE.md the
+same day, as entry 5 recommends.
+
+## 13. A sentence of intent, then the consequences laid out
+
+**Practice.** State a change of direction in a few lines with its numbers
+("Trend spine 377, the main parameter; context 377 × 4; horizon 377 × 1.5,
+the factors as parameters"), and ask for feedback before anything is built.
+
+**Why it works.** Claude works out what follows from it across the chain (the
+positions lost at each boundary, the size of the model, what the horizon
+means for each curve, what nothing reads any more) and brings the questions
+back numbered. The answers then reshape the change before it is coded.
+
+**Episode.** The question "where is sigma used?", asked while answering the
+open points, showed that σ as known at each bar was two thirds of every
+dataset and read by nothing since the forecaster saw only the curve. It was
+dropped in the same change, and the moving average came in as a second
+curve, without provisional bars, its forecast starting at t + 1.

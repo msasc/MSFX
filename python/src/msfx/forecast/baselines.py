@@ -14,8 +14,9 @@
 """The baselines of the forecast of a curve, and the errors that compare them.
 
 The target of a set is the final curve from its first provisional bar,
-t - tail + 1, to t + horizon. The baselines forecast it with the curve as
-known at t, without learning:
+t - tail + 1, to t + horizon, from t + 1 for a curve without provisional
+bars. The baselines forecast it with the curve as known at t, without
+learning:
 
 - B0, provisional: the provisional values as they are, and after t the last
   one held flat.

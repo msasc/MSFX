@@ -176,13 +176,18 @@ public final class ForecastDialog {
 	/**
 	 * @param model A model.
 	 * @return Its skill on the test period, over the bars after t and over the
-	 *         provisional ones.
+	 *         provisional ones, a dash if the curve has none.
 	 */
 	private static String describeSkill(ForecastModel model) {
 		StringBuilder text = new StringBuilder();
 		text.append(skill(model.testFuture()));
 		text.append(" / ");
-		text.append(skill(model.testProvisional()));
+		double provisional = model.testProvisional();
+		if (Double.isNaN(provisional)) {
+			text.append("-");
+		} else {
+			text.append(skill(provisional));
+		}
 		return text.toString();
 	}
 

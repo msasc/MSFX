@@ -71,9 +71,10 @@ public final class TRXTexts {
 		 */
 		public static final Text TRAINING = new Text("trx.menu.training", "Training");
 		/**
-		 * The export of the training data.
+		 * The generation of the training data of the forecast scheme.
 		 */
-		public static final Text EXPORT_TRAINING = new Text("trx.menu.training.export", "Export the training data");
+		public static final Text GENERATE_FORECAST = new Text("trx.menu.training.generate_forecast",
+				"Generate forecast training data");
 		/**
 		 * The training of a model, launched in Python.
 		 */
@@ -143,16 +144,36 @@ public final class TRXTexts {
 	}
 
 	/**
-	 * The texts of the training: the export of its data and the runs launched
-	 * in Python.
+	 * The texts of the training: the generation of its data and the runs
+	 * launched in Python.
 	 */
 	public static final class Training {
 		private Training() { }
 
 		/**
-		 * The title of the execution of the export of the training data.
+		 * The title of the dialog and of the execution of the generation of the
+		 * forecast training data.
 		 */
-		public static final Text EXPORT_TITLE = new Text("trx.training.export.title", "Export of the training data");
+		public static final Text GENERATE_TITLE = new Text("trx.training.generate.title",
+				"Generation of forecast training data");
+		/**
+		 * The message when there are no series of intraday time frames.
+		 */
+		public static final Text NO_SERIES = new Text("trx.training.generate.no_series",
+				"There are no quotes of a time frame of minutes or hours.");
+		/**
+		 * The label of the curve of the dataset, a kind of indicator.
+		 */
+		public static final Text CURVE = new Text("trx.training.generate.curve", "Curve");
+		/**
+		 * The label of the period of the curve.
+		 */
+		public static final Text PERIOD = new Text("trx.training.generate.period", "Period");
+		/**
+		 * The message when the dataset exists.
+		 */
+		public static final Text DATASET_EXISTS = new Text("trx.training.generate.exists",
+				"The dataset exists and is never rewritten: remove its folder by hand to generate it again.");
 		/**
 		 * The title of the dialog that prepares a run.
 		 */
@@ -165,7 +186,7 @@ public final class TRXTexts {
 		 * The message when there are no datasets.
 		 */
 		public static final Text NO_DATASETS = new Text("trx.training.train.no_datasets",
-				"There are no datasets in the root of the training data: export one first.");
+				"There are no datasets in the root of the training data: generate one first.");
 		/**
 		 * The message while the settings are validated.
 		 */

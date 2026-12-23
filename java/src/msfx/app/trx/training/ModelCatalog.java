@@ -34,7 +34,7 @@ import msfx.lib.ui.chart.forecast.ForecastModels;
 import msfx.lib.ui.chart.forecast.ForecastPeriod;
 import msfx.lib.ui.chart.forecast.Forecaster;
 import msfx.lib.ui.chart.indicators.Indicator;
-import msfx.lib.ui.chart.indicators.TrendSpine;
+import msfx.lib.ui.chart.indicators.IndicatorKind;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONEntry;
 import msfx.lib.util.json.JSONObject;
@@ -45,8 +45,9 @@ import msfx.lib.util.json.JSONObject;
  * <code>model.json</code>, and its ONNX file. A chart gets the models of its
  * series, {@link #forSeries(String, String, String)}: the runs whose contract
  * names the same server, instrument and time frame, the newest first. Only
- * contracts of format 2, which carry the series, the periods, the skill and the
- * checks, are listed, and only curves the chart knows, the trend spine.
+ * contracts of format 3, which carry the series, the periods, the skill and the
+ * checks, and name the curve by the kind of its indicator, are listed, and only
+ * curves of a kind the chart knows.
  * <p>
  * A model is opened once, in an ONNX Runtime session kept by the catalog for
  * every chart, so opening it again from another chart reuses it.
@@ -74,16 +75,7 @@ public class ModelCatalog {
 	/**
 	 * The format of the contracts listed.
 	 */
-	private static final int FORMAT = 2;
-	/**
-	 * The name of the trend spine in a contract.
-	 */
-	private static final String TREND_SPINE = "TrendSpine";
-	/**
-	 * The deviations of the band of the curve, of no use: the curve is the first
-	 * line, without the band.
-	 */
-	private static final double NO_BAND_DEVIATIONS = 2.0;
+	private static final int FORMAT = 3;
 
 	/**
 	 * The models opened, by the name of their run.
@@ -200,17 +192,24 @@ public class ModelCatalog {
 	/**
 	 * Creates the indicator of the curve of a model, as the chart computes it.
 	 *
-	 * @param curve The curve in the contract: its name and its period.
-	 * @return The indicator, or null if the chart does not know the curve.
+	 * @param curve The curve in the contract: the kind of its indicator and its
+	 *              period.
+	 * @return The indicator, or null if the chart does not know the kind.
 	 */
 	private static Indicator createCurve(JSONObject curve) {
-		String name = curve.get("name").getString();
-		if (!TREND_SPINE.equals(name)) {
+		String name = curve.get("kind").getString();
+		IndicatorKind kind = null;
+		for (IndicatorKind known : IndicatorKind.values()) {
+			if (known.name().equals(name)) {
+				kind = known;
+			}
+		}
+		if (kind == null) {
 			return null;
 		}
 		int period = curve.get("period").getNumber().intValue();
-		TrendSpine spine = new TrendSpine(period, false, NO_BAND_DEVIATIONS);
-		return spine;
+		Indicator indicator = TrainingCurves.create(kind, period);
+		return indicator;
 	}
 
 	/**
@@ -238,7 +237,12 @@ public class ModelCatalog {
 		}
 		JSONObject test = contract.get("skill").getObject().get("test").getObject();
 		double future = test.get("future").getNumber().doubleValue();
-		double provisional = test.get("provisional").getNumber().doubleValue();
+		// A curve without provisional bars, like the moving average, has no skill
+		// over them.
+		double provisional = Double.NaN;
+		if (test.contains("provisional")) {
+			provisional = test.get("provisional").getNumber().doubleValue();
+		}
 		ForecastModel model = new ForecastModel(name, curve, context, tail, horizon, periods, future, provisional);
 		return model;
 	}

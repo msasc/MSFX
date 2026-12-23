@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Locale;
 
 import msfx.app.trx.chart.QuotesBarSource;
+import msfx.app.trx.chart.Series;
+import msfx.app.trx.chart.SeriesChooser;
 import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.app.trx.training.ModelCatalog;
 import msfx.lib.db.DBEngine;
@@ -35,13 +37,14 @@ import msfx.lib.util.json.JSONObject;
 
 /**
  * Checks the whole chain of a forecast between Java and Python, on the local
- * msfx database: for every model of the series of the scenario in the root of
+ * msfx database: for every model of every series with quotes in the root of
  * the training data found in the class path, and for every check sample of its
  * contract, the chart computes the curve as known at the bar of the sample
  * from the bars of QUOTES, runs the model with ONNX Runtime and compares its
  * forecast with the one Python computed on its dataset. They must be equal up
  * to the rounding of float32, which shows that the chart gives the model
- * exactly what it was trained on. Manual.
+ * exactly what it was trained on. Manual, launched with the module path of
+ * JavaFX, which the reading of the series needs.
  *
  * @author Miquel Sas
  */
@@ -64,47 +67,87 @@ public class CheckForecastChain {
 		db.addSchema(CatalogProviderTRX.SCHEMA_DAT);
 		db.getCatalog().addProvider(new CatalogProviderTRX());
 		boolean passed = true;
+		int checked = 0;
 		try {
-			QuotesBarSource source = new QuotesBarSource(db, "TD", "EURUSD", "H01");
-			long period = source.getPeriod().toMillis();
-			long seriesFirstSlot = Slots.slotOf(source.getFirstTime(), period);
-			long seriesLastSlot = Slots.slotOf(source.getLastTime(), period);
+			SeriesChooser chooser = new SeriesChooser(db);
+			List<Series> all = chooser.readSeries();
 			ModelCatalog catalog = new ModelCatalog();
-			ForecastModels models = catalog.forSeries("TD", "EURUSD", "H01");
-			List<ForecastModel> listed = models.list();
-			if (listed.isEmpty()) {
-				System.out.println("No models of the series: FAILED");
+			for (Series series : all) {
+				checked += checkSeries(db, catalog, series);
+			}
+			if (checked == 0) {
+				System.out.println("No models of any series: FAILED");
 				passed = false;
 			}
-			for (ForecastModel model : listed) {
-				Forecaster forecaster = models.open(model);
-				JSONObject contract = ModelCatalog.readContract(model.name());
-				JSONArray checks = contract.get("checks").getArray();
-				for (JSONEntry entry : checks) {
-					JSONObject check = entry.getObject();
-					long time = check.get("time").getNumber().longValue();
-					JSONArray expected = check.get("forecast").getArray();
-					long slot = Slots.slotOf(time, period);
-					Forecast forecast = Forecast.compute(source, model, forecaster, slot, seriesFirstSlot,
-							seriesLastSlot);
-					double[] values = forecast.getValues();
-					double largest = 0;
-					for (int k = 0; k < values.length; k++) {
-						double python = expected.get(k).getNumber().doubleValue();
-						double difference = Math.abs(values[k] - python) / Math.abs(python);
-						largest = Math.max(largest, difference);
-					}
-					boolean same = forecast.getSlot() == slot && values.length == expected.size()
-							&& largest <= TOLERANCE;
-					passed &= same;
-					String line = String.format(Locale.ROOT, "%s at %d: %d values, largest relative difference %.1e, %s",
-							model.name(), time, values.length, largest, same ? "OK" : "FAILED");
-					System.out.println(line);
-				}
-			}
+		} catch (IllegalStateException exc) {
+			System.out.println(exc.getMessage());
+			passed = false;
 		} finally {
 			db.close();
 		}
 		System.out.println(passed ? "Forecast chain: PASSED" : "Forecast chain: FAILED");
+	}
+
+	/**
+	 * Checks the samples of every model of a series.
+	 *
+	 * @param db      The engine of the database.
+	 * @param catalog The catalog of the models.
+	 * @param series  The series.
+	 * @return The number of models checked.
+	 * @throws Exception             If the models, the bars or the contracts can
+	 *                               not be read.
+	 * @throws IllegalStateException If a sample differs, after printing every
+	 *                               sample of the series.
+	 */
+	private static int checkSeries(DBEngine db, ModelCatalog catalog, Series series) throws Exception {
+		String serverId = series.serverId();
+		String instrumentId = series.instrumentId();
+		String timeFrameId = series.timeFrameId();
+		ForecastModels models = catalog.forSeries(serverId, instrumentId, timeFrameId);
+		List<ForecastModel> listed = models.list();
+		if (listed.isEmpty()) {
+			return 0;
+		}
+		QuotesBarSource source = new QuotesBarSource(db, serverId, instrumentId, timeFrameId);
+		long period = source.getPeriod().toMillis();
+		long seriesFirstSlot = Slots.slotOf(source.getFirstTime(), period);
+		long seriesLastSlot = Slots.slotOf(source.getLastTime(), period);
+		boolean passed = true;
+		for (ForecastModel model : listed) {
+			Forecaster forecaster = models.open(model);
+			JSONObject contract = ModelCatalog.readContract(model.name());
+			JSONArray checks = contract.get("checks").getArray();
+			for (JSONEntry entry : checks) {
+				JSONObject check = entry.getObject();
+				long time = check.get("time").getNumber().longValue();
+				JSONArray expected = check.get("forecast").getArray();
+				long slot = Slots.slotOf(time, period);
+				Forecast forecast = Forecast.compute(source, model, forecaster, slot, seriesFirstSlot, seriesLastSlot);
+				double[] values = forecast.getValues();
+				double largest = 0;
+				for (int k = 0; k < values.length; k++) {
+					double python = expected.get(k).getNumber().doubleValue();
+					double difference = Math.abs(values[k] - python) / Math.abs(python);
+					largest = Math.max(largest, difference);
+				}
+				boolean same = forecast.getSlot() == slot && values.length == expected.size() && largest <= TOLERANCE;
+				passed &= same;
+				String line = String.format(Locale.ROOT, "%s at %d: %d values, largest relative difference %.1e, %s",
+						model.name(), time, values.length, largest, same ? "OK" : "FAILED");
+				System.out.println(line);
+			}
+		}
+		if (!passed) {
+			StringBuilder msg = new StringBuilder();
+			msg.append("A sample of a model of ");
+			msg.append(instrumentId);
+			msg.append(" ");
+			msg.append(timeFrameId);
+			msg.append(" differs");
+			throw new IllegalStateException(msg.toString());
+		}
+		int count = listed.size();
+		return count;
 	}
 }

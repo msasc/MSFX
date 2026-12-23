@@ -11,14 +11,15 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""A small dataset for the tests, and the spine computed from its definition.
+"""Small datasets for the tests, and their curves computed from their definitions.
 
-The spine is implemented here from its definition in the manifest,
-independent of the Java one: a Gaussian kernel of a sixth of the window over
-the mean of the open, high, low and close, cut at the ends of the series, and
-sigma, the weighted deviation of the residuals over the same window. It makes
-the small dataset, a random walk of hourly bars with the layout of an export,
-and checks the values that Java exported in the real dataset.
+The curves are implemented here from their definitions in the manifest,
+independent of the Java ones: the trend spine, a Gaussian kernel of a sixth
+of the window over the mean of the open, high, low and close, cut at the ends
+of the series; and the simple moving average of the closes, without a value
+before its first whole window. They make the small datasets, a random walk of
+hourly bars with the layout of an export, one per curve, and check the values
+that Java exported in the real datasets.
 
 Author: Miquel Sas
 """
@@ -32,10 +33,14 @@ import numpy as np
 
 from msfx.data import curves
 
+TREND_SPINE = "TREND_SPINE"
+"""The kind of the indicator of the trend spine, as Java names it."""
+SMA = "SMA"
+"""The kind of the indicator of the simple moving average, as Java names it."""
 HALF = 30
-"""The half width of the spine of the small dataset, a period of 61."""
-TAIL = 2 * HALF
-"""The provisional bars of sigma of the small dataset."""
+"""The half width of the spine of the small dataset, its provisional bars."""
+PERIOD = 2 * HALF + 1
+"""The period of the curves of the small datasets, 61."""
 SIZE = 1800
 """The hourly bars of the small dataset, from 2020-01-01 to mid March."""
 VALIDATION_START = 31 * 24
@@ -47,7 +52,9 @@ CONTEXT = 150
 HORIZON = 15
 """The horizon of the sets cut from the small dataset."""
 NAME = "SMALL"
-"""The name of the small dataset."""
+"""The name of the small dataset of the trend spine."""
+SMA_NAME = "SMALL-SMA"
+"""The name of the small dataset of the moving average."""
 HOUR = 3_600_000
 """One hour, in milliseconds."""
 START = 1_577_836_800_000
@@ -95,26 +102,41 @@ def weighted_mean(values: np.ndarray, kernel: np.ndarray) -> np.ndarray:
     return means
 
 
-def spine_and_sigma(bars: np.ndarray, half: int) -> tuple[np.ndarray, np.ndarray]:
-    """Computes the spine and sigma of some bars, cut at both ends.
+def spine(bars: np.ndarray, half: int) -> np.ndarray:
+    """Computes the trend spine of some bars, cut at both ends.
 
     Args:
         bars: The bars, open, high, low and close.
         half: The half width.
 
     Returns:
-        The spine and sigma at each bar.
+        The spine at each bar.
     """
     kernel = weights(half)
     prices = bars.mean(axis=1)
-    spine = weighted_mean(prices, kernel)
-    residuals = (prices - spine) ** 2
-    sigma = np.sqrt(weighted_mean(residuals, kernel))
-    return spine, sigma
+    values = weighted_mean(prices, kernel)
+    return values
 
 
-def known_at(bars: np.ndarray, t: int, half: int) -> tuple[np.ndarray, np.ndarray]:
-    """Computes the provisional spine and sigma as known at a bar.
+def moving_average(bars: np.ndarray, period: int) -> np.ndarray:
+    """Computes the simple moving average of the closes of some bars.
+
+    Args:
+        bars: The bars, open, high, low and close.
+        period: The bars averaged.
+
+    Returns:
+        The average at each bar, NaN before the first whole window.
+    """
+    closes = bars[:, 3]
+    sums = np.convolve(closes, np.ones(period), mode="valid")
+    values = np.full(len(closes), np.nan)
+    values[period - 1 :] = sums / period
+    return values
+
+
+def known_at(bars: np.ndarray, t: int, half: int) -> np.ndarray:
+    """Computes the provisional spine as known at a bar.
 
     Args:
         bars: The bars of the series.
@@ -122,21 +144,17 @@ def known_at(bars: np.ndarray, t: int, half: int) -> tuple[np.ndarray, np.ndarra
         half: The half width.
 
     Returns:
-        The spine of the last half bars and sigma of the last 2 * half bars up
-        to t, oldest first, NaN before the first bar.
+        The spine of the last half bars up to t, oldest first, NaN before the
+        first bar.
     """
-    tail = 2 * half
-    # The values of the tails need the bars of their windows and of the windows
-    # of their fits: a slice longer than that gives the same values.
-    first = max(0, t - 4 * tail)
-    spine, sigma = spine_and_sigma(bars[first : t + 1], half)
-    known_spine = np.full(half, np.nan)
-    known_sigma = np.full(tail, np.nan)
-    spine_count = min(half, len(spine))
-    sigma_count = min(tail, len(sigma))
-    known_spine[half - spine_count :] = spine[len(spine) - spine_count :]
-    known_sigma[tail - sigma_count :] = sigma[len(sigma) - sigma_count :]
-    return known_spine, known_sigma
+    # The values of the tail need the bars of their windows: a slice longer
+    # than that gives the same values.
+    first = max(0, t - 4 * half)
+    values = spine(bars[first : t + 1], half)
+    known = np.full(half, np.nan)
+    count = min(half, len(values))
+    known[half - count :] = values[len(values) - count :]
+    return known
 
 
 def random_bars(size: int, seed: int = 0) -> np.ndarray:
@@ -159,85 +177,93 @@ def random_bars(size: int, seed: int = 0) -> np.ndarray:
     return bars
 
 
-def make_arrays() -> dict[str, np.ndarray]:
-    """Computes the arrays of the small dataset.
+def make_arrays(kind: str = TREND_SPINE) -> dict[str, np.ndarray]:
+    """Computes the arrays of a small dataset.
+
+    Args:
+        kind: The kind of the indicator of the curve.
 
     Returns:
         The arrays, by the name of their file without the extension.
     """
     bars = random_bars(SIZE)
-    spine, sigma = spine_and_sigma(bars, HALF)
-    prov_spine = np.empty((SIZE, HALF), dtype=np.float32)
-    prov_sigma = np.empty((SIZE, TAIL), dtype=np.float32)
-    for t in range(SIZE):
-        known_spine, known_sigma = known_at(bars, t, HALF)
-        prov_spine[t] = known_spine
-        prov_sigma[t] = known_sigma
     times = START + HOUR * np.arange(SIZE, dtype=np.int64)
-    arrays = {
-        "time": times,
-        "bars": bars,
-        "spine": np.stack([spine, sigma], axis=1),
-        "prov_spine": prov_spine,
-        "prov_sigma": prov_sigma,
-    }
+    if kind == SMA:
+        arrays = {"time": times, "bars": bars, "curve": moving_average(bars, PERIOD)}
+        return arrays
+    prov_curve = np.empty((SIZE, HALF), dtype=np.float32)
+    for t in range(SIZE):
+        prov_curve[t] = known_at(bars, t, HALF)
+    arrays = {"time": times, "bars": bars, "curve": spine(bars, HALF), "prov_curve": prov_curve}
     return arrays
 
 
-def manifest() -> dict[str, Any]:
-    """Returns the manifest of the small dataset.
+def manifest(kind: str = TREND_SPINE) -> dict[str, Any]:
+    """Returns the manifest of a small dataset.
+
+    Args:
+        kind: The kind of the indicator of the curve.
 
     Returns:
         The manifest.
     """
+    tail = 0 if kind == SMA else HALF
     files = [
         {"name": "time.npy", "dtype": "int64", "shape": "[n]"},
         {"name": "bars.npy", "dtype": "float64", "shape": "[n, 4]"},
-        {"name": "spine.npy", "dtype": "float64", "shape": "[n, 2]"},
-        {"name": "prov_spine.npy", "dtype": "float32", "shape": f"[n, {HALF}]"},
-        {"name": "prov_sigma.npy", "dtype": "float32", "shape": f"[n, {TAIL}]"},
+        {"name": "curve.npy", "dtype": "float64", "shape": "[n]"},
     ]
+    if tail > 0:
+        files.append({"name": "prov_curve.npy", "dtype": "float32", "shape": f"[n, {tail}]"})
+    final = (
+        {"curveFrom": PERIOD - 1, "curveTo": SIZE - 1}
+        if kind == SMA
+        else {"curveFrom": HALF, "curveTo": SIZE - 1 - HALF}
+    )
     cut = {
         "training": {"from": "2020-01-01T00:00:00Z", "to": "2020-01-31", "fromIndex": 0, "toIndex": VALIDATION_START},
         "validation": {"from": "2020-02-01", "to": "2020-02-29", "fromIndex": VALIDATION_START, "toIndex": TEST_START},
         "test": {"from": "2020-03-01", "to": "2020-03-15T23:00:00Z", "fromIndex": TEST_START, "toIndex": SIZE},
     }
+    name = SMA_NAME if kind == SMA else NAME
     content = {
         "format": curves.FORMAT,
         "kind": curves.KIND,
-        "name": NAME,
+        "name": name,
         "series": {
             "server": "TEST",
-            "instrument": NAME,
+            "instrument": name,
             "timeFrame": "H01",
             "bars": SIZE,
             "firstBar": "2020-01-01T00:00:00Z",
             "lastBar": "2020-03-15T23:00:00Z",
         },
-        "indicator": {"name": "TrendSpine", "period": 2 * HALF + 1, "halfWidth": HALF},
-        "final": {"spineFrom": HALF, "spineTo": SIZE - 1 - HALF, "sigmaFrom": TAIL, "sigmaTo": SIZE - 1 - TAIL},
+        "indicator": {"kind": kind, "name": kind, "period": PERIOD, "provisionalBars": tail},
+        "final": final,
         "files": files,
         "cut": cut,
     }
     return content
 
 
-def write(root: Path, arrays: dict[str, np.ndarray], change: Change | None = None) -> Path:
-    """Writes the small dataset, changed or not, in a folder of datasets.
+def write(root: Path, arrays: dict[str, np.ndarray], change: Change | None = None, kind: str = TREND_SPINE) -> Path:
+    """Writes a small dataset, changed or not, in a folder of datasets.
 
     Args:
         root: The folder of the datasets.
-        arrays: The arrays of the small dataset, copied before any change.
+        arrays: The arrays of the small dataset of the kind, copied before any
+            change.
         change: A change of the arrays and the manifest, or None.
+        kind: The kind of the indicator of the curve.
 
     Returns:
         The folder of the dataset.
     """
     copies = {key: array.copy() for key, array in arrays.items()}
-    content = manifest()
+    content = manifest(kind)
     if change is not None:
         change(copies, content)
-    folder = root / NAME
+    folder = root / content["name"]
     folder.mkdir(parents=True, exist_ok=True)
     for key, array in copies.items():
         np.save(folder / f"{key}.npy", array)

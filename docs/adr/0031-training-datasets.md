@@ -3,7 +3,10 @@
 - Date: 2026-12-20
 - Status: Accepted; the datasets of a curve moved to `datasets\curves` and
   their reading split between `data.curves` and `forecast.sets` by
-  [0033](0033-organization-of-the-training-code.md)
+  [0033](0033-organization-of-the-training-code.md); format 2, the curve of
+  any indicator of the chart chosen at the export and no σ, and the series
+  chosen with a cut by shares of its bars, see the notes of 2026-12-23 at the
+  end
 
 ## Context
 
@@ -85,3 +88,73 @@ overlap almost entirely: set *t* and set *t*+1 share all but one bar.
   plan (ONNX recommended); the evaluation settings, the final training on all
   the data, walk-forward validation and the versions of the models in
   production are later steps.
+
+## Note, 2026-12-23: the curve chosen at the export, format 2
+
+- **The curve is chosen at the export**: a kind of indicator of the chart,
+  from its closed list (`IndicatorKind`: the trend spine or the simple moving
+  average for now), and its period, in a dialog before the export
+  (`app.trx.training.ExportDialog`). The series and the calendar cut stay
+  fixed in the task until a second instrument comes.
+- **The name tells the server and the curve**: `TD-EURUSD-H01-TS377`,
+  `TD-EURUSD-H01-SMA377`, since the models are foreseen per instrument and
+  server (plan 4.4).
+- **σ is dropped.** Since [0032](0032-forecast-of-a-curve-from-its-points.md)
+  the forecast uses the curve alone, and σ as known at each bar was two thirds
+  of the dataset (211 of 325 MB) with nothing reading it. A scheme that needs
+  the band will export it, as its own kind or a later format, when its work
+  starts ([0033](0033-organization-of-the-training-code.md)).
+- **The files of format 2**: `time.npy`, `bars.npy`, `curve.npy` (the final
+  curve, float64, NaN where the indicator has no value yet), and
+  `prov_curve.npy` only when the indicator has provisional bars. The moving
+  average looks only back: its value at *t* is already final, so its dataset
+  has no provisional file, and its forecast starts at *t*+1. The manifest
+  tells the kind, the period, the provisional bars and the bars back and
+  ahead of the indicator, and the first and last bars whose final curve has
+  its whole window.
+- **The check of the export** compares the value known at *t* of bar
+  *t* - tail with the final one, up to a relative 1e-12: the running sum of
+  the moving average, summed from the first bar of the series for the final
+  curve and from its window for the known one, differs in the last bits. The
+  trend spine stays exactly equal. Python checks the oldest provisional value
+  in units of the mean change of the curve per bar (at most one; 0.17 for the
+  spine of 377).
+- The trend spine of 377 bars is now 118 MB, the moving average 7 MB. The
+  datasets of format 1 must be exported again.
+
+## Note, 2026-12-23: the series chosen, the cut by shares of its bars
+
+- **The series is chosen** in the dialog of the generation, server,
+  instrument and time frame, linked as in the chart's chooser
+  (`app.trx.chart.SeriesFields`, shared by both), before the curve and its
+  period. Only the time frames of minutes and hours are offered: the daily
+  bars of the test server are UTC days with a short bar every Sunday, waiting
+  for their rebuild from the hourly bars, and the weekly ones come after.
+- **The cut is by shares of the bars of each series**, the author's decision:
+  70 % for training, 15 % for validation, the rest for test, each boundary
+  moved back to the first bar of its UTC day so a period never splits a day.
+  The manifest keeps the dates and the first bar of each period, and tells
+  the rule. Every series gets a balanced training, the indexes of the test
+  server (from 2013) as much as the pairs (from 2003).
+- **Considered and not chosen**: the same dates for every series, today's
+  (training to 2018, validation to 2021) or moved for the shortest history
+  (training to 2021, validation to 2023). They keep the test years equal
+  across instruments; with the shares, EURUSD H01 is tested from 2023-05 and
+  SP500 M30 from 2025-02.
+- **Consequences to keep in sight**: a skill compared across instruments mixes
+  the instrument with the market of its test years; and when models of
+  several instruments are combined, as the portfolio plan foresees, one
+  instrument may have trained on the years another is tested on (correlated
+  markets leak), and the test of the combination can only start after every
+  model's validation. The plan's earlier "same calendar cut for every
+  instrument" is superseded for now; the question comes back with the
+  combination of models.
+- **Renamed**: the export of the training data is now the generation of the
+  forecast training data (Training > Generate forecast training data;
+  `ActionGenerateForecastData`, `TaskGenerateForecastData`,
+  `ForecastDataDialog`): the data of the forecast scheme, each scheme with
+  its own generation ([0033](0033-organization-of-the-training-code.md)).
+  "Export" above is kept as history.
+- No guard yet for a dataset too large for one Java array or the heap (M05
+  with a long period), nor for a series with a period without bars: the
+  author's decision, to come back if a case shows it.

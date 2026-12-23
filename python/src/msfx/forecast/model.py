@@ -113,7 +113,7 @@ class CurveForecaster(nn.Module):
 
         Returns:
             The curve of the bars t - tail + 1 to t + horizon, as prices,
-            (b, tail + horizon).
+            (b, tail + horizon); from t + 1 without provisional bars.
         """
         log_curve = torch.log(curve_known)
         log_last = log_curve[:, -1:]
@@ -123,9 +123,13 @@ class CurveForecaster(nn.Module):
         hidden = torch.nn.functional.gelu(self.hidden(features.flatten(1)))
         corrections = self.output(hidden)
 
-        known = curve[:, self.context - self.tail :]
         held = curve[:, -1:].expand(-1, self.horizon)
-        baseline = torch.cat([known, held], dim=1)
+        baseline = held
+        # Decided when the model is created: a curve without provisional bars,
+        # like the moving average, has only the held part.
+        if self.tail > 0:
+            known = curve[:, self.context - self.tail :]
+            baseline = torch.cat([known, held], dim=1)
         forecast = torch.exp((baseline + corrections) * scale + log_last)
         return forecast
 

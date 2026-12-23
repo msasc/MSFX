@@ -15,11 +15,13 @@
 
 A dataset of a curve is a folder with the whole series of an instrument in
 NumPy files and a JSON manifest (ADR 0031): the times, the bars, the final
-curve, here the trend spine, with its deviation sigma, and the values of the
-spine and sigma as known at each bar, the provisional tails. Bar i is row i
-of every array. The curve is final at a bar t up to t - tail, its
-provisional bars; the later values known at t are those of the provisional
-file.
+curve of an indicator of the chart, the trend spine or the simple moving
+average, and, if the indicator has provisional bars, the curve as known at
+each bar, its provisional tail. Bar i is row i of every array. The curve is
+final at a bar t up to t - tail; the later values known at t are those of the
+provisional file. An indicator that looks only back, like the moving
+average, has no provisional bars: its curve at t is already final, and the
+dataset has no provisional file.
 
 This module reads and checks the dataset, whatever the scheme that uses it;
 how a scheme cuts its sets is the scheme's own (``msfx.forecast.sets``).
@@ -36,17 +38,18 @@ import numpy as np
 
 from msfx.data import manifests
 
-FORMAT = 1
-"""The version of the layout of the datasets that this module reads."""
+FORMAT = 2
+"""The version of the layout of the datasets that this module reads: 2 has
+the curve of any indicator and no sigma."""
 KIND = "curves"
 """The kind of the datasets that this module reads, written in their manifest
 and the name of their folder."""
 PERIODS = ("training", "validation", "test")
 """The periods of the calendar cut, in order."""
-PROVISIONAL_LIMIT = 0.01
+PROVISIONAL_LIMIT = 1.0
 """The largest difference allowed between the oldest provisional value of
-the spine, one bar from being final, and the final one, as a share of
-sigma."""
+the curve, one bar from being final, and the final one, in units of the mean
+change of the curve per bar."""
 
 
 @dataclass(frozen=True)
@@ -73,20 +76,18 @@ class Dataset:
         manifest: The manifest.
         time: The start of each bar, UTC milliseconds, int64 (n).
         bars: The open, high, low and close, float64 (n, 4).
-        spine: The final spine and sigma, float64 (n, 2).
-        prov_spine: At row t, the spine of the last bars as known at t, oldest
-            first, float32 (n, half width).
-        prov_sigma: At row t, sigma of the last bars as known at t, oldest
-            first, float32 (n, sigma tail).
+        curve: The final curve, float64 (n), NaN at the first bars if the
+            indicator leaves them without a value.
+        prov_curve: At row t, the curve of the last bars as known at t, oldest
+            first, float32 (n, tail); with no provisional bars, empty (n, 0).
     """
 
     name: str
     manifest: dict[str, Any]
     time: np.ndarray
     bars: np.ndarray
-    spine: np.ndarray
-    prov_spine: np.ndarray
-    prov_sigma: np.ndarray
+    curve: np.ndarray
+    prov_curve: np.ndarray
 
     @property
     def size(self) -> int:
@@ -94,29 +95,19 @@ class Dataset:
         return len(self.time)
 
     @property
-    def half_width(self) -> int:
-        """The provisional bars of the spine at each bar, its half width."""
-        return self.prov_spine.shape[1]
-
-    @property
-    def sigma_tail(self) -> int:
-        """The provisional bars of sigma at each bar, twice the half width."""
-        return self.prov_sigma.shape[1]
-
-    @property
-    def sigma_from(self) -> int:
-        """The first bar whose final sigma has its whole window."""
-        return self.manifest["final"]["sigmaFrom"]
+    def width(self) -> int:
+        """The width of the curve, the period of its indicator."""
+        return self.manifest["indicator"]["period"]
 
     @property
     def curve_tail(self) -> int:
-        """The provisional bars of the curve forecast at each bar."""
-        return self.half_width
+        """The provisional bars of the curve at each bar, zero if none."""
+        return self.prov_curve.shape[1]
 
     @property
     def curve_from(self) -> int:
         """The first bar whose final curve has its whole window."""
-        return self.manifest["final"]["spineFrom"]
+        return self.manifest["final"]["curveFrom"]
 
     def period(self, name: str) -> Period:
         """Returns a period of the calendar cut.
@@ -147,8 +138,9 @@ def load(name: str, root: Path) -> Dataset:
 
     Raises:
         ValueError: If the manifest is not of a dataset of a curve, its format
-            is not the one this module reads, or an array does not have the
-            type or the shape the manifest gives.
+            is not the one this module reads, an array does not have the type
+            or the shape the manifest gives, or the provisional file does not
+            match the provisional bars of the indicator.
     """
     folder = root / name
     manifest = manifests.read(folder)
@@ -157,7 +149,7 @@ def load(name: str, root: Path) -> Dataset:
         raise ValueError(f"{name}: kind {kind}, not a dataset of a curve; export it again")
     version = manifest["format"]
     if version != FORMAT:
-        raise ValueError(f"{name}: format {version}, this module reads format {FORMAT}")
+        raise ValueError(f"{name}: format {version}, this module reads format {FORMAT}; export it again")
     size = manifest["series"]["bars"]
     arrays = {}
     for entry in manifest["files"]:
@@ -170,14 +162,19 @@ def load(name: str, root: Path) -> Dataset:
             )
         key = file_name.removesuffix(".npy")
         arrays[key] = array
+    tail = manifest["indicator"]["provisionalBars"]
+    provisional = arrays.get("prov_curve")
+    if provisional is None:
+        provisional = np.empty((size, 0), dtype=np.float32)
+    if provisional.shape[1] != tail:
+        raise ValueError(f"{name}: {provisional.shape[1]} provisional bars, the indicator has {tail}")
     dataset = Dataset(
         name=name,
         manifest=manifest,
         time=arrays["time"],
         bars=arrays["bars"],
-        spine=arrays["spine"],
-        prov_spine=arrays["prov_spine"],
-        prov_sigma=arrays["prov_sigma"],
+        curve=arrays["curve"],
+        prov_curve=provisional,
     )
     return dataset
 
@@ -204,12 +201,12 @@ def _parse_shape(text: str, size: int) -> tuple[int, ...]:
 def check(dataset: Dataset) -> list[str]:
     """Checks a dataset.
 
-    The times increase; the bars are coherent and positive; the final spine
-    and sigma are finite and sigma is not negative; the provisional values are
-    NaN exactly before the first bar; the cut is contiguous and matches the
-    dates of its periods; and the oldest provisional value of the spine, one
-    bar from being final, is close to the final one, which would not hold with
-    a wrong layout of the files.
+    The times increase; the bars are coherent and positive; the final curve
+    is finite and positive from its first bar with a whole window; the
+    provisional values, if any, are NaN exactly before the first bar; the cut
+    is contiguous and matches the dates of its periods; and the oldest
+    provisional value of the curve, one bar from being final, is close to the
+    final one, which would not hold with a wrong layout of the file.
 
     Args:
         dataset: The dataset.
@@ -233,55 +230,64 @@ def check(dataset: Dataset) -> list[str]:
     if not np.all(lows > 0):
         problems.append("a price not positive")
 
-    spine = np.asarray(dataset.spine)
-    if not np.all(np.isfinite(spine)):
-        problems.append("a final spine or sigma not finite")
-    if not np.all(spine[:, 1] >= 0):
-        problems.append("a final sigma negative")
+    curve = np.asarray(dataset.curve[dataset.curve_from :])
+    if not (np.all(np.isfinite(curve)) and np.all(curve > 0)):
+        problems.append("a final curve not finite or not positive")
 
-    problems.extend(_check_provisional_nans("spine", dataset.prov_spine))
-    problems.extend(_check_provisional_nans("sigma", dataset.prov_sigma))
+    if dataset.curve_tail > 0:
+        problems.extend(_check_provisional_nans(dataset.prov_curve))
+        gap = provisional_gap(dataset)
+        if not gap <= PROVISIONAL_LIMIT:
+            problems.append(f"the oldest provisional curve differs from the final one by {gap:.2f} bars of change")
     problems.extend(_check_cut(dataset))
-
-    ratio = provisional_spine_gap(dataset)
-    if not ratio <= PROVISIONAL_LIMIT:
-        problems.append(f"the oldest provisional spine differs from the final one by {ratio:.2%} of sigma")
     return problems
 
 
-def provisional_spine_gap(dataset: Dataset) -> float:
-    """Measures the oldest provisional value of the spine against the final.
-
-    At bar t, the oldest provisional value is the one of bar t - half width +
-    1, whose window lacks only its last bar: it must be very close to the
-    final value of that bar.
+def change_per_bar(dataset: Dataset) -> float:
+    """Measures how much the final curve moves per bar, over the whole series.
 
     Args:
         dataset: The dataset.
 
     Returns:
-        The largest difference over all the bars, as a share of the final sigma
-        of the bar.
+        The mean absolute change of the log of the curve from one bar to the
+        next, the unit of the errors of the forecasts.
     """
-    first = dataset.half_width - 1
-    oldest = np.asarray(dataset.prov_spine[first:, 0], dtype=np.float64)
-    spine = np.asarray(dataset.spine)
-    final = spine[: dataset.size - first, 0]
-    sigma = spine[: dataset.size - first, 1]
-    positive = sigma > 0
-    ratios = np.abs(oldest[positive] - final[positive]) / sigma[positive]
-    largest = float(np.max(ratios))
+    curve = np.asarray(dataset.curve[dataset.curve_from :])
+    changes = np.diff(np.log(curve))
+    mean = float(np.mean(np.abs(changes)))
+    return mean
+
+
+def provisional_gap(dataset: Dataset) -> float:
+    """Measures the oldest provisional value of the curve against the final.
+
+    At bar t, the oldest provisional value is the one of bar t - tail + 1,
+    whose window lacks only its last bar: it must be very close to the final
+    value of that bar.
+
+    Args:
+        dataset: The dataset, with provisional bars.
+
+    Returns:
+        The largest difference over all the bars, between the logs, in units
+        of the mean change of the curve per bar.
+    """
+    first = max(dataset.curve_tail - 1, dataset.curve_from)
+    oldest = np.asarray(dataset.prov_curve[first:, 0], dtype=np.float64)
+    final = np.asarray(dataset.curve[first - dataset.curve_tail + 1 : dataset.size - dataset.curve_tail + 1])
+    differences = np.abs(np.log(oldest) - np.log(final))
+    largest = float(np.max(differences)) / change_per_bar(dataset)
     return largest
 
 
-def _check_provisional_nans(line: str, provisional: np.ndarray) -> list[str]:
-    """Checks that a provisional file has NaN exactly before the first bar.
+def _check_provisional_nans(provisional: np.ndarray) -> list[str]:
+    """Checks that the provisional file has NaN exactly before the first bar.
 
     Row t holds the bars t - tail + 1 to t, so column k is before the first
     bar when k < tail - 1 - t.
 
     Args:
-        line: The name of the line, spine or sigma.
         provisional: The provisional values, (n, tail).
 
     Returns:
@@ -296,7 +302,7 @@ def _check_provisional_nans(line: str, provisional: np.ndarray) -> list[str]:
     rest_ok = not np.any(np.isnan(provisional[tail - 1 :]))
     if head_ok and rest_ok:
         return []
-    return [f"the provisional {line} has NaN where a bar exists, or a value before the first bar"]
+    return ["the provisional curve has NaN where a bar exists, or a value before the first bar"]
 
 
 def _check_cut(dataset: Dataset) -> list[str]:

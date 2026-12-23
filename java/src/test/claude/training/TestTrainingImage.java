@@ -68,8 +68,9 @@ import msfx.lib.util.json.JSONObject;
  * an image of each step to look at it. The class path holds the Python module
  * and a root of training data with a dataset of a curve.
  * <ol>
- * <li>The dialog of the run, with the settings proposed; a context too short,
- * and the problem the validation tells; the context restored and OK.</li>
+ * <li>The dialog of the run, with the settings proposed; a context factor that
+ * gives too few bars for any curve, and the problem the validation tells; the
+ * factor restored and OK.</li>
  * <li>Three runs of the settings validated, with the seeds 0, 1 and 2, in a
  * pool of two: the first runs to its end, the second is stopped after some
  * seconds, the third waits for a free place and is stopped while it waits.</li>
@@ -146,7 +147,7 @@ public class TestTrainingImage extends Application {
 			saveNode(pane, "dialog");
 			TextField first = (TextField) pane.lookup(".text-field");
 			context[0] = first.getText();
-			first.setText("100");
+			first.setText("0.02");
 			Button ok = (Button) pane.lookupButton(ButtonType.OK);
 			ok.fire();
 		};

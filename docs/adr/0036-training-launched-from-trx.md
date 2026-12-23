@@ -1,7 +1,8 @@
 # 0036. Training launched from TRX, Python as the engine
 
 - Date: 2026-12-22
-- Status: Accepted
+- Status: Accepted; the context and the horizon as factors of the width of
+  the curve, see the note of 2026-12-23 at the end
 
 ## Context
 
@@ -53,7 +54,8 @@ measures and the export at the end are not counted.
 **Schemes as a closed list.** `msfx.schemes` lists the schemes, each with the
 kinds of datasets it trains on, its settings proposed from the manifest (the
 forecast: context 2w, horizon w/4 for a curve of width w, the rest the
-defaults), its validation and its run. The manifest of a dataset tells its
+defaults; factors of the width since the note at the end), its validation
+and its run. The manifest of a dataset tells its
 `kind`, the name of its folder and its reader.
 
 **No absolute path in the code.** Java finds two folders in its class path,
@@ -104,3 +106,23 @@ several training scenarios show them.
   is to be measured on longer runs.
 - The console shows the warnings PyTorch writes while exporting to ONNX.
 - An execution waiting for a free place shows the state "Counting".
+
+## Note, 2026-12-23: the context and the horizon as factors of the width
+
+- **The settings are factors of the width of the curve**, the main
+  parameter, the period of its indicator: Context factor and Horizon factor,
+  numbers, proposed as those of the scenario, 4 and 1.5, for any dataset. The
+  scheme turns them into bars with the width from the manifest, rounding half
+  up: 1508 and 566 bars for a width of 377 (1.5 × 377 = 565.5 gives 566).
+- **The validation checks the bars**: the context at least the provisional
+  bars of the curve and the 11 bars B1 needs for its last slope, the horizon
+  at least one bar.
+- **The run keeps both**: `config.json` has the bars and the factors, and the
+  contract of the model (format 3) adds the factors as information; the chart
+  uses the bars.
+- **The skill summary** reports the bars at a quarter, a half, three
+  quarters and the whole of the horizon, and the bar t when the curve has
+  provisional bars, instead of fixed distances.
+- With a horizon of 1.5 widths the far bars of the forecast lie past
+  everything known at t: their skill is expected near zero, and the skill per
+  bar shows where it ends for each curve.

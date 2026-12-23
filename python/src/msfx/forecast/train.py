@@ -26,8 +26,9 @@ settings (``msfx.launcher``). A run:
 2. Trains the model on batches of training positions drawn at random,
    evaluates it on the validation positions several times per epoch, keeps
    the best version and stops when the validation does not improve.
-3. Measures B0, B1 and the model on validation and test, bar by bar, with the
-   skill against B0, and draws it.
+3. Measures B0, B1 and the model on training, validation and test, bar by
+   bar, with the skill against B0, and draws it: the training period tells
+   what the model learned of the bars it saw, the others how it generalizes.
 4. Exports the model, with its normalization, to ONNX, and checks that ONNX
    Runtime gives the outputs of PyTorch.
 
@@ -67,18 +68,26 @@ from msfx.common.runs import Report, create_run, write_json  # noqa: E402
 from msfx.data import curves  # noqa: E402
 from msfx.forecast import baselines, schedule  # noqa: E402
 from msfx.forecast import sets as fs  # noqa: E402
-from msfx.forecast.config import SCHEME, Config  # noqa: E402
+from msfx.forecast.config import SCHEME, Config, bars  # noqa: E402
 from msfx.forecast.model import CurveForecaster, normalized_errors  # noqa: E402
 
-DISTANCES = (0, 24, 47, 94)
-"""The bars after t whose skill the summary reports, those within the horizon."""
+DISTANCE_SHARES = (0.25, 0.5, 0.75, 1.0)
+"""The shares of the horizon at whose bars after t the summary reports the
+skill, besides the bar t itself when the curve has provisional bars."""
 ONNX_CHECK_SETS = 256
 """The test sets on which ONNX Runtime is compared with PyTorch."""
 CHECK_SAMPLES = 3
 """The test positions whose forecasts the contract gives for Java to check."""
-CONTRACT_FORMAT = 2
-"""The version of the contract of the model: 2 adds the series, the periods,
-the skill and the checks, so the contract stands without its dataset."""
+MEASURED = ("training", "validation", "test")
+"""The periods measured at the end of a run. The training period shows what
+the model learned of the bars it saw: a skill near zero there too means it
+can not learn the task from its input; a high one with low skill on the other
+periods, that it memorizes."""
+CONTRACT_FORMAT = 3
+"""The version of the contract of the model: 2 added the series, the periods,
+the skill and the checks, so the contract stands without its dataset; 3 names
+the curve by the kind of its indicator, of any indicator of the chart, and
+adds the factors of the context and the horizon."""
 
 
 def _tensors(sets: fs.Sets, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
@@ -192,6 +201,26 @@ def _offsets(data: curves.Dataset, config: Config) -> np.ndarray:
     return offsets
 
 
+def _distances(offsets: np.ndarray, horizon: int) -> list[int]:
+    """Returns the bars after t whose skill the summary reports.
+
+    Args:
+        offsets: The offsets of the target bars relative to t.
+        horizon: The bars of the horizon.
+
+    Returns:
+        The bar t itself if it is a target bar, then the bars at the shares of
+        the horizon, like 24, 47, 71 and 94 for a horizon of 94, without
+        repeating one.
+    """
+    distances = [0] if offsets[0] <= 0 else []
+    for share in DISTANCE_SHARES:
+        distance = max(1, bars(horizon, share))
+        if distance not in distances:
+            distances.append(distance)
+    return distances
+
+
 def _summary(skill: np.ndarray, offsets: np.ndarray, horizon: int) -> dict[str, float]:
     """Summarizes a skill: at some distances after t and over each part.
 
@@ -202,13 +231,12 @@ def _summary(skill: np.ndarray, offsets: np.ndarray, horizon: int) -> dict[str, 
 
     Returns:
         The skill at each distance, and its mean over the provisional part (up
-        to t) and the future part (after t).
+        to t), if the curve has one, and over the future part (after t).
     """
     summary = {}
-    for distance in DISTANCES:
-        if distance <= horizon:
-            index = int(np.nonzero(offsets == distance)[0][0])
-            summary[f"t+{distance}"] = float(skill[index])
+    for distance in _distances(offsets, horizon):
+        index = int(np.nonzero(offsets == distance)[0][0])
+        summary[f"t+{distance}"] = float(skill[index])
     provisional = offsets <= 0
     future = offsets > 0
     if np.any(provisional):
@@ -256,8 +284,8 @@ def _plot(metrics: dict[str, Any], offsets: np.ndarray, path: Path) -> None:
         offsets: The offsets of the target bars relative to t.
         path: The image file.
     """
-    figure, axes = plt.subplots(1, 2, figsize=(12, 4.5), sharey=True)
-    for axis, period in zip(axes, ("validation", "test"), strict=True):
+    figure, axes = plt.subplots(1, len(MEASURED), figsize=(18, 4.5), sharey=True)
+    for axis, period in zip(axes, MEASURED, strict=True):
         skill = metrics[period]["skill"]
         axis.plot(offsets, skill["model"], label="model")
         axis.plot(offsets, skill["b1"], label="B1 slope", linestyle="--")
@@ -389,9 +417,11 @@ def _contract(
             "instrument": series["instrument"],
             "timeFrame": series["timeFrame"],
         },
-        "curve": {"name": indicator["name"], "period": indicator["period"]},
+        "curve": {"kind": indicator["kind"], "period": indicator["period"]},
         "context": config.context,
         "horizon": config.horizon,
+        "contextFactor": config.context_factor,
+        "horizonFactor": config.horizon_factor,
         "tail": tail,
         "seed": config.seed,
         "periods": _periods(data),
@@ -407,7 +437,7 @@ def _contract(
             "name": "forecast",
             "dtype": "float32",
             "shape": ["batch", tail + config.horizon],
-            "description": f"the final curve of bars t - {tail - 1} to t + {config.horizon}, as prices",
+            "description": f"the final curve of bars t - {tail} + 1 to t + {config.horizon}, as prices",
         },
         "onnxCheck": {"sets": ONNX_CHECK_SETS, "largestRelativeDifference": difference},
     }
@@ -421,7 +451,7 @@ def run_name(config: Config) -> str:
         config: The settings.
 
     Returns:
-        The dataset and the seed, like EURUSD-H01-W377-s0, so that two runs of
+        The dataset and the seed, like TD-EURUSD-H01-TS377-s0, so that two runs of
         one dataset started at the same second differ by their seed.
     """
     name = f"{config.dataset}-s{config.seed}"
@@ -565,11 +595,11 @@ def train(config: Config, datasets: Path, runs: Path, progress: Progress | None 
     torch.save(best_state, folder / "model.pt")
     offsets = _offsets(data, config)
     metrics: dict[str, Any] = {"offsets": offsets.tolist(), "bestEpoch": best_point}
-    for period in ("validation", "test"):
+    for period in MEASURED:
         metrics[period] = _period_metrics(model, data, positions[period], config, device)
     write_json(folder / "metrics.json", metrics)
     _plot(metrics, offsets, folder / "skill.png")
-    for period in ("validation", "test"):
+    for period in MEASURED:
         for name, label in (("model", "model"), ("b1", "B1 slope")):
             summary = metrics[period]["summary"][name]
             parts = "  ".join(f"{key} {value:+.3f}" for key, value in summary.items())

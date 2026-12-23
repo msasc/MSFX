@@ -17,7 +17,8 @@ A set is a position t: its context, the curve of the bars up to t as known
 at t, and its target, the final curve from its first provisional bar to the
 horizon. At t the curve is final up to t - tail; the later values of the
 context are taken from the provisional file, so no input depends on a bar
-after t.
+after t. A curve without provisional bars, like the moving average, is final
+up to t, and its target starts at t + 1.
 
 Run with ``uv run python -m msfx.forecast.sets --root <root>`` from the
 ``python`` folder, the root being the one of the training data:
@@ -120,12 +121,13 @@ def cut(
 
     context_offsets = np.arange(-(context - 1), 1)
     context_index = positions_array[:, None] + context_offsets[None, :]
-    curve_known = dataset.spine[context_index, 0]
-    curve_known[:, context - tail :] = dataset.prov_spine[positions_array]
+    curve_known = dataset.curve[context_index]
+    if tail > 0:
+        curve_known[:, context - tail :] = dataset.prov_curve[positions_array]
 
     target_offsets = np.arange(-(tail - 1), horizon + 1)
     target_index = positions_array[:, None] + target_offsets[None, :]
-    target = dataset.spine[target_index, 0]
+    target = dataset.curve[target_index]
     times = dataset.time[positions_array]
     sets = Sets(t=positions_array, time=times, curve_known=curve_known, target=target)
     return sets
@@ -145,14 +147,17 @@ def summary(dataset: curves.Dataset, context: int = config.CONTEXT, horizon: int
     series = dataset.manifest["series"]
     first = series["firstBar"]
     last = series["lastBar"]
+    indicator = dataset.manifest["indicator"]
     lines = [f"{dataset.name}: {dataset.size:,} bars, {first} to {last}"]
+    lines.append(f"curve {indicator['kind']} {dataset.width}, {dataset.curve_tail} provisional bars")
     lines.append(f"context {context}, horizon {horizon}, target {dataset.curve_tail + horizon} bars of the curve")
     for name in curves.PERIODS:
         period = dataset.period(name)
         valid = positions(dataset, name, context, horizon)
         lines.append(f"{name:<11} {period.start:>7,} - {period.end:>7,}  positions {len(valid):>7,}")
-    gap = curves.provisional_spine_gap(dataset)
-    lines.append(f"oldest provisional spine against the final: at most {gap:.3%} of sigma")
+    if dataset.curve_tail > 0:
+        gap = curves.provisional_gap(dataset)
+        lines.append(f"oldest provisional curve against the final: at most {gap:.3f} bars of change")
     return lines
 
 

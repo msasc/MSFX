@@ -362,7 +362,9 @@ Proposed by Claude and agreed (2026-12-18), step by step:
   global without the instrument tested, global then fine-tuned; prices
   normalized (logarithm relative to the price at *t*, divided by the recent
   σ); the same calendar cut for every instrument, since correlated
-  instruments would leak; 5 instruments in 2 families are enough to start,
+  instruments would leak (superseded for now on 2026-12-23 by the cut by
+  shares of each series, see the first scenario; the question comes back
+  when models are combined); 5 instruments in 2 families are enough to start,
   not to conclude: more to download from Dukascopy before deciding.
   The author foresees (2026-12-22) models per instrument and server, nearly
   sure per instrument: the major currency pairs oscillate in ranges set by
@@ -503,6 +505,44 @@ parameters and the instruments.
   off screen (`TestForecastImage`): at the last bar into the future, in the
   test period, a bar too early, the periods zoomed out. Next: the author
   looks at forecasts and decides the refinements.
+- **The scenario changed by the author** (2026-12-23): the width of the
+  curve is the main parameter, the **context and the horizon factors of it**,
+  given as settings of a run: context 4w and horizon 1.5w, 1508 and 566 bars
+  for w = 377, rounding half up. The curve itself is **chosen at the export**:
+  the kind of indicator of the chart, the trend spine or the simple moving
+  average for now, and its period; the dataset names the server and the
+  curve (`TD-EURUSD-H01-TS377`, `TD-EURUSD-H01-SMA377`). **σ dropped** from
+  the datasets (format 2): nothing used it since ADR 0032, and it was two
+  thirds of their size. The moving average looks only back: no provisional
+  bars, the forecast from *t*+1. Notes in ADR 0031, 0036 and 0037; contracts
+  of format 3. Valid positions of the spine with the new context and
+  horizon: 95,478 in training, 17,961 in validation, 30,091 in test. First
+  runs, seed 0 (test skill against B0 after *t*): the moving average
+  **+0.50** (+0.71 at *t*+142, +0.49 at *t*+283, +0.27 at *t*+425, +0.17 at
+  *t*+566; B1 +0.31), as expected easier, its curve lagging half a window;
+  the trend spine **−0.06** (+0.08 at *t*, −0.04 at *t*+142, −0.12 at
+  *t*+566; B1 −0.05), worse than the curve held, best at half an epoch, and
+  its provisional part far below B0 (−147, unfloored where B0 is almost
+  exact). The long horizon of the spine needs work before its forecasts mean
+  anything.
+- **Other instruments and time frames** (author, 2026-12-23), before looking
+  at improvements of the algorithm: the export renamed **Generate forecast
+  training data**, its dialog choosing the **series** (server, instrument,
+  time frame) besides the curve and its period; only minutes and hours for
+  now, the daily bars waiting for their rebuild and the weekly ones after.
+  The **calendar cut by shares** of each series, 70/15/15 at whole days, the
+  author's choice over the same dates for all: every series gets a balanced
+  training, at the cost of test years that differ by instrument (EURUSD H01
+  from 2023-05, SP500 M30 from 2025-02) and of care when models are combined
+  (ADR 0031, note). No guards for very large datasets or empty periods yet.
+  First runs, seed 0, test skill after *t*: EURJPY H01 spine −0.01 (B1
+  −0.10), SP500 M30 spine +0.02 (B1 −0.16): near the curve held, as EURUSD.
+- **The skill on the training period** (2026-12-23), measured with
+  validation and test at the end of every run, to tell a model that can not
+  learn from one that memorizes. EURUSD H01, seed 0, after *t*: spine +0.13
+  on training, −0.05 validation, −0.04 test; moving average +0.62, +0.49,
+  +0.49. Next, **the author's own tests** from TRX: shorter horizon factors
+  (0.5, 0.25), and several seeds per setting before comparing.
 - **Later steps**, out of the first scenario: once the setup is decided, the
   final model trained on all the data with the same settings (patterns
   change, the latest data matters); walk-forward validation, several cuts in

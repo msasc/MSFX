@@ -83,11 +83,20 @@ desktop and task concurrency packages) must be as well defined as possible.
   `PriceScale`, `Ticks` (round values of the price labels), `TimeTicks`
   (calendar labels of the time axis).
   TRX implements the source over QUOTES in `app.trx.chart`, where
-  `SeriesChooser` asks for the server, instrument and time frame to chart.
-  `app.trx.training`: `TaskExportTrainingData`, the export of a training
-  dataset (`util.NumPy` writes the arrays), launched from the Training folder
-  of the menu by `app.trx.action.ActionExportTrainingData` in an execution
-  view; the training launched in Python (ADR 0036): `TrainingFolders` (the
+  `SeriesChooser` reads the series with quotes and asks for the server,
+  instrument and time frame to chart, with `SeriesFields` (the three linked
+  combo boxes, shared with the generation of the training data).
+  `app.trx.training`: `TaskGenerateForecastData`, the generation of a
+  dataset of the forecast scheme, a series and the curve of an indicator of
+  the chart, cut 70/15/15 by shares of its bars at whole days (`util.NumPy`
+  writes the arrays), launched from the Training folder of the menu
+  (Generate forecast training data) by
+  `app.trx.action.ActionGenerateForecastData` in an execution view, after
+  `ForecastDataDialog` (the series, of minutes or hours only, the kind of the
+  curve and its period); `TrainingCurves`
+  (the indicator of a curve by kind and period, without the band, and its
+  code in the names of the datasets, like `TD-EURUSD-H01-TS377`); the
+  training launched in Python (ADR 0036): `TrainingFolders` (the
   root of the training data and the Python module, found in the class path),
   `PythonLauncher` (the commands and the protocol of `msfx.launcher`),
   `TrainingDialog` (the dataset and its settings, validated by Python),
@@ -124,9 +133,11 @@ desktop and task concurrency packages) must be as well defined as possible.
   run told to TRX as `@msfx` lines, and its stop from the standard input),
   `scheme` (what a scheme gives to TRX: settings, validation, run); `data`,
   the readers of the datasets by kind: `manifests` (the manifest of any
-  kind), `curves` (maps and checks a dataset of a curve); `forecast`,
-  scheme 1, the forecast of a curve from its own points: `config` (the first
-  scenario as defaults, the `Config` of a run), `sets` (the valid positions
+  kind), `curves` (maps and checks a dataset of a curve, with or without
+  provisional bars); `forecast`, scheme 1, the forecast of a curve from its
+  own points: `config` (the first scenario as defaults, the context and the
+  horizon as factors of the width of the curve turned into bars half up, the
+  `Config` of a run), `sets` (the valid positions
   and the sets, `uv run python -m msfx.forecast.sets --root <root>` prints
   the summary), `baselines` (B0 the provisional curve held, B1 its last
   slope extended, the errors in units of the curve's own change per bar),
@@ -139,11 +150,11 @@ desktop and task concurrency packages) must be as well defined as possible.
   `model.onnx` and `model.json`, its contract), `scheme` (the settings
   proposed for a dataset, their validation, the run). Experiments, trading
   and portfolio schemes come as packages beside `forecast` when their work
-  starts. The tests share a small synthetic dataset
-  (`tests/small_dataset.py`). How the whole forecast system works, for a
+  starts. The tests share small synthetic datasets, of a trend spine and of
+  a moving average (`tests/small_dataset.py`). How the whole forecast system works, for a
   reader new to it: [docs/forecast-system.md](docs/forecast-system.md).
   Tests in `python/tests`, run with `uv run pytest`, and with
-  `--root=<root>` (with the equals sign) for the real dataset. The data of
+  `--root=<root>` (with the equals sign) for the real datasets. The data of
   the training lives outside the repository, in `F:\TRX_TRAIN` on this
   machine, marked by `msfx-training.json` and added to the class path of
   TRX: datasets by kind, runs by scheme. Setting up a machine:
@@ -175,11 +186,15 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   native Windows, four spaces, f-strings and Google docstrings
   ([0030](docs/adr/0030-python-environment.md)). Training datasets: a folder
   per export in `F:\TRX_TRAIN\datasets`, never rewritten, with the whole
-  series in NumPy files (bars without empty slots, the final spine and σ, and
-  the provisional tails as known at each bar, all computed in Java by the
-  chart's indicator) and a JSON manifest with the calendar cut; Python cuts
-  the sets by position, context and horizon set per run; the first scenario
-  fixed in constants ([0031](docs/adr/0031-training-datasets.md)). The
+  series in NumPy files (bars without empty slots, the final curve of an
+  indicator of the chart, its kind and period chosen at the export, and its
+  provisional tail as known at each bar if it has one, all computed in Java
+  by the chart's indicator; no σ since format 2) and a JSON manifest with the
+  calendar cut; Python cuts the sets by position, context and horizon set
+  per run; the series chosen at the generation, minutes and hours only for
+  now, and the cut by shares of each series' bars, 70/15/15, so instruments
+  are tested on different years
+  ([0031](docs/adr/0031-training-datasets.md)). The
   forecast of a curve from its own points: the curve as known at t in, the
   final curve out, no prices and no band
   ([0032](docs/adr/0032-forecast-of-a-curve-from-its-points.md)). The
@@ -191,7 +206,8 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   the stop through the standard input (or its end), the total the latest
   end revised at each validation, a closed list of schemes by the kind of
   the dataset, the root of the data and the module found in the class path
-  and passed to Python, two runs at a time
+  and passed to Python, two runs at a time; the context and the horizon
+  given as factors of the width of the curve, 4 and 1.5 proposed
   ([0036](docs/adr/0036-training-launched-from-trx.md)).
 - **Sessions.** Self-contained, nothing shared between them; a static
   registry by identifier, the desktop session as `MASTER`
@@ -306,7 +322,10 @@ the fixed rows of `TIME_FRAMES` are inserted; exiting the application with
 an execution running; pause and the two-level progress of the execution
 view; the gain of two training runs at a time, to measure on longer runs;
 forecasts along a range of bars and several models at a time on a chart;
-the dates of the future bars across weekends and nights.
+the dates of the future bars across weekends and nights; the calendar cut
+when models of several instruments are combined (per series by shares for
+now); the daily bars of the test server rebuilt from the hourly ones, before
+daily and weekly datasets.
 
 ## Design rules
 
@@ -457,6 +476,11 @@ the dates of the future bars across weekends and nights.
 
 ## Workflow
 
+- Every change asks for confirmation first, not only code: files, settings,
+  installs, the editor and the machine environment, folders outside the
+  repository. Claude states exactly what it will do, where, what else comes
+  with it (dependencies, generated files) and how to undo it, then waits for
+  a yes. A question like "Can you…?" is a question, not a go.
 - The user asks for analysis first on design questions, then says to implement.
   Always ask before coding: comment the proposal and wait for the go;
   answering the open points is not a go. Small changes the author asks to

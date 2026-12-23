@@ -22,7 +22,7 @@ import math
 from collections.abc import Callable
 from pathlib import Path
 
-from small_dataset import CONTEXT, HORIZON, NAME
+from small_dataset import CONTEXT, HORIZON, NAME, PERIOD, SMA, SMA_NAME, TREND_SPINE
 
 from msfx.common import onnx
 from msfx.common.progress import STOPPED, SUCCEEDED, Progress
@@ -131,21 +131,44 @@ def test_run_writes_its_folder(write: Callable[..., curves.Dataset], tmp_path: P
     assert len(rows) == 1 + 2 * config.validations_per_epoch
     with (folder / "metrics.json").open(encoding="utf-8") as file:
         metrics = json.load(file)
-    for period in ("validation", "test"):
+    for period in train.MEASURED:
         for value in metrics[period]["summary"]["model"].values():
             assert math.isfinite(value)
+    small = curves.load(NAME, tmp_path)
+    assert metrics["training"]["positions"] == len(fs.positions(small, "training", CONTEXT, HORIZON))
     with (folder / "model.json").open(encoding="utf-8") as file:
         contract = json.load(file)
     assert contract["onnxCheck"]["largestRelativeDifference"] <= onnx.TOLERANCE
     assert contract["output"]["shape"][1] == contract["tail"] + HORIZON
     assert contract["format"] == train.CONTRACT_FORMAT
     assert contract["series"] == {"server": "TEST", "instrument": NAME, "timeFrame": "H01"}
+    assert contract["curve"] == {"kind": TREND_SPINE, "period": PERIOD}
+    assert contract["contextFactor"] == config.context_factor
     assert [period["name"] for period in contract["periods"]] == list(curves.PERIODS)
     assert contract["periods"][1]["firstTime"] > contract["periods"][0]["lastTime"]
     assert math.isfinite(contract["skill"]["test"]["future"])
     assert len(contract["checks"]) == train.CHECK_SAMPLES
     for sample in contract["checks"]:
         assert len(sample["forecast"]) == contract["tail"] + HORIZON
+
+
+def test_run_without_provisional_bars(write: Callable[..., curves.Dataset], tmp_path: Path) -> None:
+    """A run on a moving average forecasts from t + 1, with no provisional part in its skill."""
+    write(kind=SMA)
+    config = Config(dataset=SMA_NAME, context=CONTEXT, horizon=HORIZON, batch=64, max_epochs=1, chunk=512)
+    folder = train.train(config, tmp_path, tmp_path / "runs", RecordingProgress())
+    with (folder / "model.json").open(encoding="utf-8") as file:
+        contract = json.load(file)
+    assert contract["curve"] == {"kind": SMA, "period": PERIOD}
+    assert contract["tail"] == 0
+    assert contract["output"]["shape"][1] == HORIZON
+    assert contract["onnxCheck"]["largestRelativeDifference"] <= onnx.TOLERANCE
+    summary = contract["skill"]["test"]
+    assert "provisional" not in summary
+    assert "t+0" not in summary
+    assert math.isfinite(summary["future"])
+    for sample in contract["checks"]:
+        assert len(sample["forecast"]) == HORIZON
 
 
 def test_stop_keeps_the_best_version(write: Callable[..., curves.Dataset], tmp_path: Path) -> None:

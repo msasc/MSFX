@@ -20,7 +20,7 @@ from collections.abc import Callable
 
 import numpy as np
 import pytest
-from small_dataset import CONTEXT, HALF, HORIZON, SIZE, TEST_START, VALIDATION_START, spine_and_sigma
+from small_dataset import CONTEXT, HALF, HORIZON, PERIOD, SIZE, SMA, TEST_START, VALIDATION_START, spine
 
 from msfx.data import curves
 from msfx.forecast import config
@@ -55,10 +55,32 @@ def test_cut_uses_only_what_is_known_at_t(write: Callable[..., curves.Dataset], 
     assert sets.target.shape == (3, HALF + HORIZON)
     bars = arrays["bars"]
     for row, t in enumerate(ts):
-        spine, _ = spine_and_sigma(bars[: t + 1], HALF)
-        np.testing.assert_allclose(sets.curve_known[row], spine[t - CONTEXT + 1 : t + 1], rtol=1e-6)
-        np.testing.assert_array_equal(sets.target[row], arrays["spine"][t - HALF + 1 : t + HORIZON + 1, 0])
+        known = spine(bars[: t + 1], HALF)
+        np.testing.assert_allclose(sets.curve_known[row], known[t - CONTEXT + 1 : t + 1], rtol=1e-6)
+        np.testing.assert_array_equal(sets.target[row], arrays["curve"][t - HALF + 1 : t + HORIZON + 1])
         assert sets.time[row] == arrays["time"][t]
+
+
+def test_positions_and_cut_without_provisional_bars(
+    write: Callable[..., curves.Dataset], sma_arrays: dict[str, np.ndarray]
+) -> None:
+    """A moving average: the context starts at its first whole window, the target at t + 1.
+
+    Its curve at t is final, so the context is the final curve, and the
+    positions end where the target reaches the end of the period.
+    """
+    small = write(kind=SMA)
+    valid = fs.positions(small, "training", CONTEXT, HORIZON)
+    assert valid[0] == CONTEXT - 1 + PERIOD - 1
+    assert valid[-1] == VALIDATION_START - 1 - HORIZON
+    ts = np.array([valid[0], valid[-1]])
+    sets = fs.cut(small, ts, CONTEXT, HORIZON)
+    assert sets.target.shape == (2, HORIZON)
+    curve = sma_arrays["curve"]
+    for row, t in enumerate(ts):
+        np.testing.assert_array_equal(sets.curve_known[row], curve[t - CONTEXT + 1 : t + 1])
+        np.testing.assert_array_equal(sets.target[row], curve[t + 1 : t + HORIZON + 1])
+    assert not np.any(np.isnan(sets.curve_known))
 
 
 def test_cut_refuses_positions_without_bars(write: Callable[..., curves.Dataset]) -> None:
@@ -68,6 +90,14 @@ def test_cut_refuses_positions_without_bars(write: Callable[..., curves.Dataset]
         fs.cut(small, CONTEXT - 2, CONTEXT, HORIZON)
     with pytest.raises(ValueError, match="lack bars"):
         fs.cut(small, SIZE - HORIZON, CONTEXT, HORIZON)
+
+
+def test_bars_round_half_up() -> None:
+    """The factors of the scenario give 1508 and 566 bars for a width of 377."""
+    assert config.CONTEXT == 1508
+    assert config.HORIZON == 566
+    assert config.bars(61, 1.5) == 92
+    assert config.bars(10, 0.25) == 3
 
 
 def test_real_dataset_cuts(real: curves.Dataset) -> None:

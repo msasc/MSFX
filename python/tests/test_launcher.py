@@ -30,6 +30,8 @@ import small_dataset
 from msfx import launcher, schemes
 from msfx.common import paths, progress
 from msfx.data import curves
+from msfx.forecast import config
+from msfx.forecast import scheme as scheme_module
 
 
 def _write_root(root: Path, arrays: dict[str, np.ndarray]) -> None:
@@ -80,9 +82,9 @@ def test_datasets_lists_every_kind(tmp_path: Path, arrays: dict[str, np.ndarray]
     assert small["scheme"] == "forecast"
     assert small["problem"] is None
     values = {setting["name"]: setting["value"] for setting in small["settings"]}
-    width = 2 * small_dataset.HALF + 1
-    assert values["context"] == 2 * width
-    assert values["horizon"] == width // 4
+    assert values["context_factor"] == config.CONTEXT_FACTOR
+    assert values["horizon_factor"] == config.HORIZON_FACTOR
+    assert "context" not in values
     assert by_kind["images"]["scheme"] is None
     assert "no training scheme" in by_kind["images"]["problem"]
     assert "export it again" in by_kind["old"]["problem"]
@@ -100,19 +102,34 @@ def test_validate_gives_the_work(tmp_path: Path, arrays: dict[str, np.ndarray]) 
     assert validation.positions["training"] > 0
 
 
+def test_validate_turns_the_factors_into_bars(tmp_path: Path, arrays: dict[str, np.ndarray]) -> None:
+    """The factors are turned into bars with the width of the curve of the dataset, half up."""
+    _write_root(tmp_path, arrays)
+    values = dict(_values(tmp_path), context_factor=2.5, horizon_factor=0.25)
+    folder = paths.datasets(tmp_path, curves.KIND)
+    data = curves.load(small_dataset.NAME, folder)
+    built = scheme_module.to_config(small_dataset.NAME, data.width, values)
+    assert built.context == 153
+    assert built.horizon == 15
+    assert built.context_factor == 2.5
+
+
 def test_validate_reports_problems(tmp_path: Path, arrays: dict[str, np.ndarray]) -> None:
     """Wrong values and a context shorter than the tail are told in plain words."""
     _write_root(tmp_path, arrays)
     values = _values(tmp_path)
     scheme = schemes.for_kind(curves.KIND)
     assert scheme is not None
-    wrong = dict(values, batch=0, learning_rate=0.0, patience=2.5)
+    wrong = dict(values, batch=0, learning_rate=0.0, patience=2.5, horizon_factor=0.0)
     validation = scheme.validate(tmp_path, small_dataset.NAME, wrong)
-    assert len(validation.problems) == 3
+    assert len(validation.problems) == 4
     assert validation.work == 0
-    short = dict(values, context=small_dataset.HALF - 1)
+    short = dict(values, context_factor=0.4)
     validation = scheme.validate(tmp_path, small_dataset.NAME, short)
-    assert any("provisional bars" in problem for problem in validation.problems)
+    assert any("Context factor: 24 bars, at least 30" in problem for problem in validation.problems)
+    none = dict(values, horizon_factor=0.005)
+    validation = scheme.validate(tmp_path, small_dataset.NAME, none)
+    assert any("Horizon factor" in problem for problem in validation.problems)
 
 
 def _read_protocol(process: subprocess.Popen[str], until: str | None) -> list[dict[str, Any]]:
