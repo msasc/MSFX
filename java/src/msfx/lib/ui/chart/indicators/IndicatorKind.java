@@ -22,6 +22,11 @@ import msfx.lib.md.ColumnList;
 import msfx.lib.md.Record;
 import msfx.lib.md.Types;
 import msfx.lib.md.Value;
+import msfx.lib.ui.chart.indicators.averages.ExponentialMovingAverage;
+import msfx.lib.ui.chart.indicators.averages.LeastSquaresMovingAverage;
+import msfx.lib.ui.chart.indicators.averages.SimpleMovingAverage;
+import msfx.lib.ui.chart.indicators.averages.TrendSpine;
+import msfx.lib.ui.chart.indicators.averages.WeightedMovingAverage;
 
 /**
  * The indicators that can be installed in a chart, a closed list: the menu of
@@ -42,6 +47,20 @@ public enum IndicatorKind {
 	 */
 	SMA,
 	/**
+	 * The exponential moving average of the closes.
+	 */
+	EMA,
+	/**
+	 * The weighted moving average of the closes, the weights falling in a
+	 * straight line into the past.
+	 */
+	WMA,
+	/**
+	 * The least-squares moving average of the closes, the regression line of
+	 * the window read at its last bar.
+	 */
+	LSMA,
+	/**
 	 * The trend spine, a centered Gaussian fit of the mean of the open, high,
 	 * low and close.
 	 */
@@ -57,6 +76,11 @@ public enum IndicatorKind {
 	 * trend spine, a window of 17 bars at each side.
 	 */
 	private static final int DEFAULT_PERIOD = 34;
+	/**
+	 * The name of the parameter of the smoothing of a moving average, the bars
+	 * of the weighted average of its values, one for no smoothing.
+	 */
+	public static final String SMOOTHING = "SMOOTHING";
 	/**
 	 * The name of the parameter of the band of an average, whether it is drawn.
 	 */
@@ -78,6 +102,12 @@ public enum IndicatorKind {
 		Text name = switch (this) {
 			case SMA:
 				yield LibTexts.Chart.INDICATOR_SMA;
+			case EMA:
+				yield LibTexts.Chart.INDICATOR_EMA;
+			case WMA:
+				yield LibTexts.Chart.INDICATOR_WMA;
+			case LSMA:
+				yield LibTexts.Chart.INDICATOR_LSMA;
 			case TREND_SPINE:
 				yield LibTexts.Chart.INDICATOR_TREND_SPINE;
 		};
@@ -86,8 +116,9 @@ public enum IndicatorKind {
 
 	/**
 	 * Returns the name of an installed average, the name of its kind followed by
-	 * its period and, with the band, its deviations, like "Simple moving average
-	 * 34" or "Trend spine 34 ± 2.0σ".
+	 * its period, its smoothing if there is one and, with the band, its
+	 * deviations, like "Simple moving average 34", "Weighted moving average 377,
+	 * 13" or "Trend spine 34 ± 2.0σ".
 	 *
 	 * @param name   The name of the kind, in the language of the session.
 	 * @param values The values of the parameters.
@@ -97,10 +128,15 @@ public enum IndicatorKind {
 		Value periodValue = values.getValue(PERIOD);
 		Value bandValue = values.getValue(BAND);
 		Value deviationsValue = values.getValue(DEVIATIONS);
+		int smoothing = smoothingOf(values);
 		StringBuilder text = new StringBuilder();
 		text.append(name);
 		text.append(" ");
 		text.append(periodValue.getInteger());
+		if (smoothing > 1) {
+			text.append(", ");
+			text.append(smoothing);
+		}
 		if (bandValue.getBoolean()) {
 			text.append(" ± ");
 			text.append(deviationsValue.getDouble());
@@ -118,24 +154,45 @@ public enum IndicatorKind {
 	public ColumnList getParameters() {
 		ColumnList columns = switch (this) {
 			case SMA:
-				yield averageParameters();
+				yield movingAverageParameters();
+			case EMA:
+				yield movingAverageParameters();
+			case WMA:
+				yield movingAverageParameters();
+			case LSMA:
+				yield movingAverageParameters();
 			case TREND_SPINE:
-				yield averageParameters();
+				yield averageParameters(false);
 		};
 		return columns;
 	}
 
 	/**
-	 * Returns the parameters of an average: the period, of the moving average
-	 * the bars averaged and of the trend spine the bars of the window; whether
-	 * the band is drawn, off by default; and its deviations.
+	 * @return The parameters of a moving average: those of an average with the
+	 *         smoothing.
+	 */
+	private static ColumnList movingAverageParameters() {
+		ColumnList columns = averageParameters(true);
+		return columns;
+	}
+
+	/**
+	 * Returns the parameters of an average: the period, of the moving averages
+	 * the bars averaged (of the exponential one, the period that gives its
+	 * smoothing factor) and of the trend spine the bars of the window; of the
+	 * moving averages, the smoothing, one by default, no smoothing; whether the
+	 * band is drawn, off by default; and its deviations.
 	 *
+	 * @param smoothed Whether the average has the smoothing.
 	 * @return The columns.
 	 */
-	private static ColumnList averageParameters() {
+	private static ColumnList averageParameters(boolean smoothed) {
 		Column period = new Column(PERIOD, Types.INTEGER, -1, -1);
 		period.setLabelDefault("Period");
 		period.setDefaultValue(new Value(DEFAULT_PERIOD));
+		Column smoothing = new Column(SMOOTHING, Types.INTEGER, -1, -1);
+		smoothing.setLabelDefault("Smoothing");
+		smoothing.setDefaultValue(new Value(1));
 		Column band = new Column(BAND, Types.BOOLEAN, -1, -1);
 		band.setLabelDefault("Band");
 		band.setDefaultValue(new Value(false));
@@ -144,9 +201,31 @@ public enum IndicatorKind {
 		deviations.setDefaultValue(new Value(DEFAULT_DEVIATIONS));
 		ColumnList columns = new ColumnList();
 		columns.add(period);
+		if (smoothed) {
+			columns.add(smoothing);
+		}
 		columns.add(band);
 		columns.add(deviations);
 		return columns;
+	}
+
+	/**
+	 * @param values The values of the parameters of a moving average.
+	 * @return The problem of its period or its smoothing, or null if both are
+	 *         valid.
+	 */
+	private static Text movingAverageProblem(Record values) {
+		Value periodValue = values.getValue(PERIOD);
+		int period = periodValue.getInteger();
+		if (period < 1) {
+			return LibTexts.Chart.PERIOD_AT_LEAST_ONE;
+		}
+		Value smoothingValue = values.getValue(SMOOTHING);
+		int smoothing = smoothingValue.getInteger();
+		if (smoothing < 1) {
+			return LibTexts.Chart.SMOOTHING_AT_LEAST_ONE;
+		}
+		return null;
 	}
 
 	/**
@@ -160,7 +239,13 @@ public enum IndicatorKind {
 		int period = periodValue.getInteger();
 		Text problem = switch (this) {
 			case SMA:
-				yield period < 1 ? LibTexts.Chart.PERIOD_AT_LEAST_ONE : null;
+				yield movingAverageProblem(values);
+			case EMA:
+				yield movingAverageProblem(values);
+			case WMA:
+				yield movingAverageProblem(values);
+			case LSMA:
+				yield movingAverageProblem(values);
 			case TREND_SPINE:
 				yield period < 3 ? LibTexts.Chart.PERIOD_AT_LEAST_THREE : null;
 		};
@@ -189,12 +274,34 @@ public enum IndicatorKind {
 		boolean band = bandValue.getBoolean();
 		Value deviationsValue = values.getValue(DEVIATIONS);
 		double deviations = deviationsValue.getDouble();
+		int smoothing = smoothingOf(values);
 		Indicator indicator = switch (this) {
 			case SMA:
-				yield new MovingAverage(period, band, deviations);
+				yield new SimpleMovingAverage(period, smoothing, band, deviations);
+			case EMA:
+				yield new ExponentialMovingAverage(period, smoothing, band, deviations);
+			case WMA:
+				yield new WeightedMovingAverage(period, smoothing, band, deviations);
+			case LSMA:
+				yield new LeastSquaresMovingAverage(period, smoothing, band, deviations);
 			case TREND_SPINE:
 				yield new TrendSpine(period, band, deviations);
 		};
 		return indicator;
+	}
+
+	/**
+	 * @param values The values of the parameters of an average.
+	 * @return The smoothing, one if the average has none, as the trend spine.
+	 */
+	private static int smoothingOf(Record values) {
+		ColumnList columns = values.columns();
+		int index = columns.indexOf(SMOOTHING);
+		if (index < 0) {
+			return 1;
+		}
+		Value smoothingValue = values.getValue(index);
+		int smoothing = smoothingValue.getInteger();
+		return smoothing;
 	}
 }

@@ -252,7 +252,8 @@ public final class ForecastDataDialog {
 		IndicatorKind kind = (initial != null ? initial.kind() : DEFAULT_KIND);
 		int period = (initial != null ? initial.period() : DEFAULT_PERIOD);
 		form.kinds.setConverter(names);
-		form.kinds.getItems().setAll(IndicatorKind.values());
+		IndicatorKind[] trained = TrainingCurves.getKinds();
+		form.kinds.getItems().setAll(trained);
 		form.kinds.setValue(kind);
 		form.period.setPrefWidth(FIELD_WIDTH);
 		form.period.setText(String.valueOf(period));

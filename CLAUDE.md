@@ -54,9 +54,13 @@ desktop and task concurrency packages) must be as well defined as possible.
   `ChartType`), `ui.chart.indicators` (`Indicator`, `IndicatorData`,
   `BarSequence`, `BarsAround` (bars back and ahead), `IndicatorLayer`,
   `IndicatorKind` the closed list of the menu with the parameters of each
-  kind as metadata, `ParameterDialog`, `AverageIndicator` (the parent of the
-  averages, with the optional band), `MovingAverage`, `TrendSpine` the
-  centered Gaussian fit); `ChartObjectsDialog` lists the bars and the
+  kind as metadata, `ParameterDialog`; `ui.chart.indicators.averages`:
+  `AverageIndicator` (the parent of the averages, with the optional band and
+  the smoothing of the moving averages, a WMA of their values),
+  `SimpleMovingAverage`, `ExponentialMovingAverage` (classic, its bars back
+  where the start weighs less than a thousandth), `WeightedMovingAverage`,
+  `LeastSquaresMovingAverage` (the regression line read at the last bar),
+  `TrendSpine` the centered Gaussian fit); `ChartObjectsDialog` lists the bars and the
   indicators, hides or shows them and removes the indicators; `Ruler`, the
   tool of the chart menu that measures from one point to another (a drag
   instead of the pan, Esc quits): a table of the bars and the calendar time,
@@ -288,7 +292,9 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   toolbar of objects, which takes space from the chart), listed in a modal
   dialog of the chart objects, where any object, the bars too, is hidden or
   shown (a hidden layer is not read, and the price scale fits the layers
-  shown) and the indicators are removed
+  shown) and the indicators are removed; the averages in a package of their
+  own, SMA, EMA (classic), WMA and LSMA of the closes, with an optional
+  smoothing (a WMA of their values), on the chart only for now
   ([0023](docs/adr/0023-chart-indicators.md)). The trend spine, the curve
   fitting: a centered Gaussian kernel smoother of the mean of the open, high,
   low and close, its window cut at the ends, the values of the last half window

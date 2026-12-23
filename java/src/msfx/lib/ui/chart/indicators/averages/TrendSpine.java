@@ -13,7 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.lib.ui.chart.indicators;
+package msfx.lib.ui.chart.indicators.averages;
+
+import msfx.lib.ui.chart.indicators.BarSequence;
 
 /**
  * The trend spine, a centered fit of the prices: the value at a bar the mean
@@ -60,7 +62,7 @@ public class TrendSpine extends AverageIndicator {
 	 *                                  deviations are not greater than zero.
 	 */
 	public TrendSpine(int period, boolean band, double deviations) {
-		super(band, deviations);
+		super(1, band, deviations);
 		if (period < 3) {
 			StringBuilder msg = new StringBuilder();
 			msg.append("The period must be at least 3: ");

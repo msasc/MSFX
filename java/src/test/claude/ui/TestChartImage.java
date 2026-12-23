@@ -226,7 +226,7 @@ public class TestChartImage extends Application {
 						new Value[] { new Value(34), new Value(true), new Value(2.0) });
 				installIndicator(pane, IndicatorKind.TREND_SPINE, spine);
 				Record average = new Record(IndicatorKind.SMA.getParameters(),
-						new Value[] { new Value(20), new Value(false), new Value(2.0) });
+						new Value[] { new Value(20), new Value(1), new Value(false), new Value(2.0) });
 				installIndicator(pane, IndicatorKind.SMA, average);
 			} catch (IOException | ReflectiveOperationException exc) {
 				exc.printStackTrace();

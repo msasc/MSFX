@@ -116,3 +116,46 @@ exploring the chart; it is not considered here.
 - Indicators whose last values change with new bars (a zigzag, a centered
   fit) are fine on screen; whether they suit the training images is decided
   later.
+
+## Note, 2026-12-23: the moving averages, a package of their own
+
+- **More averages**, to compare on the chart the causal curves of the next
+  forecast (see [forecast-system.md](../forecast-system.md), section 10):
+  the exponential (EMA), the weighted (WMA, the weights falling in a straight
+  line into the past) and the least-squares moving average (LSMA, the
+  regression line of the window read at its last bar, computed as three times
+  the WMA less twice the SMA), all of the closes, with the band of
+  [0028](0028-band-of-the-averages.md): the WMA's weighted as the average, the
+  LSMA's with the same weight for every bar, as in the regression, since its
+  weights as an average are negative in the oldest third of the window.
+- **The EMA is the classic one**: the recursion from the first close the
+  chart reads. Since each value depends on every bar before it, it declares
+  as bars back those after which the weight of that first close falls below a
+  thousandth (118 for a period of 34): the start is not seen, and a reading
+  from another bar moves the values by less than a thousandth of the gap
+  between that close and the average. Cutting the weights there and
+  normalizing them, exact and final at each bar, was set aside by the author
+  for the classic form.
+- **A package for the averages**: `ui.chart.indicators.averages` holds
+  `AverageIndicator`, `SimpleMovingAverage` (formerly `MovingAverage`),
+  `ExponentialMovingAverage`, `WeightedMovingAverage`,
+  `LeastSquaresMovingAverage` and `TrendSpine`; the root of `indicators`
+  keeps what every indicator shares. The constants of `IndicatorKind` keep
+  the initials (SMA, EMA, WMA, LSMA), the classes the whole names, so a
+  constant and a class never share a name.
+- **Only on the chart for now**: the generation of the training data still
+  offers the trend spine and the SMA (`TrainingCurves.getKinds()`).
+- **A smoothing for the moving averages**, a parameter of the four (one by
+  default, at least one): a second pass, always a WMA of that many bars of the
+  values, whatever the average. Its weights are all positive, so it adds no
+  overshoot; it adds the least lag of those averages, (m − 1)/3 bars; its
+  weights fall to nothing at the old end, so no jump when a bar leaves. A
+  smoothing of one is the values themselves, no special case. The band uses
+  the weights of the fit and of the smoothing combined, how much each close
+  counts in the smoothed curve; the bars back grow by the smoothing less one.
+  It helps the LSMA, rough since its oldest weight is about −2/n, and the
+  EMA, moved by a single bar; a WMA of 377 is already smooth, and a smoothing
+  of 13 only moves it 4 bars later. The trend spine has none: a second pass
+  on a centered Gaussian would only add lag. Set aside: a second pass of the
+  same kind (an LSMA of an LSMA doubles the overshoot), an SMA (more lag and
+  hard edges).

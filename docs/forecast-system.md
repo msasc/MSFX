@@ -462,6 +462,18 @@ the sign and the crossings; (4) the chart drawing both forecasts, later the
 spread in a pane of its own (a second pane is a step of its own, ADR 0021);
 (5) notes in ADR 0032 ("curves from their own points") and 0031.
 
+**Done, 2026-12-23**, before step 1: the EMA (classic), the WMA and the
+LSMA as indicators of the chart, beside the SMA, to look at how each fits the
+bars (ADR 0023, note); on EURUSD H01 with a period of 55, the LSMA follows
+the bars closest and overshoots at the turns, the WMA lags less than the SMA,
+the EMA stays close to the SMA. They are not offered for the training yet.
+The "smoothed form" is built too: a smoothing parameter of the four moving
+averages, a WMA of their values (ADR 0023, note). On EURUSD H01, a WMA of
+377 is already smooth (a smoothing of 13 only moves it 4 bars later); the
+LSMA of 377 loses its wiggles with a smoothing of 21 or 38, at a lag of 7 or
+12 bars. When a smoothed curve goes to the training, the smoothing becomes
+part of the curve, as in a dataset named `WMA377S13`.
+
 **Open decisions**: the smoothing; the periods on H01; the input, curves
 alone first or prices from the start; the horizon factor, from the horizon
 tests; the order, step 1 first or steps 1 to 3 together.

@@ -13,18 +13,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.lib.ui.chart.indicators;
+package msfx.lib.ui.chart.indicators.averages;
+
+import msfx.lib.ui.chart.indicators.BarSequence;
 
 /**
- * The simple moving average of the closes over a number of bars: the value at
- * a bar the mean of its close and the closes of the bars before it, computed
- * with a running sum, every bar of the window with the same weight. With the
- * band, its lines at a number of deviations of the closes from the average
- * (see {@link AverageIndicator}).
+ * The weighted moving average of the closes over a number of bars, the weights
+ * falling in a straight line into the past: the close of the bar with the
+ * weight of the period, the bar before it with the period less one, down to
+ * the oldest bar of the window with one, divided by the sum of the weights.
+ * Its lag on a straight trend is a third of the period less one, against a
+ * half for the simple average: it is the regression line of the window read a
+ * third of the window back. Computed with running sums. With the band, its
+ * lines at a number of deviations of the closes from the average, weighted as
+ * the average (see {@link AverageIndicator}).
  *
  * @author Miquel Sas
  */
-public class MovingAverage extends AverageIndicator {
+public class WeightedMovingAverage extends AverageIndicator {
 
 	/**
 	 * The number of bars averaged.
@@ -33,14 +39,17 @@ public class MovingAverage extends AverageIndicator {
 
 	/**
 	 * @param period     The number of bars averaged, at least one.
+	 * @param smoothing  The number of bars of the weighted average that smooths
+	 *                   it, at least one, one for no smoothing.
 	 * @param band       Whether the band is drawn.
 	 * @param deviations The number of deviations to the lines of the band,
 	 *                   greater than zero.
-	 * @throws IllegalArgumentException If the period is less than one or the
-	 *                                  deviations are not greater than zero.
+	 * @throws IllegalArgumentException If the period or the smoothing is less
+	 *                                  than one or the deviations are not
+	 *                                  greater than zero.
 	 */
-	public MovingAverage(int period, boolean band, double deviations) {
-		super(band, deviations);
+	public WeightedMovingAverage(int period, int smoothing, boolean band, double deviations) {
+		super(smoothing, band, deviations);
 		if (period < 1) {
 			StringBuilder msg = new StringBuilder();
 			msg.append("The period must be at least 1: ");
@@ -74,12 +83,13 @@ public class MovingAverage extends AverageIndicator {
 	}
 
 	/**
-	 * @param offset The offset of a bar of the window.
-	 * @return One, the same weight for every bar.
+	 * @param offset The offset of a bar of the window, from one less than minus
+	 *               the period to zero.
+	 * @return The period for the bar itself, one less for each bar back.
 	 */
 	@Override
 	protected double weight(int offset) {
-		return 1;
+		return period + offset;
 	}
 
 	/**
@@ -94,21 +104,27 @@ public class MovingAverage extends AverageIndicator {
 	}
 
 	/**
-	 * Computes the average at each bar with a full period behind it.
+	 * Computes the average at each bar with a full period behind it. The
+	 * weighted sum of a bar is the one of the bar before plus the period times
+	 * its close, less the plain sum of the window of the bar before, since each
+	 * bar of that window loses one of weight and the oldest leaves.
 	 *
 	 * @param prices The closes.
 	 * @param fits   The averages to set.
 	 */
 	@Override
 	protected void fit(double[] prices, double[] fits) {
+		double weightSum = period * (period + 1) / 2.0;
 		double sum = 0;
+		double weighted = 0;
 		for (int i = 0; i < prices.length; i++) {
+			weighted += period * prices[i] - sum;
 			sum += prices[i];
 			if (i >= period) {
 				sum -= prices[i - period];
 			}
 			if (i >= period - 1) {
-				fits[i] = sum / period;
+				fits[i] = weighted / weightSum;
 			}
 		}
 	}

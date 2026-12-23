@@ -22,16 +22,26 @@ import msfx.lib.ui.chart.indicators.Indicator;
 import msfx.lib.ui.chart.indicators.IndicatorKind;
 
 /**
- * The curves of the training: an indicator of the chart, of any kind of its
- * closed list, by its kind and its period, the line of its fit without the
- * band. The export computes the curve of a dataset with it, and the catalog of
- * the models the curve of a model, so the chart gives a model the curve it was
- * trained on.
+ * The curves of the training: an indicator of the chart, of the kinds the
+ * training uses for now, by its kind and its period, the line of its fit
+ * without the band. The export computes the curve of a dataset with it, and the
+ * catalog of the models the curve of a model, so the chart gives a model the
+ * curve it was trained on.
  *
  * @author Miquel Sas
  */
 public final class TrainingCurves {
 	private TrainingCurves() { }
+
+	/**
+	 * @return The kinds of indicator whose curves the training uses for now, a
+	 *         new array: the trend spine and the simple moving average; the
+	 *         other averages are only on the chart.
+	 */
+	public static IndicatorKind[] getKinds() {
+		IndicatorKind[] kinds = { IndicatorKind.TREND_SPINE, IndicatorKind.SMA };
+		return kinds;
+	}
 
 	/**
 	 * Returns the values of the parameters of a curve: the period, without the
@@ -70,14 +80,23 @@ public final class TrainingCurves {
 	}
 
 	/**
-	 * @param kind The kind of indicator.
+	 * @param kind The kind of indicator, one of the training (see
+	 *             {@link #getKinds()}).
 	 * @return Its code in the names of the datasets, like TS in
 	 *         TD-EURUSD-H01-TS377.
+	 * @throws IllegalArgumentException If the kind is not a curve of the
+	 *                                  training.
 	 */
 	public static String getCode(IndicatorKind kind) {
 		String code = switch (kind) {
 			case SMA:
 				yield "SMA";
+			case EMA:
+				throw notOfTraining(kind);
+			case WMA:
+				throw notOfTraining(kind);
+			case LSMA:
+				throw notOfTraining(kind);
 			case TREND_SPINE:
 				yield "TS";
 		};
@@ -85,17 +104,38 @@ public final class TrainingCurves {
 	}
 
 	/**
-	 * @param kind The kind of indicator.
+	 * @param kind The kind of indicator, one of the training (see
+	 *             {@link #getKinds()}).
 	 * @return How its curve is computed, in English, for the manifest of a
 	 *         dataset.
+	 * @throws IllegalArgumentException If the kind is not a curve of the
+	 *                                  training.
 	 */
 	public static String getDefinition(IndicatorKind kind) {
 		String definition = switch (kind) {
 			case SMA:
 				yield "the mean of the closes of the period, every bar the same weight, none before the first window";
+			case EMA:
+				throw notOfTraining(kind);
+			case WMA:
+				throw notOfTraining(kind);
+			case LSMA:
+				throw notOfTraining(kind);
 			case TREND_SPINE:
 				yield "a centered Gaussian fit of the mean of the open, high, low and close, cut at the series ends";
 		};
 		return definition;
+	}
+
+	/**
+	 * @param kind The kind of indicator.
+	 * @return The exception of a kind that is not a curve of the training yet.
+	 */
+	private static IllegalArgumentException notOfTraining(IndicatorKind kind) {
+		StringBuilder msg = new StringBuilder();
+		msg.append("Not a curve of the training yet: ");
+		msg.append(kind);
+		IllegalArgumentException exc = new IllegalArgumentException(msg.toString());
+		return exc;
 	}
 }

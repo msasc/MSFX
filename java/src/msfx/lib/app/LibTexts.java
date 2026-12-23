@@ -394,6 +394,18 @@ public final class LibTexts {
 		 */
 		public static final Text INDICATOR_SMA = new Text("lib.chart.indicator.sma", "Simple moving average");
 		/**
+		 * The name of the exponential moving average.
+		 */
+		public static final Text INDICATOR_EMA = new Text("lib.chart.indicator.ema", "Exponential moving average");
+		/**
+		 * The name of the weighted moving average.
+		 */
+		public static final Text INDICATOR_WMA = new Text("lib.chart.indicator.wma", "Weighted moving average");
+		/**
+		 * The name of the least-squares moving average.
+		 */
+		public static final Text INDICATOR_LSMA = new Text("lib.chart.indicator.lsma", "Least-squares moving average");
+		/**
 		 * The name of the trend spine.
 		 */
 		public static final Text INDICATOR_TREND_SPINE = new Text("lib.chart.indicator.trend_spine", "Trend spine");
@@ -421,6 +433,11 @@ public final class LibTexts {
 		 */
 		public static final Text PERIOD_AT_LEAST_THREE = new Text("lib.chart.indicator.period_at_least_three",
 				"The period must be at least 3");
+		/**
+		 * The problem of a smoothing less than one.
+		 */
+		public static final Text SMOOTHING_AT_LEAST_ONE = new Text("lib.chart.indicator.smoothing_at_least_one",
+				"The smoothing must be at least 1");
 		/**
 		 * The forecast, the tool that shows the forecast of a model from a bar,
 		 * and the title of its dialog.

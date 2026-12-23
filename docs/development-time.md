@@ -42,8 +42,9 @@ away from the computer, which earlier developments needed too.
 | 2026-12-20, from 18:34, to 2026-12-22 | 2 h | the user interface packages by component (ADR 0034); the console of the tasks and the execution view (ADR 0035); the training launched from TRX (ADR 0036): the Python launcher with its progress lines and stop, a revisable total of the progress, the folders from the class path, the settings dialog, two runs at once; the forecast on the chart (ADR 0037): ONNX Runtime, the models of the chart's series, the forecast from a clicked bar with the periods of the training shaded, the pan into the future, the chain checked against Python |
 | 2026-12-22, from 19:55, and 2026-12-23 | 2.5 h | the recommended VS Code extensions; the rule of confirming every change; the context and the horizon as factors of the width of the curve; the curve chosen at the export, the trend spine or the moving average, and σ dropped from the datasets; the generation of the forecast training data for any series of minutes or hours, cut by shares of its bars; the analysis of a forecast on the chart; the skill measured on the training period too |
 | 2026-12-23, from 09:52 | 2 h | drawings on the chart (ADR 0038): nine kinds from a menu (lines, segments, a trend line, rules with their labels, a rectangle), placed with a click or a drag, selected, moved and resized by handles, removed with Del, their properties by a double-click; the analysis of a forecast far from its training data and the strategies to improve it; the conclusion that the trend spine is not the curve to forecast, and the direction of two causal curves and their waves |
+| 2026-12-23, from 12:17 | 1.25 h | the least-squares strategies of curve fitting analysed (the WMA as the regression line read a third of its window back, zero lag paid with overshoot); the exponential, weighted and least-squares moving averages on the chart, in a package of the averages; a smoothing of the moving averages, a weighted average of their values |
 
-**Total: 86.75 h.**
+**Total: 88 h.**
 
 ## Size of the code
 
@@ -51,8 +52,8 @@ At the last update, 2026-12-23:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 196 | 47,200 |
-| Tests, `java/src/test/claude` | 29 | 12,400 |
+| Library and application, `java/src/msfx` | 200 | 47,500 |
+| Tests, `java/src/test/claude` | 30 | 12,900 |
 | Training module, `python/src` and `python/tests` | 30 | 3,500 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is

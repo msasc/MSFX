@@ -46,8 +46,12 @@ import msfx.lib.ui.chart.indicators.BarSequence;
 import msfx.lib.ui.chart.indicators.BarsAround;
 import msfx.lib.ui.chart.indicators.IndicatorData;
 import msfx.lib.ui.chart.indicators.IndicatorKind;
-import msfx.lib.ui.chart.indicators.MovingAverage;
-import msfx.lib.ui.chart.indicators.TrendSpine;
+import msfx.lib.ui.chart.indicators.averages.AverageIndicator;
+import msfx.lib.ui.chart.indicators.averages.ExponentialMovingAverage;
+import msfx.lib.ui.chart.indicators.averages.LeastSquaresMovingAverage;
+import msfx.lib.ui.chart.indicators.averages.SimpleMovingAverage;
+import msfx.lib.ui.chart.indicators.averages.TrendSpine;
+import msfx.lib.ui.chart.indicators.averages.WeightedMovingAverage;
 import msfx.lib.util.Dates;
 import test.claude.Check;
 
@@ -692,7 +696,7 @@ public class TestChart {
 		range.append(part.getClose(2));
 		equal("A part of the sequence: size, first slot, last close", range.toString(), "3 6 11.0");
 
-		MovingAverage average = new MovingAverage(3, false, 2.0);
+		SimpleMovingAverage average = new SimpleMovingAverage(3, 1, false, 2.0);
 		equal("Bars back of an average of 3", String.valueOf(average.getBarsBack()), "2");
 		IndicatorData data = new IndicatorData(average.getLineCount(), sequence.size());
 		average.compute(sequence, data);
@@ -704,8 +708,8 @@ public class TestChart {
 			values.append(data.get(0, i));
 		}
 		equal("Average of 3 bars, across the gap", values.toString(), "NaN NaN 1.0 2.0 3.0 4.0 5.0 7.0");
-		error("An average of no bars", IllegalArgumentException.class, () -> new MovingAverage(0, false, 2.0));
-		error("A band of no deviations", IllegalArgumentException.class, () -> new MovingAverage(3, true, 0));
+		error("An average of no bars", IllegalArgumentException.class, () -> new SimpleMovingAverage(0, 1, false, 2.0));
+		error("A band of no deviations", IllegalArgumentException.class, () -> new SimpleMovingAverage(3, 1, true, 0));
 
 		ColumnList parameters = IndicatorKind.SMA.getParameters();
 		StringBuilder described = new StringBuilder();
@@ -720,18 +724,21 @@ public class TestChart {
 			described.append(column.getDefaultValue());
 		}
 		equal("Parameters of the average, as metadata", described.toString(),
-				"Period INTEGER 34, Band BOOLEAN false, Deviations DOUBLE 2.0");
-		Record zero = new Record(parameters, new Value[] { new Value(0), new Value(false), new Value(2.0) });
+				"Period INTEGER 34, Smoothing INTEGER 1, Band BOOLEAN false, Deviations DOUBLE 2.0");
+		Record zero = new Record(parameters,
+				new Value[] { new Value(0), new Value(1), new Value(false), new Value(2.0) });
 		Text problem = IndicatorKind.SMA.validate(zero);
 		equal("A period of 0 is a problem", problem == null ? "none" : problem.english(),
 				"The period must be at least 1");
-		Record noDeviations = new Record(parameters, new Value[] { new Value(34), new Value(true), new Value(0.0) });
+		Record noDeviations = new Record(parameters,
+				new Value[] { new Value(34), new Value(1), new Value(true), new Value(0.0) });
 		problem = IndicatorKind.SMA.validate(noDeviations);
 		equal("No deviations is a problem", problem == null ? "none" : problem.english(),
 				"The deviations must be greater than 0");
-		Record hundred = new Record(parameters, new Value[] { new Value(100), new Value(false), new Value(2.0) });
+		Record hundred = new Record(parameters,
+				new Value[] { new Value(100), new Value(1), new Value(false), new Value(2.0) });
 		equal("A period of 100 is valid", String.valueOf(IndicatorKind.SMA.validate(hundred)), "null");
-		MovingAverage created = (MovingAverage) IndicatorKind.SMA.create(hundred);
+		SimpleMovingAverage created = (SimpleMovingAverage) IndicatorKind.SMA.create(hundred);
 		equal("Average created from the values", String.valueOf(created.getPeriod()), "100");
 		String name = IndicatorKind.displayName(IndicatorKind.SMA.getName().english(), hundred);
 		equal("Name of an installed average", name, "Simple moving average 100");
@@ -784,6 +791,308 @@ public class TestChart {
 		}
 		equal("Near the end, up to the last bar of the series", to, "999");
 		trendSpine();
+		movingAverages();
+	}
+
+	/**
+	 * Checks the exponential, weighted and least-squares moving averages: each
+	 * against its direct formula on a wavy series, the lag of each on a straight
+	 * line, the window of the exponential one and the effect of where its
+	 * reading starts, the values as known at a bar, the band and the kinds.
+	 */
+	private static void movingAverages() {
+		section("Moving averages");
+		int size = 400;
+		Bars wavy = new Bars(HOUR, 0, size);
+		Bars line = new Bars(HOUR, 0, size);
+		for (int slot = 0; slot < size; slot++) {
+			double close = 100 + 10 * Math.sin(slot / 15.0) + 3 * Math.cos(slot / 4.0);
+			wavy.set(Slots.timeOf(slot, HOUR), close, close, close, close);
+			line.set(Slots.timeOf(slot, HOUR), slot, slot, slot, slot);
+		}
+		BarSequence wavySequence = new BarSequence(wavy);
+		BarSequence lineSequence = new BarSequence(line);
+		int n = 7;
+
+		// The weighted average: the period for the last close down to one for
+		// the oldest, over the sum of the weights.
+		WeightedMovingAverage wma = new WeightedMovingAverage(n, 1, false, 2.0);
+		IndicatorData wmaData = compute(wma, wavySequence);
+		double wmaError = 0;
+		for (int i = n - 1; i < size; i++) {
+			double weighted = 0;
+			for (int k = 0; k < n; k++) {
+				weighted += (n - k) * wavySequence.getClose(i - k);
+			}
+			double direct = weighted / (n * (n + 1) / 2.0);
+			wmaError = Math.max(wmaError, Math.abs(wmaData.get(0, i) - direct));
+		}
+		equal("WMA: the running sums give the direct formula", String.valueOf(wmaError < 1e-9), "true");
+		StringBuilder wmaStart = new StringBuilder();
+		wmaStart.append(wmaData.get(0, n - 2));
+		wmaStart.append(" ");
+		wmaStart.append(Double.isNaN(wmaData.get(0, n - 1)) ? "NaN" : "value");
+		equal("WMA: no value before the first full window", wmaStart.toString(), "NaN value");
+		IndicatorData wmaLine = compute(wma, lineSequence);
+		equal("WMA: on a straight line, a lag of a third of the period less one", rounded(100 - wmaLine.get(0, 100)),
+				"2.0");
+
+		// The least-squares average: the regression line of the window, by
+		// ordinary least squares, read at its last bar.
+		LeastSquaresMovingAverage lsma = new LeastSquaresMovingAverage(n, 1, false, 2.0);
+		IndicatorData lsmaData = compute(lsma, wavySequence);
+		double lsmaError = 0;
+		for (int i = n - 1; i < size; i++) {
+			double meanX = 0;
+			double meanY = 0;
+			for (int k = 0; k < n; k++) {
+				meanX += i - k;
+				meanY += wavySequence.getClose(i - k);
+			}
+			meanX /= n;
+			meanY /= n;
+			double sxy = 0;
+			double sxx = 0;
+			for (int k = 0; k < n; k++) {
+				double dx = (i - k) - meanX;
+				sxy += dx * (wavySequence.getClose(i - k) - meanY);
+				sxx += dx * dx;
+			}
+			double slope = sxy / sxx;
+			double direct = meanY + slope * (i - meanX);
+			lsmaError = Math.max(lsmaError, Math.abs(lsmaData.get(0, i) - direct));
+		}
+		equal("LSMA: three WMA less two SMA is the regression line at the last bar",
+				String.valueOf(lsmaError < 1e-9), "true");
+		IndicatorData lsmaLine = compute(lsma, lineSequence);
+		equal("LSMA: on a straight line, no lag", rounded(100 - lsmaLine.get(0, 100)), "0.0");
+		LeastSquaresMovingAverage lsmaOne = new LeastSquaresMovingAverage(1, 1, false, 2.0);
+		IndicatorData lsmaOneData = compute(lsmaOne, wavySequence);
+		equal("LSMA of one bar: the close", rounded(lsmaOneData.get(0, 50) - wavySequence.getClose(50)), "0.0");
+
+		// The exponential average: the classic recursion from the first close,
+		// its window where the weight of that close falls below a thousandth.
+		ExponentialMovingAverage ema = new ExponentialMovingAverage(34, 1, false, 2.0);
+		equal("EMA 34: bars back where the start weighs less than a thousandth", String.valueOf(ema.getBarsBack()),
+				"118");
+		double alpha = 2.0 / 35;
+		double left = Math.pow(1 - alpha, ema.getBarsBack());
+		double before = Math.pow(1 - alpha, ema.getBarsBack() - 1);
+		equal("EMA 34: below a thousandth at the window, not one bar before",
+				String.valueOf(left < 0.001 && before >= 0.001), "true");
+		IndicatorData emaData = compute(ema, wavySequence);
+		double average = wavySequence.getClose(0);
+		double emaError = 0;
+		for (int i = 1; i < size; i++) {
+			average = alpha * wavySequence.getClose(i) + (1 - alpha) * average;
+			emaError = Math.max(emaError, Math.abs(emaData.get(0, i) - average));
+		}
+		equal("EMA: the recursion from the first close", String.valueOf(emaError < 1e-9), "true");
+		equal("EMA: a value from the first bar", rounded(emaData.get(0, 0) - wavySequence.getClose(0)), "0.0");
+		IndicatorData emaLine = compute(ema, lineSequence);
+		equal("EMA: on a straight line, a lag of half the period less one", rounded(300 - emaLine.get(0, 300)),
+				"16.5");
+		equal("EMA of one bar: no window", String.valueOf(new ExponentialMovingAverage(1, 1, false, 2.0).getBarsBack()),
+				"0");
+
+		// Reading from another bar: the exponential average starts at another
+		// close, and differs by less than a thousandth of the gap between that
+		// close and the average; the others give the same values.
+		int t = 350;
+		int from = t - ema.getBarsBack();
+		BarSequence part = wavySequence.range(from, size);
+		IndicatorData partData = compute(ema, part);
+		double gap = Math.abs(wavySequence.getClose(from) - emaData.get(0, from));
+		double moved = Math.abs(partData.get(0, t - from) - emaData.get(0, t));
+		equal("EMA read from its bars back: moved less than a thousandth of the gap",
+				String.valueOf(moved < 0.001 * gap), "true");
+		equal("WMA known at a bar: the same values", knownAtMatches(wma, wavySequence, t), "true");
+		equal("LSMA known at a bar: the same values", knownAtMatches(lsma, wavySequence, t), "true");
+
+		// The band: the weights of each average.
+		ExponentialMovingAverage emaBand = new ExponentialMovingAverage(34, 1, true, 2.0);
+		WeightedMovingAverage wmaBand = new WeightedMovingAverage(n, 1, true, 2.0);
+		LeastSquaresMovingAverage lsmaBand = new LeastSquaresMovingAverage(n, 1, true, 2.0);
+		StringBuilder bands = new StringBuilder();
+		bands.append(bandOk(emaBand, wavySequence, 300));
+		bands.append(" ");
+		bands.append(bandOk(wmaBand, wavySequence, 300));
+		bands.append(" ");
+		bands.append(bandOk(lsmaBand, wavySequence, 300));
+		equal("A band of positive width, symmetric, for each average", bands.toString(), "true true true");
+		IndicatorData lsmaBandLine = compute(lsmaBand, lineSequence);
+		equal("LSMA on a straight line: a band of no width",
+				rounded(lsmaBandLine.get(1, 100) - lsmaBandLine.get(2, 100)), "0.0");
+
+		// The kinds.
+		IndicatorKind[] kinds = { IndicatorKind.EMA, IndicatorKind.WMA, IndicatorKind.LSMA };
+		StringBuilder created = new StringBuilder();
+		StringBuilder names = new StringBuilder();
+		StringBuilder problems = new StringBuilder();
+		for (IndicatorKind kind : kinds) {
+			ColumnList parameters = kind.getParameters();
+			Record values = new Record(parameters,
+					new Value[] { new Value(55), new Value(1), new Value(false), new Value(2.0) });
+			AverageIndicator indicator = (AverageIndicator) kind.create(values);
+			created.append(indicator.getClass().getSimpleName());
+			created.append(" ");
+			String name = IndicatorKind.displayName(kind.getName().english(), values);
+			names.append(name);
+			names.append(" | ");
+			Record zero = new Record(parameters,
+					new Value[] { new Value(0), new Value(1), new Value(false), new Value(2.0) });
+			Text problem = kind.validate(zero);
+			problems.append(problem == null ? "none" : problem.english());
+			problems.append(" | ");
+		}
+		equal("The classes created by the kinds", created.toString().strip(),
+				"ExponentialMovingAverage WeightedMovingAverage LeastSquaresMovingAverage");
+		equal("The names of the kinds", names.toString(),
+				"Exponential moving average 55 | Weighted moving average 55 | Least-squares moving average 55 | ");
+		equal("A period of 0 is a problem for each", problems.toString(),
+				"The period must be at least 1 | The period must be at least 1 | The period must be at least 1 | ");
+		smoothing(wavySequence, lineSequence);
+	}
+
+	/**
+	 * Checks the smoothing of the moving averages, a weighted average of their
+	 * values: against the direct formula, its first value, its lag, its bars
+	 * back, the values as known at a bar, the band with the weights of the fit
+	 * and the smoothing combined, its parameter and the name.
+	 *
+	 * @param wavy The wavy sequence of the closes.
+	 * @param line The closes on a straight line, the slot.
+	 */
+	private static void smoothing(BarSequence wavy, BarSequence line) {
+		section("Smoothing of the averages");
+		int n = 7;
+		int m = 4;
+		int size = wavy.size();
+		WeightedMovingAverage plain = new WeightedMovingAverage(n, 1, false, 2.0);
+		WeightedMovingAverage smoothed = new WeightedMovingAverage(n, m, false, 2.0);
+		IndicatorData plainData = compute(plain, wavy);
+		IndicatorData smoothedData = compute(smoothed, wavy);
+		double error = 0;
+		for (int i = n + m - 2; i < size; i++) {
+			double weighted = 0;
+			for (int s = 0; s < m; s++) {
+				weighted += (m - s) * plainData.get(0, i - s);
+			}
+			double direct = weighted / (m * (m + 1) / 2.0);
+			error = Math.max(error, Math.abs(smoothedData.get(0, i) - direct));
+		}
+		equal("A WMA of the values of the WMA", String.valueOf(error < 1e-12), "true");
+		StringBuilder first = new StringBuilder();
+		first.append(Double.isNaN(smoothedData.get(0, n + m - 3)) ? "NaN" : "value");
+		first.append(" ");
+		first.append(Double.isNaN(smoothedData.get(0, n + m - 2)) ? "NaN" : "value");
+		equal("The first value after the windows of both", first.toString(), "NaN value");
+		StringBuilder back = new StringBuilder();
+		back.append(smoothed.getBarsBack());
+		back.append(" ");
+		back.append(new WeightedMovingAverage(n, m, true, 2.0).getBarsBack());
+		equal("Bars back: those of both windows, twice with the band", back.toString(), "9 18");
+
+		IndicatorData wmaLine = compute(smoothed, line);
+		IndicatorData lsmaLine = compute(new LeastSquaresMovingAverage(n, m, false, 2.0), line);
+		IndicatorData emaLine = compute(new ExponentialMovingAverage(34, 13, false, 2.0), line);
+		StringBuilder lags = new StringBuilder();
+		lags.append(rounded(100 - wmaLine.get(0, 100)));
+		lags.append(" ");
+		lags.append(rounded(100 - lsmaLine.get(0, 100)));
+		lags.append(" ");
+		lags.append(rounded(300 - emaLine.get(0, 300)));
+		equal("On a straight line, a third of the smoothing less one added to the lag: WMA, LSMA, EMA",
+				lags.toString(), "3.0 1.0 20.5");
+		equal("Known at a bar: the same values", knownAtMatches(smoothed, wavy, 350), "true");
+
+		// The band: the residuals against the smoothed curve, weighted by how
+		// much each close counts in it, the weights of the WMA combined with
+		// those of the smoothing.
+		WeightedMovingAverage banded = new WeightedMovingAverage(n, m, true, 2.0);
+		IndicatorData bandData = compute(banded, wavy);
+		int i = 300;
+		int curveBack = n + m - 2;
+		double sum = 0;
+		double weightSum = 0;
+		for (int offset = -curveBack; offset <= 0; offset++) {
+			double weight = 0;
+			for (int s = 0; s < m; s++) {
+				int fitOffset = offset + s;
+				if (fitOffset < -(n - 1) || fitOffset > 0) {
+					continue;
+				}
+				weight += (m - s) * (n + fitOffset);
+			}
+			double residual = wavy.getClose(i + offset) - bandData.get(0, i + offset);
+			sum += weight * residual * residual;
+			weightSum += weight;
+		}
+		double expected = bandData.get(0, i) + 2 * Math.sqrt(sum / weightSum);
+		equal("Band: the weights of the fit and the smoothing combined",
+				String.valueOf(Math.abs(bandData.get(1, i) - expected) < 1e-12), "true");
+
+		error("A smoothing of 0", IllegalArgumentException.class, () -> new WeightedMovingAverage(n, 0, false, 2.0));
+		ColumnList parameters = IndicatorKind.WMA.getParameters();
+		Record zero = new Record(parameters,
+				new Value[] { new Value(377), new Value(0), new Value(false), new Value(2.0) });
+		Text problem = IndicatorKind.WMA.validate(zero);
+		equal("A smoothing of 0 is a problem", problem == null ? "none" : problem.english(),
+				"The smoothing must be at least 1");
+		Record values = new Record(parameters,
+				new Value[] { new Value(377), new Value(13), new Value(false), new Value(2.0) });
+		WeightedMovingAverage created = (WeightedMovingAverage) IndicatorKind.WMA.create(values);
+		equal("Smoothing given by the kind", String.valueOf(created.getSmoothing()), "13");
+		String name = IndicatorKind.displayName(IndicatorKind.WMA.getName().english(), values);
+		equal("Name with the smoothing", name, "Weighted moving average 377, 13");
+		Record none = new Record(parameters,
+				new Value[] { new Value(377), new Value(1), new Value(false), new Value(2.0) });
+		name = IndicatorKind.displayName(IndicatorKind.WMA.getName().english(), none);
+		equal("Name without smoothing", name, "Weighted moving average 377");
+	}
+
+	/**
+	 * @param indicator The indicator.
+	 * @param sequence  The sequence of bars.
+	 * @return The values of the indicator over the sequence.
+	 */
+	private static IndicatorData compute(AverageIndicator indicator, BarSequence sequence) {
+		IndicatorData data = new IndicatorData(indicator.getLineCount(), sequence.size());
+		indicator.compute(sequence, data);
+		return data;
+	}
+
+	/**
+	 * @param indicator The indicator.
+	 * @param sequence  The sequence of bars.
+	 * @param t         The bar.
+	 * @return Whether the values of the last 50 bars up to the bar, as known at
+	 *         it, are those computed over the whole sequence, as a text.
+	 */
+	private static String knownAtMatches(AverageIndicator indicator, BarSequence sequence, int t) {
+		IndicatorData all = compute(indicator, sequence);
+		IndicatorData known = indicator.computeKnownAt(sequence, t, 50);
+		double error = 0;
+		for (int k = 0; k < 50; k++) {
+			double difference = Math.abs(known.get(0, k) - all.get(0, t - 49 + k));
+			error = Math.max(error, difference);
+		}
+		return String.valueOf(error < 1e-9);
+	}
+
+	/**
+	 * @param indicator The indicator, with the band.
+	 * @param sequence  The sequence of bars.
+	 * @param i         The bar.
+	 * @return Whether the band at the bar has a positive width and is symmetric
+	 *         around the curve, as a text.
+	 */
+	private static String bandOk(AverageIndicator indicator, BarSequence sequence, int i) {
+		IndicatorData data = compute(indicator, sequence);
+		double up = data.get(1, i) - data.get(0, i);
+		double down = data.get(0, i) - data.get(2, i);
+		boolean ok = up > 0 && Math.abs(up - down) < 1e-12;
+		return String.valueOf(ok);
 	}
 
 	/**
@@ -803,7 +1112,7 @@ public class TestChart {
 			bars.set(Slots.timeOf(slot, HOUR), close, close, close, close);
 		}
 		BarSequence sequence = new BarSequence(bars);
-		MovingAverage average = new MovingAverage(2, true, 2.0);
+		SimpleMovingAverage average = new SimpleMovingAverage(2, 1, true, 2.0);
 		equal("Three lines with the band", String.valueOf(average.getLineCount()), "3");
 		StringBuilder lineNames = new StringBuilder();
 		for (int line = 0; line < average.getLineCount(); line++) {
@@ -820,8 +1129,8 @@ public class TestChart {
 				rounded(expected));
 		boolean symmetric = Math.abs((data.get(1, 5) - data.get(0, 5)) - (data.get(0, 5) - data.get(2, 5))) < 1e-12;
 		equal("The band is symmetric around the curve", String.valueOf(symmetric), "true");
-		equal("Twice the bars back with the band", String.valueOf(new MovingAverage(34, true, 2.0).getBarsBack()),
-				"66");
+		equal("Twice the bars back with the band",
+				String.valueOf(new SimpleMovingAverage(34, 1, true, 2.0).getBarsBack()), "66");
 
 		TrendSpine spine = new TrendSpine(34, true, 2.0);
 		StringBuilder spineWindow = new StringBuilder();
