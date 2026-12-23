@@ -39,6 +39,9 @@ import msfx.lib.ui.chart.Slots;
 import msfx.lib.ui.chart.Ticks;
 import msfx.lib.ui.chart.TimeScale;
 import msfx.lib.ui.chart.TimeTicks;
+import msfx.lib.ui.chart.drawings.Drawing;
+import msfx.lib.ui.chart.drawings.DrawingHit;
+import msfx.lib.ui.chart.drawings.DrawingKind;
 import msfx.lib.ui.chart.indicators.BarSequence;
 import msfx.lib.ui.chart.indicators.BarsAround;
 import msfx.lib.ui.chart.indicators.IndicatorData;
@@ -81,6 +84,212 @@ public class TestChart {
 		timeTicks();
 		indicators();
 		ruler();
+		drawings();
+	}
+
+	/**
+	 * Checks the drawings: the points each kind keeps from the points where it
+	 * was placed, and the description of each, the row of the objects of the
+	 * chart.
+	 */
+	private static void drawings() {
+		section("Drawings");
+		long from = Slots.slotOf(millis("2026-12-14T09:00"), HOUR);
+		long to = from + 5;
+		StringBuilder kinds = new StringBuilder();
+		for (DrawingKind kind : DrawingKind.values()) {
+			Drawing drawing = Drawing.of(kind, from, 1.1, to, 1.2);
+			kinds.append(kind.isDragged() ? "D" : "C");
+			kinds.append(drawing.getToSlot() - drawing.getFromSlot());
+			kinds.append(drawing.getToPrice() == 1.1 ? "=" : "+");
+			kinds.append(" ");
+		}
+		equal("Clicked or dragged, bars and price of the second point by kind", kinds.toString().strip(),
+				"C0= D0+ C0= C0= D5= D5+ D0+ D5= D5+");
+
+		StringBuilder described = new StringBuilder();
+		for (DrawingKind kind : DrawingKind.values()) {
+			Drawing drawing = Drawing.of(kind, from, 1.1, to, 1.2);
+			described.append(drawing.describe(HOUR, 5));
+			described.append(" | ");
+		}
+		StringBuilder expected = new StringBuilder();
+		expected.append("26/12/14 09:00 | ");
+		expected.append("26/12/14 09:00 1.10000 - 1.20000 | ");
+		expected.append("1.10000 | ");
+		expected.append("1.10000 26/12/14 09:00 | ");
+		expected.append("1.10000 26/12/14 09:00 - 26/12/14 14:00 | ");
+		expected.append("26/12/14 09:00 1.10000 - 26/12/14 14:00 1.20000 | ");
+		expected.append("26/12/14 09:00 1.10000 - 1.20000 | ");
+		expected.append("1.10000 26/12/14 09:00 - 26/12/14 14:00 | ");
+		expected.append("26/12/14 09:00 1.10000 - 26/12/14 14:00 1.20000 | ");
+		equal("Descriptions of the points by kind", described.toString(), expected.toString());
+
+		Drawing hidden = Drawing.of(DrawingKind.TREND_LINE, from, 1.1, to, 1.2);
+		hidden.setShown(false);
+		Drawing same = Drawing.of(DrawingKind.TREND_LINE, from, 1.1, to, 1.2);
+		StringBuilder shown = new StringBuilder();
+		shown.append(hidden.isShown());
+		shown.append(" ");
+		shown.append(same.isShown());
+		equal("A drawing hidden, another with the same points shown", shown.toString(), "false true");
+		drawingSelection();
+		drawingProperties();
+	}
+
+	/**
+	 * Checks the properties of the drawings: the bars and the prices each kind
+	 * tells, and a drawing at new prices, as typed in its dialog.
+	 */
+	private static void drawingProperties() {
+		StringBuilder counts = new StringBuilder();
+		for (DrawingKind kind : DrawingKind.values()) {
+			counts.append(kind.getBarCount());
+			counts.append(kind.getPriceCount());
+			counts.append(" ");
+		}
+		equal("Bars and prices of each kind in its properties", counts.toString().strip(),
+				"10 12 01 11 21 22 12 21 22");
+
+		Drawing level = Drawing.of(DrawingKind.HORIZONTAL_SEGMENT, 10, 1.4, 20, 1.4).withPrices(1.45, 9, true);
+		Drawing trend = Drawing.of(DrawingKind.TREND_LINE, 10, 1.2, 50, 1.8).withPrices(1.25, 1.75, false);
+		Drawing vertical = Drawing.of(DrawingKind.VERTICAL_LINE, 10, 1.4, 10, 1.4).withPrices(2, 3, true);
+		StringBuilder changed = new StringBuilder();
+		changed.append(pointsText(level));
+		changed.append(" | ");
+		changed.append(pointsText(trend));
+		changed.append(" ");
+		changed.append(trend.isShown());
+		changed.append(" | ");
+		changed.append(pointsText(vertical));
+		equal("New prices: one for both points, two, none kept; bars kept", changed.toString(),
+				"10 1.45 20 1.45 | 10 1.25 50 1.75 false | 10 1.4 10 1.4");
+	}
+
+	/**
+	 * Checks the selection of the drawings: the part of a drawing under the
+	 * mouse by its shape, the drawing found among several, and the points moved
+	 * along what each kind leaves free. A pane of 1000 by 400 pixels, a slot of
+	 * six pixels from slot 0 at the left of the plot band, and a linear price
+	 * scale from 1 to 2.
+	 */
+	private static void drawingSelection() {
+		TimeScale timeScale = new TimeScale();
+		timeScale.setWidth(1000);
+		PriceScale priceScale = new PriceScale();
+		priceScale.setType(PriceScale.Type.LINEAR);
+		priceScale.setHeight(400);
+		priceScale.setRange(1, 2);
+
+		Drawing trend = Drawing.of(DrawingKind.TREND_LINE, 10, 1.2, 50, 1.8);
+		double fromX = timeScale.slotX(10);
+		double fromY = priceScale.toY(1.2);
+		double toX = timeScale.slotX(50);
+		double toY = priceScale.toY(1.8);
+		double middleX = (fromX + toX) / 2;
+		double middleY = (fromY + toY) / 2;
+		StringBuilder trendParts = new StringBuilder();
+		trendParts.append(DrawingHit.hit(trend, timeScale, priceScale, middleX, middleY + 2));
+		trendParts.append(" ");
+		trendParts.append(DrawingHit.hit(trend, timeScale, priceScale, fromX + 3, fromY - 3));
+		trendParts.append(" ");
+		trendParts.append(DrawingHit.hit(trend, timeScale, priceScale, toX, toY));
+		trendParts.append(" ");
+		trendParts.append(DrawingHit.hit(trend, timeScale, priceScale, middleX, middleY + 10));
+		equal("Trend line: near its line, at its first point, at its second, away", trendParts.toString(),
+				"BODY FROM TO NONE");
+
+		Drawing fromBar = Drawing.of(DrawingKind.HORIZONTAL_LINE_FROM_BAR, 60, 1.5, 60, 1.5);
+		double barX = timeScale.slotX(60);
+		double levelY = priceScale.toY(1.5);
+		Drawing segment = Drawing.of(DrawingKind.VERTICAL_SEGMENT, 30, 1.3, 30, 1.7);
+		double segmentX = timeScale.slotX(30);
+		double segmentY = priceScale.toY(1.5);
+		double beyondY = priceScale.toY(1.7) - 10;
+		StringBuilder shapes = new StringBuilder();
+		shapes.append(DrawingHit.hit(fromBar, timeScale, priceScale, barX - 20, levelY));
+		shapes.append(" ");
+		shapes.append(DrawingHit.hit(fromBar, timeScale, priceScale, barX + 300, levelY + 3));
+		shapes.append(" ");
+		shapes.append(DrawingHit.hit(fromBar, timeScale, priceScale, barX, levelY));
+		shapes.append(" ");
+		shapes.append(DrawingHit.hit(segment, timeScale, priceScale, segmentX + 3, segmentY));
+		shapes.append(" ");
+		shapes.append(DrawingHit.hit(segment, timeScale, priceScale, segmentX, beyondY));
+		equal("Line from bar: before it, far right, at its point; vertical segment: on it, beyond its end",
+				shapes.toString(), "NONE BODY BODY BODY NONE");
+
+		Drawing rectangle = Drawing.of(DrawingKind.RECTANGLE, 20, 1.3, 40, 1.6);
+		double leftX = timeScale.slotX(20);
+		double rightX = timeScale.slotX(40);
+		double bottomY = priceScale.toY(1.3);
+		double topY = priceScale.toY(1.6);
+		double centerX = (leftX + rightX) / 2;
+		double centerY = (bottomY + topY) / 2;
+		StringBuilder box = new StringBuilder();
+		box.append(DrawingHit.hit(rectangle, timeScale, priceScale, rightX + 2, centerY));
+		box.append(" ");
+		box.append(DrawingHit.hit(rectangle, timeScale, priceScale, centerX, topY - 3));
+		box.append(" ");
+		box.append(DrawingHit.hit(rectangle, timeScale, priceScale, centerX, centerY));
+		box.append(" ");
+		box.append(DrawingHit.hit(rectangle, timeScale, priceScale, rightX, topY));
+		box.append(" ");
+		box.append(DrawingHit.hit(rectangle, timeScale, priceScale, rightX + 20, centerY));
+		equal("Rectangle: its right side, its top, its inside, its second corner, outside", box.toString(),
+				"BODY BODY NONE TO NONE");
+
+		Drawing level = Drawing.of(DrawingKind.HORIZONTAL_LINE, 0, 1.5, 0, 1.5);
+		Drawing hidden = Drawing.of(DrawingKind.HORIZONTAL_LINE, 0, 1.5, 0, 1.5);
+		hidden.setShown(false);
+		List<Drawing> drawings = List.of(fromBar, level, hidden);
+		DrawingHit.Found last = DrawingHit.find(drawings, null, timeScale, priceScale, barX + 300, levelY);
+		DrawingHit.Found handle = DrawingHit.find(List.of(level, trend), trend, timeScale, priceScale, fromX, fromY);
+		DrawingHit.Found none = DrawingHit.find(drawings, null, timeScale, priceScale, barX, levelY + 50);
+		StringBuilder found = new StringBuilder();
+		found.append(last.drawing() == level);
+		found.append(" ");
+		found.append(handle.part());
+		found.append(" ");
+		found.append(none == null);
+		equal("Found: the last shown drawn wins, the handle of the selected first, none away", found.toString(),
+				"true FROM true");
+
+		Drawing vertical = segment.movePoint(true, 40, 1.1);
+		Drawing horizontal = Drawing.of(DrawingKind.HORIZONTAL_SEGMENT, 10, 1.4, 20, 1.4).movePoint(false, 70, 1.9);
+		Drawing free = trend.movePoint(false, 70, 1.9);
+		Drawing line = Drawing.of(DrawingKind.VERTICAL_LINE, 10, 1.4, 10, 1.4).movePoint(true, 15, 1.6);
+		hidden.setShown(false);
+		Drawing movedHidden = hidden.moveTo(5, 1.5, 5, 1.5);
+		StringBuilder moved = new StringBuilder();
+		moved.append(pointsText(vertical));
+		moved.append(" | ");
+		moved.append(pointsText(horizontal));
+		moved.append(" | ");
+		moved.append(pointsText(free));
+		moved.append(" | ");
+		moved.append(pointsText(line));
+		moved.append(" | ");
+		moved.append(movedHidden.isShown());
+		equal("Points moved: vertical keeps its bar, horizontal its price, trend free, one point whole, hidden kept",
+				moved.toString(), "30 1.1 30 1.7 | 10 1.4 70 1.4 | 10 1.2 70 1.9 | 15 1.6 15 1.6 | false");
+	}
+
+	/**
+	 * @param drawing A drawing.
+	 * @return Its slots and prices, the first point and then the second,
+	 *         separated by spaces.
+	 */
+	private static String pointsText(Drawing drawing) {
+		StringBuilder text = new StringBuilder();
+		text.append(drawing.getFromSlot());
+		text.append(" ");
+		text.append(drawing.getFromPrice());
+		text.append(" ");
+		text.append(drawing.getToSlot());
+		text.append(" ");
+		text.append(drawing.getToPrice());
+		return text.toString();
 	}
 
 	/**

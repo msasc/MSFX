@@ -347,8 +347,129 @@ each, test):
 - **The chain is checked at every joint**: the export against itself, Python
   against an independent implementation, ONNX against PyTorch.
 
-## 10. Next
+## 10. Conclusions of 2026-12-23: which curve to forecast
 
+Reached in conversation with the author after looking at forecasts on the
+chart; nothing of it is built yet, and the decisions at the end are open.
+
+### Why a forecast far from the bars it trained on is expected
+
+A forecast in the training period can be far from the final curve, as in the
+author's picture of EURUSD H01 (a context of about 3,048 bars and a horizon
+of about 1,217, larger than 1508 and 566: to be checked in the dialog of that
+model). The reasons:
+
+- **The model barely trained on any single position.** The best version comes
+  at a quarter to half an epoch: most training positions passed through the
+  model once or never. Early stopping keeps it from memorizing, on purpose.
+- **It learns an average reaction, not the history.** About 600,000 weights
+  for about 100,000 overlapping futures; with a squared error the best answer
+  is the mean path of similar past situations: smooth, carrying the trend
+  on, fading the bounces whose timing varies.
+- **The newest part of the spine is provisional** at t, so a fresh turn is
+  barely visible in the input; the prices show it half a window earlier.
+- **The end of the context is blurred** by the convolutions, which halve the
+  length five times.
+- **Far ahead is largely unknowable**: the curve at t + H averages prices
+  weeks after t. Part of the gap is irreducible uncertainty.
+
+Weighting the far bars more in the loss would not bring them closer: each
+target bar has its own output, whose best answer is still the mean path; it
+would spend capacity on the noise of the far bars and lower the skill on
+validation and test. Today the loss divides each bar's squared error by the
+error of B0 at that bar (floored at a tenth of its mean), so every bar counts
+as skill against B0 and the far bars, with larger errors, weigh less.
+
+Strategies listed, cheapest first: A, a shorter horizon; B, several seeds and
+an ensemble; C, the last tail of the context at full resolution in a second
+branch; D, the prices as extra input channels; E, a smooth output (a few
+coefficients of a basis, or corrections to B1); F, a forecast of a range
+(quantiles) instead of one path; G, more data for one model (instruments of
+a family, time frames); H, longer training with more regularization, only
+with C, D or E.
+
+### The trend spine is not the curve to forecast
+
+The spine is centered: its value at a bar is a Gaussian average of the 188
+bars before it and the 188 after (period 377, deviation 63 bars; weights
+1.00 at 0, 0.61 at 63, 0.13 at 126, 0.01 at 188). It has no lag, so it draws
+the trend best in hindsight, but its last half window is provisional: at t
+it lacks the bars after t and changes as they come. Feeding the model the
+final values of those bars would leak up to 188 bars of future prices: great
+results in training and test, useless at the right edge of the chart. The
+dataset therefore gives the provisional values as known at t, which the
+author found opaque ("the model should train using the original calculated
+values of the curve, nothing else"). The author's conclusion: **the spine is
+very good to read the chart, not useful for the forecast he intends.** It
+stays as a reading tool.
+
+### Causal curves
+
+A causal curve uses only the bar and earlier ones: its value is final when
+the bar closes, so the model gets exactly the line on the chart. The price is
+lag, more lag for a smoother curve: the simple average lags (n − 1)/2 bars;
+the exponential less at the same smoothness; the weighted (WMA) about
+(n − 1)/3; the end of a linear regression (LSMA), Hull, zero-lag averages
+and ALMA cut the lag at the cost of **overshoot**, going past the price at a
+turn or a jump (the LSMA of 10 bars over a jump from 100 to 110 reaches about
+111.8) and then coming back, which reads a trend that has already ended and
+adds swings that are not in the prices.
+
+| Period | SMA lag | WMA lag |
+|---|---|---|
+| 55 | 27 | 18 |
+| 89 | 44 | 29 |
+| 144 | 72 | 48 |
+| 233 | 116 | 77 |
+
+**The trap of a lagging curve**: its near future is partly decided by prices
+already known (part of the +0.49 of the moving average is that). A third
+baseline is needed, **B2, the price held**: each curve computed as if every
+bar after t closed at the last price. A model that beats B0 but not B2 learns
+only the lag; beating B2 is real foresight. B2 is the reference for causal
+curves.
+
+### The direction proposed: two causal curves and their waves
+
+- **The curve**: a WMA, a little smoothed: a short second average on top
+  (5 to 10 % of the period) recommended; Hull (overshoots) or a one-sided
+  Gaussian as alternatives.
+- **Two curves, short and long** (a ratio of about 2.5 to 3; on H01 with the
+  author's Fibonacci periods, 55 and 144 or 89 and 233). Their **spread**,
+  measured in the curve's own change per bar, tells the wave: **expansion**
+  (the move accelerating), **compression** (losing strength, a pause or a
+  turn), a **crossing** (the wave changed direction at the long scale). The
+  forecast of interest is the path of the spread over the horizon.
+- **The model**: both curves in, final up to t (the prices could be added
+  without a leak, as a separate experiment); both curves out, two channels;
+  the loss also on the spread's own error, since a difference of two
+  forecasts adds their errors; the horizon a factor of the short period,
+  likely half to one short period, set by the horizon tests.
+- **Measures that serve trading**: besides the skill per bar against B2, the
+  sign of the spread's change at the horizon (expanding or compressing), and
+  how often a forecast crossing comes within a few bars of a real one.
+- **For the reinforcement learning later**: the forecast spread, with its
+  range (quantiles), as part of the state of the agent, whose reward is the
+  profit less costs with the risk penalized: where the wave goes and how sure
+  the model is, which raw prices do not give directly.
+
+Steps, each on a go: (1) the WMA and its smoothed form as kinds of the
+chart's indicators, looked at on the chart before any training; (2) datasets
+of several curves, a new format, the generation asking for the kind and two
+periods; (3) the forecast scheme for several curves: two channels, B2, the
+spread in the loss, the skill per curve and of the spread, the measures of
+the sign and the crossings; (4) the chart drawing both forecasts, later the
+spread in a pane of its own (a second pane is a step of its own, ADR 0021);
+(5) notes in ADR 0032 ("curves from their own points") and 0031.
+
+**Open decisions**: the smoothing; the periods on H01; the input, curves
+alone first or prices from the start; the horizon factor, from the horizon
+tests; the order, step 1 first or steps 1 to 3 together.
+
+## 11. Next
+
+- **Resume from section 10**: the author decides the curve (a smoothed WMA),
+  the two periods and the order of the steps.
 - The author's tests, from TRX: shorter horizon factors (0.5, 0.25) to find
   how far ahead the spine keeps a real skill, and several seeds per setting
   before comparing.

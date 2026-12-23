@@ -43,3 +43,4 @@ its file with the status "Superseded by NNNN".
 | [0035](0035-execution-view-and-console.md) | A view per execution, with its console | 2026-12-22 |
 | [0036](0036-training-launched-from-trx.md) | Training launched from TRX, Python as the engine | 2026-12-22 |
 | [0037](0037-forecast-on-the-chart.md) | The forecast on the chart, models back from Python as ONNX | 2026-12-22 |
+| [0038](0038-drawings-on-the-chart.md) | Drawings on the chart | 2026-12-23 |

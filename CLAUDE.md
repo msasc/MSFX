@@ -71,8 +71,19 @@ desktop and task concurrency packages) must be as well defined as possible.
   `ForecastDialog` (the choice of the model), `Forecast` (the curve as known
   at t, `Indicator.computeKnownAt`, the forecast and the final curve,
   without JavaFX), `ForecastLayer` (the periods of the training shaded, the
-  context, the curve given, the final curve and the forecast); `ChartPane`
-  has tools, pan, ruler or forecast, with one hint;
+  context, the curve given, the final curve and the forecast);
+  `ui.chart.drawings` (ADR 0038): the drawings of the menu of the chart,
+  `DrawingKind` (the closed list: vertical and horizontal lines and segments,
+  horizontal line from bar, trend line, vertical and horizontal rules,
+  rectangle, which points each keeps), `Drawing` (a kind and two points, slot and price,
+  without JavaFX, moved whole or by a point into a new one), `DrawingHit`
+  (the drawing and the part under the mouse, without JavaFX), `DrawingDialog`
+  (the properties of a drawing, by a double-click: its bars, its exact
+  prices, Shown), `DrawingLayer`
+  (one canvas on top of all the layers, the selected drawing brighter, the
+  rules' labels with `RulerMeasure`); `ChartPane` has tools, pan, ruler,
+  forecast or draw, with one hint, and with no tool selects, moves and
+  removes drawings;
   `ui.chart.icons`: `ChartIcons`, the chart icons drawn in code; without
   JavaFX, `BarSource`
   (the narrow interface of the data), `Bars`, `Slots`, `SlotIndex` (positions
@@ -294,7 +305,17 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   own series (server, instrument, time frame); the periods of the training
   shaded with their names; the pan goes past the last bar into empty space,
   the margin at the right the minimum
-  ([0037](docs/adr/0037-forecast-on-the-chart.md)). Icons
+  ([0037](docs/adr/0037-forecast-on-the-chart.md)). Drawings from a menu of
+  the chart, anchored to bars and prices: a click places one of one point, a
+  drag one of two, with the bar or the price of the first point kept by the
+  vertical and horizontal kinds; the tool ends once placed; one layer on top
+  of all, outside the fit of the price scale, only it redrawn while a drawing
+  is dragged; listed in the objects dialog; with no tool active, a hand over
+  a drawing, a press selects it with handles, a drag moves it whole on bars
+  or moves a point along what its kind leaves free, Del removes it with the
+  mouse over its chart, a double-click opens its properties (the exact
+  prices, Shown); living in the open chart
+  ([0038](docs/adr/0038-drawings-on-the-chart.md)). Icons
   drawn in code
   with JavaFX shapes, as factories of new nodes
   ([0022](docs/adr/0022-icons-drawn-in-code.md)).
@@ -325,7 +346,9 @@ forecasts along a range of bars and several models at a time on a chart;
 the dates of the future bars across weekends and nights; the calendar cut
 when models of several instruments are combined (per series by shares for
 now); the daily bars of the test server rebuilt from the hourly ones, before
-daily and weekly datasets.
+daily and weekly datasets; the drawings: saving them with workspaces, an
+undo, a color per drawing, and the bars counted in the space after the last
+bar.
 
 ## Design rules
 

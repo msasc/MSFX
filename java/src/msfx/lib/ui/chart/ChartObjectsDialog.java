@@ -15,6 +15,11 @@
  */
 package msfx.lib.ui.chart;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+
 import javafx.beans.value.ChangeListener;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
@@ -37,6 +42,9 @@ import javafx.scene.shape.Rectangle;
 import javafx.stage.Window;
 import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
+import msfx.lib.app.Text;
+import msfx.lib.ui.chart.drawings.Drawing;
+import msfx.lib.ui.chart.drawings.DrawingKind;
 import msfx.lib.ui.chart.forecast.ForecastLayer;
 import msfx.lib.ui.chart.icons.ChartIcons;
 import msfx.lib.ui.chart.indicators.IndicatorLayer;
@@ -46,10 +54,11 @@ import msfx.lib.ui.chart.series.ChartType;
  * The modal dialog of the objects of a chart, one row each: first the bars of
  * the series, with the icon of the type of chart and the title of the view,
  * then the installed indicators in the order they were installed, with a
- * square in the color of their lines and their names, and the forecast, if
- * any, with the name of its model. Every row has an eye that shows or hides
- * its object, the row dimmed while it is hidden; the rows of the indicators
- * and of the forecast also have a trash that removes them from the chart, the
+ * square in the color of their lines and their names, the forecast, if any,
+ * with the name of its model, and the drawings in the order they were placed,
+ * with the name of their kind and their points. Every row has an eye that
+ * shows or hides its object, the row dimmed while it is hidden; the rows but
+ * the bars also have a trash that removes their object from the chart, the
  * row disappearing and the dialog fitting the rows left. The changes apply to
  * the chart at once. Close or Escape closes it.
  *
@@ -156,13 +165,42 @@ class ChartObjectsDialog {
 			row.getChildren().add(trash);
 			rows.getChildren().add(row);
 		}
+
+		long period = pane.getPeriod();
+		int decimals = pane.getPriceDecimals();
+		List<Drawing> drawings = new ArrayList<>(pane.getDrawings());
+		for (Drawing drawing : drawings) {
+			Rectangle swatch = new Rectangle(SWATCH, SWATCH);
+			swatch.setFill(ChartStyle.DRAWING);
+			DrawingKind kind = drawing.getKind();
+			Text kindText = kind.getName();
+			String kindName = session.getString(kindText);
+			String points = drawing.describe(period, decimals);
+			StringBuilder name = new StringBuilder();
+			name.append(kindName);
+			name.append(" ");
+			name.append(points);
+			BooleanSupplier isShown = () -> drawing.isShown();
+			Consumer<Boolean> setShown = shown -> pane.setDrawingShown(drawing, shown);
+			HBox row = createRow(swatch, name.toString(), isShown, setShown);
+			Button trash = createTrash();
+			EventHandler<ActionEvent> removeRow = event -> {
+				pane.removeDrawing(drawing);
+				rows.getChildren().remove(row);
+				Scene scene = dialogPane.getScene();
+				Window window = scene.getWindow();
+				window.sizeToScene();
+			};
+			trash.setOnAction(removeRow);
+			row.getChildren().add(trash);
+			rows.getChildren().add(row);
+		}
 		dialog.showAndWait();
 	}
 
 	/**
-	 * Creates the row of an object without its trash: its marker, its name and
-	 * the eye that shows or hides it, the marker and the name dimmed while it is
-	 * hidden.
+	 * Creates the row of an object of a layer without its trash (see
+	 * {@link #createRow(Node, String, BooleanSupplier, Consumer)}).
 	 *
 	 * @param pane   The pane of the chart.
 	 * @param layer  The layer of the object.
@@ -172,6 +210,25 @@ class ChartObjectsDialog {
 	 * @return The row.
 	 */
 	private static HBox createRow(ChartPane pane, ChartLayer layer, Node marker, String name) {
+		BooleanSupplier isShown = () -> layer.isShown();
+		Consumer<Boolean> setShown = shown -> pane.setLayerShown(layer, shown);
+		HBox row = createRow(marker, name, isShown, setShown);
+		return row;
+	}
+
+	/**
+	 * Creates the row of an object without its trash: its marker, its name and
+	 * the eye that shows or hides it, the marker and the name dimmed while it is
+	 * hidden.
+	 *
+	 * @param marker   The marker, the icon of the type of chart or the square of
+	 *                 the color.
+	 * @param name     The name.
+	 * @param isShown  Tells whether the object is shown.
+	 * @param setShown Shows or hides the object.
+	 * @return The row.
+	 */
+	private static HBox createRow(Node marker, String name, BooleanSupplier isShown, Consumer<Boolean> setShown) {
 		Session session = Session.getMaster();
 		StackPane markerBox = new StackPane(marker);
 		markerBox.setMinWidth(ICON_SIZE);
@@ -187,7 +244,7 @@ class ChartObjectsDialog {
 		String hideText = session.getString(LibTexts.Chart.OBJECTS_HIDE);
 		String showText = session.getString(LibTexts.Chart.OBJECTS_SHOW);
 		Runnable update = () -> {
-			boolean shown = layer.isShown();
+			boolean shown = isShown.getAsBoolean();
 			Node icon = ChartIcons.eye(ICON_SIZE, shown);
 			eye.setGraphic(icon);
 			tooltip.setText(shown ? hideText : showText);
@@ -197,8 +254,8 @@ class ChartObjectsDialog {
 		};
 		update.run();
 		EventHandler<ActionEvent> toggle = event -> {
-			boolean shown = layer.isShown();
-			pane.setLayerShown(layer, !shown);
+			boolean shown = isShown.getAsBoolean();
+			setShown.accept(!shown);
 			update.run();
 		};
 		eye.setOnAction(toggle);

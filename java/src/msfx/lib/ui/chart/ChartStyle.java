@@ -95,26 +95,52 @@ public class ChartStyle {
 	 */
 	static final Color BORDER = Color.rgb(70, 70, 70);
 	/**
-	 * The color of the background of the labels of the mouse.
+	 * The color of the background of the labels of the mouse, and of the labels
+	 * of the rules drawn.
 	 */
-	static final Color CURSOR_BACKGROUND = Color.rgb(60, 60, 72);
+	public static final Color CURSOR_BACKGROUND = Color.rgb(60, 60, 72);
 	/**
-	 * The color of the text of the labels of the mouse.
+	 * The color of the text of the labels of the mouse, and of the labels of the
+	 * rules drawn.
 	 */
-	static final Color CURSOR_TEXT = Color.rgb(240, 240, 240);
+	public static final Color CURSOR_TEXT = Color.rgb(240, 240, 240);
 	/**
 	 * The color of the lines of the mouse and of the hint while the ruler is
 	 * active, so the change of behaviour is seen.
 	 */
 	static final Color RULER_CURSOR = Color.rgb(110, 170, 215);
 	/**
-	 * The color of a measure of the ruler that goes up.
+	 * The color of a measure of the ruler that goes up, and of the change of a
+	 * vertical rule drawn that goes up.
 	 */
-	static final Color RULER_UP = Color.rgb(70, 165, 155);
+	public static final Color RULER_UP = Color.rgb(70, 165, 155);
 	/**
-	 * The color of a measure of the ruler that goes down.
+	 * The color of a measure of the ruler that goes down, and of the change of a
+	 * vertical rule drawn that goes down.
 	 */
-	static final Color RULER_DOWN = Color.rgb(215, 100, 95);
+	public static final Color RULER_DOWN = Color.rgb(215, 100, 95);
+	/**
+	 * The color of the drawings, and of the lines of the mouse and the hint while
+	 * a drawing is placed: a muted light lavender, apart from the bars, the
+	 * forecast and the ruler.
+	 */
+	public static final Color DRAWING = Color.rgb(200, 195, 230);
+	/**
+	 * The fill of the rectangles drawn: the color of the drawings, translucent,
+	 * so the bars inside still show.
+	 */
+	public static final Color DRAWING_FILL = Color.rgb(200, 195, 230, 0.10);
+	/**
+	 * The background of the labels of the rules drawn: the background of the
+	 * labels of the mouse, translucent, so the bars and lines under a label
+	 * still show.
+	 */
+	public static final Color DRAWING_LABEL_BACKGROUND = Color.rgb(60, 60, 72, 0.45);
+	/**
+	 * The color of the selected drawing, and of its handles: brighter than the
+	 * others, so the selection is seen at once.
+	 */
+	public static final Color DRAWING_SELECTED = Color.rgb(240, 236, 255);
 	/**
 	 * The colors of the indicators, muted, given in turn as they are installed.
 	 */

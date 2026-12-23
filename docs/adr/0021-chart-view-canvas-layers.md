@@ -6,7 +6,8 @@
   [0027](0027-time-axis-without-empty-slots.md); the bars kept in a cache by
   blocks, see [0029](0029-cache-of-bars-by-blocks.md); the pan goes past the
   last bar into empty space, the margin at the right the minimum, see
-  [0037](0037-forecast-on-the-chart.md)
+  [0037](0037-forecast-on-the-chart.md); the objects on top, the drawings, one
+  layer for them all, see [0038](0038-drawings-on-the-chart.md)
 
 ## Context
 

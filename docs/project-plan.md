@@ -543,6 +543,17 @@ parameters and the instruments.
   on training, −0.05 validation, −0.04 test; moving average +0.62, +0.49,
   +0.49. Next, **the author's own tests** from TRX: shorter horizon factors
   (0.5, 0.25), and several seeds per setting before comparing.
+- **Conclusions of 2026-12-23, to resume next session** (all in
+  [forecast-system.md](forecast-system.md), section 10): the trend spine,
+  centered and provisional at its end, is very good to read the chart but
+  not the curve to forecast (author's conclusion); the forecast moves to
+  **causal curves**, final at every bar, with a **B2 baseline** (the price
+  held) to tell lag from foresight; the direction proposed is **two smoothed
+  WMAs**, short and long, and the forecast of their **spread**, expansion,
+  compression and crossings of the waves, as a state for the reinforcement
+  learning later, with a range of the forecast. Open decisions: the
+  smoothing, the periods on H01, curves alone or prices, the horizon, the
+  order of the steps. Nothing built yet.
 - **Later steps**, out of the first scenario: once the setup is decided, the
   final model trained on all the data with the same settings (patterns
   change, the latest data matters); walk-forward validation, several cuts in

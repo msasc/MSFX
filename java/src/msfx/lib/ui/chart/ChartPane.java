@@ -28,6 +28,7 @@ import javafx.scene.Scene;
 import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -37,11 +38,17 @@ import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
+import javafx.stage.Window;
 import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
 import msfx.lib.md.Record;
 import msfx.lib.ui.Desktop;
+import msfx.lib.ui.chart.drawings.Drawing;
+import msfx.lib.ui.chart.drawings.DrawingDialog;
+import msfx.lib.ui.chart.drawings.DrawingHit;
+import msfx.lib.ui.chart.drawings.DrawingKind;
+import msfx.lib.ui.chart.drawings.DrawingLayer;
 import msfx.lib.ui.chart.forecast.ForecastLayer;
 import msfx.lib.ui.chart.forecast.ForecastModel;
 import msfx.lib.ui.chart.forecast.Forecaster;
@@ -81,6 +88,22 @@ import msfx.lib.ui.chart.series.SeriesLayer;
  * forecast, and the hint tells when a bar can not be forecast. Esc ends the
  * tool and the forecast stays.
  * <p>
+ * The drawings, chosen in their menu of the chart, are kept on a layer on top
+ * of all the others (see {@link DrawingLayer}). Each activates its tool: a
+ * drawing of one point is placed with a click, while a drag still pans; one
+ * of two points with a drag from the first point to the second, drawn fainter
+ * while it moves, only the layer of the drawings redrawn. The tool ends once
+ * the drawing is placed, and Esc ends it before.
+ * <p>
+ * With no tool active, the drawings can be taken (see {@link DrawingHit}): the
+ * mouse over one shows a hand, a press selects it, drawn brighter with a
+ * square handle at each point, and a drag moves it whole, on bars, or moves the
+ * point of a handle along what its kind leaves free. A double-click opens its
+ * properties, the exact prices and whether it is shown (see
+ * {@link DrawingDialog}). Del removes the selected drawing, with the mouse
+ * over the pane; Esc, a press elsewhere or a tool clears the selection. A
+ * press elsewhere still pans.
+ * <p>
  * If the bars can not be read, the pane stops redrawing and reports the
  * exception on the desktop, once.
  *
@@ -103,7 +126,12 @@ class ChartPane extends Pane {
 		/**
 		 * A click chooses the bar of the forecast, a drag pans.
 		 */
-		FORECAST
+		FORECAST,
+		/**
+		 * A click places a drawing of one point, and a drag pans; a drag places a
+		 * drawing of two points.
+		 */
+		DRAW
 	}
 
 	/**
@@ -123,6 +151,10 @@ class ChartPane extends Pane {
 	 * The slot under the mouse when the mouse is not over the pane.
 	 */
 	private static final long NO_SLOT = Long.MIN_VALUE;
+	/**
+	 * The side of the square handles of the selected drawing, in pixels.
+	 */
+	private static final double HANDLE_SIZE = 7;
 
 	/**
 	 * The timer that redraws the pane, at most once per frame, when it is marked
@@ -144,7 +176,13 @@ class ChartPane extends Pane {
 		public void handle(long now) {
 			if (dirty) {
 				dirty = false;
+				drawingsDirty = false;
 				redraw();
+				return;
+			}
+			if (drawingsDirty) {
+				drawingsDirty = false;
+				redrawDrawings();
 			}
 		}
 	}
@@ -216,6 +254,64 @@ class ChartPane extends Pane {
 	 */
 	private ForecastLayer forecastLayer;
 	/**
+	 * The layer of the drawings, always on top of the other layers.
+	 */
+	private final DrawingLayer drawingLayer;
+	/**
+	 * The kind of the drawing being placed while its tool is active, or null.
+	 */
+	private DrawingKind drawingKind;
+	/**
+	 * The slot of the last press, the first point of a drawing.
+	 */
+	private long pressSlot;
+	/**
+	 * The price of the last press, the first point of a drawing.
+	 */
+	private double pressPrice;
+	/**
+	 * Whether only the layer of the drawings must be redrawn at the next frame,
+	 * while a drawing is dragged into place or moved.
+	 */
+	private boolean drawingsDirty = false;
+	/**
+	 * The selected drawing, or null.
+	 */
+	private Drawing selected;
+	/**
+	 * The selected drawing as it was when the drag that moves it started, or
+	 * null when no drawing is being moved.
+	 */
+	private Drawing grabbed;
+	/**
+	 * The part of the drawing grabbed: its line, moved whole, or a point.
+	 */
+	private DrawingHit.Part grabbedPart = DrawingHit.Part.NONE;
+	/**
+	 * The handle of the first point of the selected drawing.
+	 */
+	private final Rectangle fromHandle = new Rectangle(HANDLE_SIZE, HANDLE_SIZE);
+	/**
+	 * The handle of the second point of the selected drawing, shown for the
+	 * drawings of two points.
+	 */
+	private final Rectangle toHandle = new Rectangle(HANDLE_SIZE, HANDLE_SIZE);
+	/**
+	 * The filter of Del and Esc on the scene of the pane while a drawing is
+	 * selected.
+	 */
+	private final EventHandler<KeyEvent> selectionFilter = event -> selectionKeyPressed(event);
+	/**
+	 * The scene that holds the filter of the selection while a drawing is
+	 * selected, or null.
+	 */
+	private Scene selectionScene;
+	/**
+	 * Whether the mouse is over the pane, so Del removes the selected drawing of
+	 * this chart and not of another one of the same window.
+	 */
+	private boolean mouseOver = false;
+	/**
 	 * The timer that redraws the pane.
 	 */
 	private final Redrawer redrawer = new Redrawer();
@@ -240,6 +336,10 @@ class ChartPane extends Pane {
 	 * The x coordinate of the last press, to tell a click from a drag.
 	 */
 	private double pressX;
+	/**
+	 * The y coordinate of the last press, to tell a click from a drag.
+	 */
+	private double pressY;
 	/**
 	 * Whether the pane must be redrawn at the next frame.
 	 */
@@ -288,11 +388,15 @@ class ChartPane extends Pane {
 
 		this.seriesLayer = new SeriesLayer(cached);
 		addLayer(seriesLayer);
+		this.drawingLayer = new DrawingLayer(period, decimals);
+		addLayer(drawingLayer);
 		configureMouseLine(vertical);
 		configureMouseLine(horizontal);
 		this.ruler = new Ruler(period, decimals);
 		List<Node> rulerNodes = ruler.getNodes();
 		getChildren().addAll(rulerNodes);
+		configureHandle(fromHandle);
+		configureHandle(toHandle);
 		configureToolHint();
 		// The measure of the ruler may reach beyond the pane after a zoom.
 		Rectangle clip = new Rectangle();
@@ -309,9 +413,14 @@ class ChartPane extends Pane {
 		setOnMouseDragged(dragged);
 		EventHandler<MouseEvent> released = event -> release(event);
 		setOnMouseReleased(released);
-		EventHandler<MouseEvent> moved = event -> moveMouseLines(event.getX(), event.getY());
+		EventHandler<MouseEvent> clicked = event -> mouseClicked(event);
+		setOnMouseClicked(clicked);
+		EventHandler<MouseEvent> moved = event -> mouseMoved(event);
 		setOnMouseMoved(moved);
-		EventHandler<MouseEvent> exited = event -> showMouseLines(false);
+		EventHandler<MouseEvent> exited = event -> {
+			mouseOver = false;
+			showMouseLines(false);
+		};
 		setOnMouseExited(exited);
 		EventHandler<ScrollEvent> scrolled = event -> zoom(event);
 		setOnScroll(scrolled);
@@ -321,6 +430,7 @@ class ChartPane extends Pane {
 		// The tool ends, since its filter of Esc is in the scene it leaves.
 		ChangeListener<Scene> sceneChanged = (observable, oldScene, newScene) -> {
 			endTool();
+			select(null);
 			if (newScene == null) {
 				redrawer.stop();
 			} else {
@@ -344,6 +454,24 @@ class ChartPane extends Pane {
 		line.setMouseTransparent(true);
 		line.setVisible(false);
 		getChildren().add(line);
+	}
+
+	/**
+	 * Configures a handle of the selected drawing: a small square in the
+	 * background of the labels of the mouse, bordered in the color of the
+	 * selected drawing, not laid out, transparent to the mouse, the pane finding
+	 * it by its point, and hidden until a drawing is selected.
+	 *
+	 * @param handle The handle.
+	 */
+	private void configureHandle(Rectangle handle) {
+		handle.setFill(ChartStyle.CURSOR_BACKGROUND);
+		handle.setStroke(ChartStyle.DRAWING_SELECTED);
+		handle.setStrokeWidth(1);
+		handle.setManaged(false);
+		handle.setMouseTransparent(true);
+		handle.setVisible(false);
+		getChildren().add(handle);
 	}
 
 	/**
@@ -376,6 +504,20 @@ class ChartPane extends Pane {
 	}
 
 	/**
+	 * Activates the tool of a drawing, ending the tool active: a click places a
+	 * drawing of one point, a drag one of two points; the lines of the mouse and
+	 * the hint take the color of the drawings. The tool ends once the drawing is
+	 * placed, or with Esc.
+	 *
+	 * @param kind The kind of drawing.
+	 */
+	void activateDrawing(DrawingKind kind) {
+		endTool();
+		drawingKind = kind;
+		startTool(Tool.DRAW, ChartStyle.DRAWING);
+	}
+
+	/**
 	 * Starts a tool, ending the one active. Esc is caught by a filter on the
 	 * scene of the pane, not by the pane: in the docks the focus stays on the
 	 * tab pane, so the pane would not get the key.
@@ -388,6 +530,7 @@ class ChartPane extends Pane {
 			return;
 		}
 		endTool();
+		select(null);
 		tool = started;
 		toolScene = getScene();
 		toolScene.addEventFilter(KeyEvent.KEY_PRESSED, escapeFilter);
@@ -400,8 +543,9 @@ class ChartPane extends Pane {
 	}
 
 	/**
-	 * Ends the tool active, if any: removes its filter of Esc and the measure of
-	 * the ruler, and a drag pans again. A forecast stays.
+	 * Ends the tool active, if any: removes its filter of Esc, the measure of the
+	 * ruler and a drawing not yet placed, and a drag pans again. A forecast
+	 * stays.
 	 */
 	private void endTool() {
 		if (tool == Tool.PAN) {
@@ -409,6 +553,11 @@ class ChartPane extends Pane {
 		}
 		if (tool == Tool.RULER) {
 			ruler.clear();
+		}
+		if (tool == Tool.DRAW) {
+			drawingLayer.setPreview(null);
+			drawingKind = null;
+			drawingsDirty = true;
 		}
 		tool = Tool.PAN;
 		toolScene.removeEventFilter(KeyEvent.KEY_PRESSED, escapeFilter);
@@ -424,21 +573,39 @@ class ChartPane extends Pane {
 	 * why the bar chosen can not be forecast.
 	 */
 	private void showToolHint() {
-		Text hint = switch (tool) {
+		Session session = Session.getMaster();
+		String text = switch (tool) {
 			case PAN:
 				yield null;
 			case RULER:
-				yield LibTexts.Chart.RULER_HINT;
+				yield session.getString(LibTexts.Chart.RULER_HINT);
 			case FORECAST:
 				Text problem = forecastLayer.getProblem();
-				yield problem != null ? problem : LibTexts.Chart.FORECAST_HINT;
+				Text hint = problem != null ? problem : LibTexts.Chart.FORECAST_HINT;
+				yield session.getString(hint);
+			case DRAW:
+				yield drawingHint();
 		};
-		if (hint == null) {
+		if (text == null) {
 			return;
 		}
-		Session session = Session.getMaster();
-		String text = session.getString(hint);
 		toolHint.setText(text);
+	}
+
+	/**
+	 * @return The hint of the tool of the drawing being placed: its name and how
+	 *         to place it, with a click or with a drag.
+	 */
+	private String drawingHint() {
+		Session session = Session.getMaster();
+		String name = session.getString(drawingKind.getName());
+		Text howText = drawingKind.isDragged() ? LibTexts.Chart.DRAWING_DRAG_HINT : LibTexts.Chart.DRAWING_CLICK_HINT;
+		String how = session.getString(howText);
+		StringBuilder hint = new StringBuilder();
+		hint.append(name);
+		hint.append(": ");
+		hint.append(how);
+		return hint.toString();
 	}
 
 	/**
@@ -463,20 +630,39 @@ class ChartPane extends Pane {
 	}
 
 	/**
-	 * Starts a drag with the primary button: keeps the x coordinate to pan and
-	 * to tell a click or, with the ruler active, starts a measure at the mouse.
+	 * Starts a drag with the primary button: keeps the point to pan and to tell
+	 * a click; with the ruler active, starts a measure at the mouse; with the
+	 * tool of a drawing, keeps the bar and the price of the first point and, for
+	 * a drawing of two points, starts its preview.
 	 *
 	 * @param event The mouse event.
 	 */
 	private void press(MouseEvent event) {
+		mouseOver = true;
 		dragX = event.getX();
 		pressX = event.getX();
+		pressY = event.getY();
 		boolean primary = event.getButton() == MouseButton.PRIMARY;
-		if (tool != Tool.RULER || !primary) {
+		if (!primary) {
 			return;
 		}
 		double x = event.getX();
 		double y = event.getY();
+		if (tool == Tool.PAN) {
+			pressDrawings(x, y);
+			return;
+		}
+		if (tool == Tool.DRAW) {
+			pressSlot = slotAt(x);
+			pressPrice = priceScale.toPrice(y);
+			if (drawingKind.isDragged()) {
+				previewDrawing(pressSlot, pressPrice);
+			}
+			return;
+		}
+		if (tool != Tool.RULER) {
+			return;
+		}
 		long slot = slotAt(x);
 		double price = priceScale.toPrice(y);
 		List<IndicatorLayer> shown = getShownIndicators();
@@ -485,15 +671,42 @@ class ChartPane extends Pane {
 	}
 
 	/**
+	 * Shows the drawing being placed, from the point pressed to another point.
+	 *
+	 * @param slot  The slot of the second point.
+	 * @param price The price of the second point.
+	 */
+	private void previewDrawing(long slot, double price) {
+		Drawing preview = Drawing.of(drawingKind, pressSlot, pressPrice, slot, price);
+		drawingLayer.setPreview(preview);
+		drawingsDirty = true;
+	}
+
+	/**
 	 * Pans the chart with a drag of the mouse with the primary button or, with
 	 * the ruler active, moves the second point of the measure, kept within the
-	 * pane; the secondary button opens the menu of the chart.
+	 * pane; with the tool of a drawing of two points, moves its second point,
+	 * also within the pane. The secondary button opens the menu of the chart.
 	 *
 	 * @param event The drag event.
 	 */
 	private void drag(MouseEvent event) {
 		boolean primary = event.isPrimaryButtonDown();
 		if (!primary) {
+			return;
+		}
+		if (grabbed != null) {
+			moveGrabbed(event.getX(), event.getY());
+			moveMouseLines(event.getX(), event.getY());
+			return;
+		}
+		if (tool == Tool.DRAW && drawingKind.isDragged()) {
+			double x = Math.clamp(event.getX(), 0, getWidth() - 1);
+			double y = Math.clamp(event.getY(), 0, getHeight() - 1);
+			long slot = slotAt(x);
+			double price = priceScale.toPrice(y);
+			previewDrawing(slot, price);
+			moveMouseLines(x, y);
 			return;
 		}
 		if (tool == Tool.RULER) {
@@ -518,23 +731,294 @@ class ChartPane extends Pane {
 	/**
 	 * Ends a press with the primary button: with the tool of the forecast
 	 * active, a click, the mouse not moved, chooses the bar of the forecast at
-	 * the mouse.
+	 * the mouse; with the tool of a drawing, a click places a drawing of one
+	 * point and a drag one of two points (see {@link #releaseDrawing}).
 	 *
 	 * @param event The mouse event.
 	 */
 	private void release(MouseEvent event) {
 		boolean primary = event.getButton() == MouseButton.PRIMARY;
-		if (tool != Tool.FORECAST || !primary) {
+		if (!primary) {
 			return;
 		}
+		grabbed = null;
+		grabbedPart = DrawingHit.Part.NONE;
 		double x = event.getX();
-		boolean click = Math.abs(x - pressX) <= CLICK_TOLERANCE;
-		if (!click) {
+		double y = event.getY();
+		boolean click = Math.abs(x - pressX) <= CLICK_TOLERANCE && Math.abs(y - pressY) <= CLICK_TOLERANCE;
+		if (tool == Tool.DRAW) {
+			releaseDrawing(x, y, click);
+			return;
+		}
+		if (tool != Tool.FORECAST || !click) {
 			return;
 		}
 		long slot = slotAt(x);
 		forecastLayer.setSlot(slot);
 		dirty = true;
+	}
+
+	/**
+	 * Places the drawing whose tool is active, and ends the tool: a drawing of
+	 * one point at the point of a click, a drawing of two points from the point
+	 * pressed to the point released, kept within the pane. A drag with a drawing
+	 * of one point was a pan, and a click with a drawing of two points places
+	 * nothing: the tool stays.
+	 *
+	 * @param x     The x coordinate of the release.
+	 * @param y     The y coordinate of the release.
+	 * @param click Whether the mouse did not move from the press.
+	 */
+	private void releaseDrawing(double x, double y, boolean click) {
+		boolean dragged = drawingKind.isDragged();
+		if (dragged && click) {
+			drawingLayer.setPreview(null);
+			drawingsDirty = true;
+			return;
+		}
+		if (!dragged && !click) {
+			return;
+		}
+		Drawing drawing = Drawing.of(drawingKind, pressSlot, pressPrice, pressSlot, pressPrice);
+		if (dragged) {
+			double toX = Math.clamp(x, 0, getWidth() - 1);
+			double toY = Math.clamp(y, 0, getHeight() - 1);
+			long slot = slotAt(toX);
+			double price = priceScale.toPrice(toY);
+			drawing = Drawing.of(drawingKind, pressSlot, pressPrice, slot, price);
+		}
+		drawingLayer.add(drawing);
+		endTool();
+	}
+
+	/**
+	 * Redraws only the layer of the drawings, while one is dragged into place:
+	 * the scales and the other layers have not changed.
+	 */
+	private void redrawDrawings() {
+		// The layer is reached as a chart layer, as for the indicators.
+		ChartLayer layer = drawingLayer;
+		layer.redraw(timeScale, priceScale);
+		placeHandles();
+	}
+
+	/**
+	 * Moves the lines of the mouse and, with no tool active, shows the hand
+	 * over a drawing, which a press selects and a drag moves.
+	 *
+	 * @param event The mouse event.
+	 */
+	private void mouseMoved(MouseEvent event) {
+		mouseOver = true;
+		double x = event.getX();
+		double y = event.getY();
+		if (tool == Tool.PAN) {
+			DrawingHit.Found found = findDrawing(x, y);
+			Cursor cursor = found != null ? Cursor.HAND : Cursor.CROSSHAIR;
+			setCursor(cursor);
+		}
+		moveMouseLines(x, y);
+	}
+
+	/**
+	 * @param x The x coordinate of the mouse.
+	 * @param y The y coordinate of the mouse.
+	 * @return The drawing and its part under the mouse, or null.
+	 */
+	private DrawingHit.Found findDrawing(double x, double y) {
+		List<Drawing> drawings = drawingLayer.getDrawings();
+		DrawingHit.Found found = DrawingHit.find(drawings, selected, timeScale, priceScale, x, y);
+		return found;
+	}
+
+	/**
+	 * A press with no tool active: on a drawing, selects it and grabs the part
+	 * pressed, so a drag moves it whole or moves one of its points; elsewhere,
+	 * clears the selection, and a drag pans.
+	 *
+	 * @param x The x coordinate of the press.
+	 * @param y The y coordinate of the press.
+	 */
+	private void pressDrawings(double x, double y) {
+		DrawingHit.Found found = findDrawing(x, y);
+		if (found == null) {
+			select(null);
+			return;
+		}
+		Drawing drawing = found.drawing();
+		select(drawing);
+		grabbed = drawing;
+		grabbedPart = found.part();
+	}
+
+	/**
+	 * A double-click on a drawing with no tool active, the mouse not moved from
+	 * the press: opens its properties (see {@link DrawingDialog}) and puts the
+	 * drawing changed in its place, still selected if it is shown.
+	 *
+	 * @param event The mouse event.
+	 */
+	private void mouseClicked(MouseEvent event) {
+		boolean primary = event.getButton() == MouseButton.PRIMARY;
+		boolean doubleClick = event.getClickCount() == 2;
+		if (!primary || !doubleClick || tool != Tool.PAN) {
+			return;
+		}
+		double x = event.getX();
+		double y = event.getY();
+		boolean click = Math.abs(x - pressX) <= CLICK_TOLERANCE && Math.abs(y - pressY) <= CLICK_TOLERANCE;
+		if (!click) {
+			return;
+		}
+		DrawingHit.Found found = findDrawing(x, y);
+		if (found == null) {
+			return;
+		}
+		Drawing drawing = found.drawing();
+		Window owner = getScene().getWindow();
+		long period = getPeriod();
+		int decimals = getPriceDecimals();
+		Drawing changed = DrawingDialog.edit(owner, drawing, period, decimals);
+		if (changed == null) {
+			return;
+		}
+		select(null);
+		drawingLayer.replace(drawing, changed);
+		if (changed.isShown()) {
+			select(changed);
+		}
+		drawingsDirty = true;
+	}
+
+	/**
+	 * Moves the drawing grabbed by the drag from the press: whole, by the bars
+	 * and the pixels the mouse moved, so it keeps its shape and stays on bars;
+	 * or one of its points to the mouse, kept within the pane, along what its
+	 * kind leaves free (see {@link Drawing#movePoint}). Each move starts from
+	 * the drawing as it was at the press, so the steps do not add their
+	 * roundings.
+	 *
+	 * @param x The x coordinate of the mouse.
+	 * @param y The y coordinate of the mouse.
+	 */
+	private void moveGrabbed(double x, double y) {
+		double pointX = Math.clamp(x, 0, getWidth() - 1);
+		double pointY = Math.clamp(y, 0, getHeight() - 1);
+		long slot = slotAt(pointX);
+		double price = priceScale.toPrice(pointY);
+		Drawing moved = switch (grabbedPart) {
+			case NONE:
+				yield grabbed;
+			case BODY:
+				yield moveWhole(grabbed, x - pressX, y - pressY);
+			case FROM:
+				yield grabbed.movePoint(true, slot, price);
+			case TO:
+				yield grabbed.movePoint(false, slot, price);
+		};
+		drawingLayer.replace(selected, moved);
+		selected = moved;
+		drawingLayer.setSelected(moved);
+		drawingsDirty = true;
+	}
+
+	/**
+	 * Moves a drawing whole: both points by the same positions of the time axis,
+	 * the movement of the mouse rounded to positions, so it stays on bars, and
+	 * by the same pixels in price, so a logarithmic scale keeps its shape.
+	 *
+	 * @param drawing The drawing.
+	 * @param dx      The movement of the mouse in x, in pixels.
+	 * @param dy      The movement of the mouse in y, in pixels.
+	 * @return The drawing moved.
+	 */
+	private Drawing moveWhole(Drawing drawing, double dx, double dy) {
+		long positions = Math.round(dx / timeScale.getSlotWidth());
+		SlotIndex index = timeScale.getIndex();
+		long fromPosition = index.positionOf(drawing.getFromSlot());
+		long toPosition = index.positionOf(drawing.getToSlot());
+		long fromSlot = index.slotAt(fromPosition + positions);
+		long toSlot = index.slotAt(toPosition + positions);
+		double fromY = priceScale.toY(drawing.getFromPrice());
+		double toY = priceScale.toY(drawing.getToPrice());
+		double fromPrice = priceScale.toPrice(fromY + dy);
+		double toPrice = priceScale.toPrice(toY + dy);
+		Drawing moved = drawing.moveTo(fromSlot, fromPrice, toSlot, toPrice);
+		return moved;
+	}
+
+	/**
+	 * Selects a drawing, or clears the selection: the layer draws it brighter,
+	 * its handles show, and Del and Esc are caught by a filter on the scene of
+	 * the pane while there is a selection, as Esc for the tools.
+	 *
+	 * @param drawing The drawing, or null to clear the selection.
+	 */
+	private void select(Drawing drawing) {
+		if (drawing == selected) {
+			return;
+		}
+		selected = drawing;
+		drawingLayer.setSelected(drawing);
+		drawingsDirty = true;
+		if (drawing != null && selectionScene == null) {
+			selectionScene = getScene();
+			selectionScene.addEventFilter(KeyEvent.KEY_PRESSED, selectionFilter);
+		}
+		if (drawing == null && selectionScene != null) {
+			selectionScene.removeEventFilter(KeyEvent.KEY_PRESSED, selectionFilter);
+			selectionScene = null;
+		}
+		placeHandles();
+	}
+
+	/**
+	 * Removes the selected drawing with Del, and clears the selection with Esc,
+	 * consuming the key. Del acts only with the mouse over the pane, so another
+	 * chart of the same window keeps its selected drawing, and is left to a
+	 * text field that has the focus.
+	 *
+	 * @param event The key event.
+	 */
+	private void selectionKeyPressed(KeyEvent event) {
+		KeyCode code = event.getCode();
+		if (code == KeyCode.ESCAPE) {
+			select(null);
+			event.consume();
+			return;
+		}
+		if (code != KeyCode.DELETE || !mouseOver) {
+			return;
+		}
+		Node focused = selectionScene.getFocusOwner();
+		if (focused instanceof TextInputControl) {
+			return;
+		}
+		removeDrawing(selected);
+		event.consume();
+	}
+
+	/**
+	 * Places the handles of the selected drawing at its points, at the middle of
+	 * the pixels: one for a drawing of one point, two for one of two points.
+	 * Without a selection, or with the selected drawing hidden, they hide.
+	 */
+	private void placeHandles() {
+		boolean shown = selected != null && selected.isShown();
+		fromHandle.setVisible(shown);
+		toHandle.setVisible(shown && selected.getKind().isDragged());
+		if (!shown) {
+			return;
+		}
+		double half = HANDLE_SIZE / 2;
+		double fromX = Math.floor(timeScale.slotX(selected.getFromSlot())) + 0.5;
+		double fromY = Math.floor(priceScale.toY(selected.getFromPrice())) + 0.5;
+		double toX = Math.floor(timeScale.slotX(selected.getToSlot())) + 0.5;
+		double toY = Math.floor(priceScale.toY(selected.getToPrice())) + 0.5;
+		fromHandle.setX(fromX - half);
+		fromHandle.setY(fromY - half);
+		toHandle.setX(toX - half);
+		toHandle.setY(toY - half);
 	}
 
 	/**
@@ -681,6 +1165,7 @@ class ChartPane extends Pane {
 		priceAxis.redraw();
 		timeAxis.redraw();
 		placeRuler();
+		placeHandles();
 		showBarInfo();
 		showToolHint();
 		if (onRedraw != null) {
@@ -689,8 +1174,9 @@ class ChartPane extends Pane {
 	}
 
 	/**
-	 * Adds a layer on top of the others and under the lines of the mouse, its
-	 * canvas sized with the pane, and redraws the pane.
+	 * Adds a layer on top of the others but the drawings, which stay on top of
+	 * all, and under the lines of the mouse, its canvas sized with the pane, and
+	 * redraws the pane.
 	 *
 	 * @param layer The layer.
 	 */
@@ -698,9 +1184,10 @@ class ChartPane extends Pane {
 		Canvas canvas = layer.getCanvas();
 		canvas.widthProperty().bind(widthProperty());
 		canvas.heightProperty().bind(heightProperty());
-		int index = layers.size();
+		boolean underDrawings = drawingLayer != null && layer != drawingLayer;
+		int index = underDrawings ? layers.size() - 1 : layers.size();
 		getChildren().add(index, canvas);
-		layers.add(layer);
+		layers.add(index, layer);
 		dirty = true;
 	}
 
@@ -782,6 +1269,58 @@ class ChartPane extends Pane {
 	 */
 	ForecastLayer getForecast() {
 		return forecastLayer;
+	}
+
+	/**
+	 * @return The drawings, in the order they were placed, not to be modified.
+	 */
+	List<Drawing> getDrawings() {
+		List<Drawing> drawings = drawingLayer.getDrawings();
+		return drawings;
+	}
+
+	/**
+	 * Removes a drawing and redraws its layer.
+	 *
+	 * @param drawing The drawing.
+	 */
+	void removeDrawing(Drawing drawing) {
+		if (drawing == selected) {
+			select(null);
+		}
+		drawingLayer.remove(drawing);
+		drawingsDirty = true;
+	}
+
+	/**
+	 * Shows or hides a drawing and redraws its layer; a hidden drawing is no
+	 * longer selected.
+	 *
+	 * @param drawing The drawing.
+	 * @param shown   Whether the drawing is shown.
+	 */
+	void setDrawingShown(Drawing drawing, boolean shown) {
+		if (!shown && drawing == selected) {
+			select(null);
+		}
+		drawing.setShown(shown);
+		drawingsDirty = true;
+	}
+
+	/**
+	 * @return The period of the slots of the series, in milliseconds.
+	 */
+	long getPeriod() {
+		long period = source.getPeriod().toMillis();
+		return period;
+	}
+
+	/**
+	 * @return The number of decimals of the prices of the series.
+	 */
+	int getPriceDecimals() {
+		int decimals = source.getPriceDecimals();
+		return decimals;
 	}
 
 	/**
@@ -936,6 +1475,7 @@ class ChartPane extends Pane {
 		long firstSlot = Slots.slotOf(firstTime, period);
 		long lastSlot = Slots.slotOf(lastTime, period);
 		barIndex = readBarSlots(period);
+		drawingLayer.setBarIndex(barIndex);
 		SlotIndex index = switch (mode) {
 			case ALL_SLOTS:
 				yield SlotIndex.allSlots();

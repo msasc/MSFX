@@ -206,6 +206,94 @@ public final class LibTexts {
 		 */
 		public static final Text MENU_TOOLS = new Text("lib.chart.menu.tools", "Tools");
 		/**
+		 * The menu of the drawings in the menu of the chart.
+		 */
+		public static final Text MENU_DRAWINGS = new Text("lib.chart.menu.drawings", "Drawings");
+		/**
+		 * A line across the whole height of the chart at a bar.
+		 */
+		public static final Text DRAWING_VERTICAL_LINE = new Text("lib.chart.drawing.vertical_line", "Vertical line");
+		/**
+		 * A segment at a bar between two prices.
+		 */
+		public static final Text DRAWING_VERTICAL_SEGMENT = new Text("lib.chart.drawing.vertical_segment",
+				"Vertical segment");
+		/**
+		 * A line across the whole width of the chart at a price.
+		 */
+		public static final Text DRAWING_HORIZONTAL_LINE = new Text("lib.chart.drawing.horizontal_line",
+				"Horizontal line");
+		/**
+		 * A line at a price from a bar to the right edge of the chart.
+		 */
+		public static final Text DRAWING_HORIZONTAL_LINE_FROM_BAR = new Text("lib.chart.drawing.horizontal_line_from_bar",
+				"Horizontal line from bar");
+		/**
+		 * A segment at a price between two bars.
+		 */
+		public static final Text DRAWING_HORIZONTAL_SEGMENT = new Text("lib.chart.drawing.horizontal_segment",
+				"Horizontal segment");
+		/**
+		 * A segment between any two points.
+		 */
+		public static final Text DRAWING_TREND_LINE = new Text("lib.chart.drawing.trend_line", "Trend line");
+		/**
+		 * A segment at a bar between two prices, with the prices and the change.
+		 */
+		public static final Text DRAWING_VERTICAL_RULE = new Text("lib.chart.drawing.vertical_rule", "Vertical rule");
+		/**
+		 * A segment at a price between two bars, with the times and the bars.
+		 */
+		public static final Text DRAWING_HORIZONTAL_RULE = new Text("lib.chart.drawing.horizontal_rule",
+				"Horizontal rule");
+		/**
+		 * A rectangle between two opposite corners, filled translucent.
+		 */
+		public static final Text DRAWING_RECTANGLE = new Text("lib.chart.drawing.rectangle", "Rectangle");
+		/**
+		 * The hint of the drawings of one point, after their name.
+		 */
+		public static final Text DRAWING_CLICK_HINT = new Text("lib.chart.drawing.click_hint",
+				"click to place it, Esc to quit");
+		/**
+		 * The hint of the drawings of two points, after their name.
+		 */
+		public static final Text DRAWING_DRAG_HINT = new Text("lib.chart.drawing.drag_hint",
+				"drag from the first point to the second, Esc to quit");
+		/**
+		 * The bar of a drawing at a bar or from a bar, in its properties.
+		 */
+		public static final Text DRAWING_BAR = new Text("lib.chart.drawing.bar", "Bar");
+		/**
+		 * The first bar of a drawing between two bars, in its properties.
+		 */
+		public static final Text DRAWING_FIRST_BAR = new Text("lib.chart.drawing.first_bar", "First bar");
+		/**
+		 * The second bar of a drawing between two bars, in its properties.
+		 */
+		public static final Text DRAWING_SECOND_BAR = new Text("lib.chart.drawing.second_bar", "Second bar");
+		/**
+		 * The price of a drawing at a price, in its properties.
+		 */
+		public static final Text DRAWING_PRICE = new Text("lib.chart.drawing.price", "Price");
+		/**
+		 * The first price of a drawing between two prices, in its properties.
+		 */
+		public static final Text DRAWING_FIRST_PRICE = new Text("lib.chart.drawing.first_price", "First price");
+		/**
+		 * The second price of a drawing between two prices, in its properties.
+		 */
+		public static final Text DRAWING_SECOND_PRICE = new Text("lib.chart.drawing.second_price", "Second price");
+		/**
+		 * The check box that shows or hides a drawing, in its properties.
+		 */
+		public static final Text DRAWING_SHOWN = new Text("lib.chart.drawing.shown", "Shown");
+		/**
+		 * What a price of a drawing requires, after its label.
+		 */
+		public static final Text DRAWING_PRICE_POSITIVE = new Text("lib.chart.drawing.price_positive",
+				"a number greater than zero");
+		/**
 		 * The ruler, the tool that measures from one point of the chart to
 		 * another.
 		 */

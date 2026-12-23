@@ -64,6 +64,7 @@ import msfx.lib.app.Text;
 import msfx.lib.md.Record;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.View;
+import msfx.lib.ui.chart.drawings.DrawingKind;
 import msfx.lib.ui.chart.forecast.ForecastDialog;
 import msfx.lib.ui.chart.forecast.ForecastModel;
 import msfx.lib.ui.chart.forecast.ForecastModels;
@@ -339,11 +340,12 @@ public class ChartView extends View {
 	 * for now the indicators, one item per kind, which asks for the parameters
 	 * of the kind and installs it; the tools: the ruler, which measures from one
 	 * point of the chart to another, and the forecast of a model chosen among
-	 * those trained on the series, from a bar chosen with a click; the objects
-	 * of the chart, the bars, the indicators and the forecast, listed in a
-	 * dialog where they can be hidden or shown, and the indicators and the
-	 * forecast removed; and the image of the chart, saved to a file. The menu
-	 * has the muted colors of the toolbar.
+	 * those trained on the series, from a bar chosen with a click; the
+	 * drawings, one item per kind, which activates the tool that places it; the
+	 * objects of the chart, the bars, the indicators, the forecast and the
+	 * drawings, listed in a dialog where they can be hidden or shown, and all
+	 * but the bars removed; and the image of the chart, saved to a file. The
+	 * menu has the muted colors of the toolbar.
 	 *
 	 * @param desktop The desktop, to report the exceptions of the menu.
 	 * @param pane    The pane where the objects are installed.
@@ -385,6 +387,17 @@ public class ChartView extends View {
 		forecast.setOnAction(chooseForecast);
 		tools.getItems().add(forecast);
 
+		String drawingsText = session.getString(LibTexts.Chart.MENU_DRAWINGS);
+		Menu drawings = new Menu(drawingsText);
+		for (DrawingKind kind : DrawingKind.values()) {
+			Text kindName = kind.getName();
+			String name = session.getString(kindName);
+			MenuItem item = new MenuItem(name);
+			EventHandler<ActionEvent> activate = event -> pane.activateDrawing(kind);
+			item.setOnAction(activate);
+			drawings.getItems().add(item);
+		}
+
 		String objectsText = session.getString(LibTexts.Chart.OBJECTS);
 		MenuItem objects = new MenuItem(objectsText);
 		EventHandler<ActionEvent> showObjects = event -> {
@@ -398,8 +411,8 @@ public class ChartView extends View {
 		EventHandler<ActionEvent> saveImage = event -> saveImage(desktop, chart, title);
 		save.setOnAction(saveImage);
 
-		ContextMenu menu = new ContextMenu(indicators, tools, new SeparatorMenuItem(), objects, new SeparatorMenuItem(),
-				save);
+		ContextMenu menu = new ContextMenu(indicators, tools, drawings, new SeparatorMenuItem(), objects,
+				new SeparatorMenuItem(), save);
 		String style = ChartStyle.controlStyle();
 		menu.setStyle(style);
 		return menu;
