@@ -21,24 +21,22 @@ import msfx.lib.ui.chart.indicators.Indicator;
 
 /**
  * A model that forecasts a curve of the chart, as the chart shows and uses it.
- * The curve is the first line of an indicator of the chart. The model is given
- * what is known at a bar t over its context, the points of the curve (ADR 0032)
- * or the closes (ADR 0039), and answers the final curve from its provisional
- * bars to the horizon, with a range if it gives one.
+ * The curve is the first line of an indicator that looks only back, an average
+ * of the closes (ADR 0039). The model is given the closes known at a bar t over
+ * its context, and answers the curve from t + 1 to the horizon, with a range if
+ * it gives one.
  *
  * @param name    The name of the model, unique among those of a series, like
  *                the name of its training run.
- * @param curve   The indicator whose first line is the curve.
+ * @param curve   The indicator whose first line is the curve; it looks only
+ *                back.
  * @param context The bars the model is given, up to t included.
- * @param tail    The provisional bars of the curve at t, the first bars of the
- *                forecast, up to t included; zero for a curve that looks only
- *                back, like the moving average, whose forecast starts at t + 1.
  * @param horizon The bars after t forecast.
  * @param periods The periods of the data the model was trained on.
  * @param test    How the model did on the test period.
  * @author Miquel Sas
  */
-public record ForecastModel(String name, Indicator curve, int context, int tail, int horizon, List<Period> periods,
+public record ForecastModel(String name, Indicator curve, int context, int horizon, List<Period> periods,
 		Measures test) {
 
 	/**
@@ -56,15 +54,12 @@ public record ForecastModel(String name, Indicator curve, int context, int tail,
 	 * is one less the error of the model divided by that of a reference: zero is
 	 * as good as the reference, one perfect.
 	 *
-	 * @param future      The skill over the bars after t, against the curve held.
-	 * @param provisional The skill over the provisional bars, up to t, against
-	 *                    the provisional curve.
-	 * @param priceHeld   The skill over the bars after t against the price held:
-	 *                    what the model foresees beyond the bars known at t that
-	 *                    the curve still averages.
-	 * @param coverage    The share of the bars whose curve fell in the range.
-	 * @param rangeGain   How much better the range is than one of fixed width.
+	 * @param curveHeld The skill against the curve held at its value at t.
+	 * @param priceHeld The skill against the price held: what the model foresees
+	 *                  beyond the bars known at t that the curve still averages.
+	 * @param coverage  The share of the bars whose curve fell in the range.
+	 * @param rangeGain How much better the range is than one of fixed width.
 	 */
-	public record Measures(double future, double provisional, double priceHeld, double coverage, double rangeGain) {
+	public record Measures(double curveHeld, double priceHeld, double coverage, double rangeGain) {
 	}
 }

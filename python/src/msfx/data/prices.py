@@ -11,17 +11,13 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Reads a dataset of the prices of a series, and what every dataset shares.
+"""Reads a dataset of the prices of a series.
 
 A dataset of prices is a folder with the whole series of an instrument in a
 time frame, exported by Java: the times, the bars, and a JSON manifest with
 the calendar cut (ADR 0031). Nothing computed from the prices is in it: an
 average that looks only back is computed from the closes with the weights the
-library gives for it, so one dataset serves every average (ADR 0039).
-
-The dataset of a curve (``msfx.data.curves``) is one of prices with the curve
-beside them, and takes from here the reading of the arrays, the periods of
-the cut and their checks.
+library gives for it, so one dataset serves every average (ADR 0040).
 
 Author: Miquel Sas
 """
@@ -109,19 +105,17 @@ def load(name: str, root: Path) -> Dataset:
             this module reads, or an array does not have the type or the shape
             the manifest gives.
     """
-    manifest, arrays = read_arrays(name, root, KIND, FORMAT)
+    manifest, arrays = _read_arrays(name, root)
     dataset = Dataset(name=name, manifest=manifest, time=arrays["time"], bars=arrays["bars"])
     return dataset
 
 
-def read_arrays(name: str, root: Path, kind: str, version: int) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
+def _read_arrays(name: str, root: Path) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
     """Reads the manifest of a dataset and maps its arrays, read-only.
 
     Args:
         name: The name of the dataset, its folder.
-        root: The folder of the datasets of the kind.
-        kind: The kind expected.
-        version: The version of the layout expected.
+        root: The folder of the datasets of prices.
 
     Returns:
         The manifest, and the arrays by the name of their file without the
@@ -134,11 +128,11 @@ def read_arrays(name: str, root: Path, kind: str, version: int) -> tuple[dict[st
     folder = root / name
     manifest = manifests.read(folder)
     found_kind = manifest.get("kind")
-    if found_kind != kind:
-        raise ValueError(f"{name}: kind {found_kind}, not a dataset of kind {kind}; export it again")
+    if found_kind != KIND:
+        raise ValueError(f"{name}: kind {found_kind}, not a dataset of kind {KIND}; export it again")
     found_version = manifest["format"]
-    if found_version != version:
-        raise ValueError(f"{name}: format {found_version}, this module reads format {version}; export it again")
+    if found_version != FORMAT:
+        raise ValueError(f"{name}: format {found_version}, this module reads format {FORMAT}; export it again")
     size = manifest["series"]["bars"]
     arrays = {}
     for entry in manifest["files"]:
@@ -155,7 +149,7 @@ def read_arrays(name: str, root: Path, kind: str, version: int) -> tuple[dict[st
 
 
 def _parse_shape(text: str, size: int) -> tuple[int, ...]:
-    """Parses a shape of the manifest, like ``[n, 188]``.
+    """Parses a shape of the manifest, like ``[n, 4]``.
 
     Args:
         text: The shape, its dimensions in brackets, n for the number of bars.

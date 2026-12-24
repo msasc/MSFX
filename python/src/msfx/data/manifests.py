@@ -14,8 +14,8 @@
 """The manifest of a dataset, whatever its kind.
 
 Every dataset is a folder with a ``manifest.json`` that tells how it was
-built, its ``kind`` among them, the reader that maps it: ``prices`` for the
-prices of a series, ``curves`` for those with a curve. The manifests are read alone to list the datasets
+built, its ``kind`` among them, the reader that maps it, like ``prices`` for
+the prices of a series. The manifests are read alone to list the datasets
 without mapping their arrays.
 
 Author: Miquel Sas

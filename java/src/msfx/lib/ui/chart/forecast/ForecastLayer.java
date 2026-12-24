@@ -41,11 +41,12 @@ import msfx.lib.ui.chart.TimeScale;
  * <li>the context, the bars the model is given, lightly shaded, and a line at
  * t;</li>
  * <li>the curve as known at t, dashed;</li>
- * <li>the final curve of the bars forecast, to compare, faint;</li>
+ * <li>the curve of the bars forecast once their closes are known, to compare,
+ * faint;</li>
  * <li>the range where the model expects the curve, if it gives one, shaded
  * between its faint ends;</li>
- * <li>the forecast, from t - tail + 1 to t + horizon, into the space after the
- * last bar if t is near the end.</li>
+ * <li>the forecast, from t + 1 to t + horizon, into the space after the last
+ * bar if t is near the end.</li>
  * </ul>
  * The forecast is computed when the bar changes, on the next read, and kept:
  * the bars of the history do not change. Its visible values take part in

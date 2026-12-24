@@ -29,7 +29,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import small_dataset
 
 from msfx.averages.average import Average, read
 from msfx.data import prices
@@ -48,6 +47,10 @@ LONG = 70_000
 """The bars of a dataset long enough to judge a correction."""
 NAME = "SMALL"
 """The name of the small dataset."""
+HOUR = 3_600_000
+"""One hour, in milliseconds."""
+START = 1_577_836_800_000
+"""2020-01-01 00:00 UTC, in milliseconds."""
 
 Change = Callable[[dict[str, np.ndarray], dict[str, Any]], None]
 """A change made to the arrays and the manifest of a small dataset."""
@@ -124,6 +127,26 @@ def curve_of(kind: str, closes: np.ndarray) -> np.ndarray:
     return curve
 
 
+def random_bars(size: int, seed: int = 0) -> np.ndarray:
+    """Makes hourly bars of a random walk.
+
+    Args:
+        size: The number of bars.
+        seed: The seed.
+
+    Returns:
+        The bars, open, high, low and close.
+    """
+    generator = np.random.default_rng(seed)
+    changes = generator.normal(0, 0.002, size)
+    closes = 1.1 * np.exp(np.cumsum(changes))
+    opens = np.concatenate([[1.1], closes[:-1]])
+    highs = np.maximum(opens, closes) * (1 + generator.uniform(0, 0.001, size))
+    lows = np.minimum(opens, closes) * (1 - generator.uniform(0, 0.001, size))
+    bars = np.stack([opens, highs, lows, closes], axis=1)
+    return bars
+
+
 def trending_bars(size: int) -> np.ndarray:
     """Makes hourly bars whose drift changes sign now and then: a trend that lasts.
 
@@ -186,9 +209,9 @@ def write(root: Path, bars: np.ndarray | None = None, change: Change | None = No
     Returns:
         The folder of the dataset.
     """
-    series = small_dataset.random_bars(SIZE) if bars is None else bars
+    series = random_bars(SIZE) if bars is None else bars
     size = len(series)
-    times = small_dataset.START + small_dataset.HOUR * np.arange(size, dtype=np.int64)
+    times = START + HOUR * np.arange(size, dtype=np.int64)
     arrays = {"time": times, "bars": series}
     # The cut, 70 / 15 / 15 %, at whole days.
     validation = int(size * 0.70) // 24 * 24

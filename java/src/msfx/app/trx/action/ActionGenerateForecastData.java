@@ -40,12 +40,12 @@ import msfx.lib.ui.DockManager;
 import msfx.lib.ui.task.ExecutionView;
 
 /**
- * Generates the training data of the forecast schemes to a dataset folder (see
- * {@link TaskGenerateForecastData}): first asks for the series and what the
- * dataset holds ({@link ForecastDataDialog}). Only the series of the time
+ * Generates the training data of the forecast to a dataset folder (see
+ * {@link TaskGenerateForecastData}): first asks for the series
+ * ({@link ForecastDataDialog}). Only the series of the time
  * frames of minutes and hours are offered: the daily bars of the test server
  * wait for their rebuild from the hourly ones, and the weekly ones come after.
- * The dialog opens on the dataset prepared last.
+ * The dialog opens on the series chosen last.
  * <p>
  * Each call accepted opens the view of a new generation, ready to start: the
  * steps are written to its console, and a failure is shown in it. The pool has
@@ -71,9 +71,9 @@ public class ActionGenerateForecastData extends Action {
 	 */
 	private TaskPool pool;
 	/**
-	 * The dataset prepared last, or null if none was prepared yet.
+	 * The series chosen last, or null if none was chosen yet.
 	 */
-	private ForecastDataDialog.Choice lastChoice;
+	private Series lastSeries;
 
 	/**
 	 * @param desktop The desktop.
@@ -83,9 +83,9 @@ public class ActionGenerateForecastData extends Action {
 	}
 
 	/**
-	 * Reads the series of minutes and hours, asks for the dataset and opens the
-	 * view of a new generation in the active dock, ready to start. Without
-	 * series, says so.
+	 * Reads the series of minutes and hours, asks for the one of the dataset
+	 * and opens the view of a new generation in the active dock, ready to start.
+	 * Without series, says so.
 	 *
 	 * @throws SQLException If the series can not be read.
 	 */
@@ -116,16 +116,16 @@ public class ActionGenerateForecastData extends Action {
 			alert.showAndWait();
 			return;
 		}
-		ForecastDataDialog.Choice choice = ForecastDataDialog.ask(frame, intraday, lastChoice);
-		if (choice == null) {
+		Series chosen = ForecastDataDialog.ask(frame, intraday, lastSeries);
+		if (chosen == null) {
 			return;
 		}
-		lastChoice = choice;
+		lastSeries = chosen;
 		if (pool == null) {
 			Log log = session.getLog();
 			pool = new TaskPool(POOL_NAME, 1, log);
 		}
-		Task generation = new TaskGenerateForecastData(db, choice.series(), choice.content(), choice.period());
+		Task generation = new TaskGenerateForecastData(db, chosen);
 		List<Task> tasks = List.of(generation);
 		String title = session.getString(TRXTexts.Training.GENERATE_TITLE);
 		TaskGroup group = new TaskGroup(EXECUTION_KEY, title, tasks);

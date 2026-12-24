@@ -39,15 +39,14 @@ import msfx.lib.util.json.JSONEntry;
 import msfx.lib.util.json.JSONObject;
 
 /**
- * The models trained by the schemes that forecast a curve, as the charts of TRX
- * use them: the runs of each scheme in the root of the training data (see
- * {@link Scheme}), each with its contract, <code>model.json</code>, and its ONNX
- * file. A chart gets the models of its series,
- * {@link #forSeries(String, String, String)}: the runs whose contract names the
- * same server, instrument and time frame, the newest first. Only contracts of
- * the format of their scheme, which carry the series, the periods, the skill
- * and the checks, and name the curve by the kind of its indicator, are listed,
- * and only curves of a kind the chart knows.
+ * The models that forecast an average, as the charts of TRX use them: the runs
+ * of the scheme of the averages (ADR 0039) in the root of the training data,
+ * each with its contract, <code>model.json</code>, and its ONNX file. A chart
+ * gets the models of its series, {@link #forSeries(String, String, String)}:
+ * the runs whose contract names the same server, instrument and time frame, the
+ * newest first. Only contracts of the current format, which carry the series,
+ * the periods, the skill and the checks, and name the average by the kind of its
+ * indicator, are listed.
  * <p>
  * A model is opened once, in an ONNX Runtime session kept by the catalog for
  * every chart, so opening it again from another chart reuses it.
@@ -57,42 +56,17 @@ import msfx.lib.util.json.JSONObject;
 public class ModelCatalog {
 
 	/**
-	 * The training schemes whose models forecast a curve of the chart, a closed
-	 * list.
-	 */
-	private enum Scheme {
-		/**
-		 * The forecast of a curve from its own points (ADR 0032).
-		 */
-		FORECAST("forecast", 3),
-		/**
-		 * The forecast of an average from the closes (ADR 0039).
-		 */
-		AVERAGES("averages", 1);
-
-		/**
-		 * The folder of the runs of the scheme.
-		 */
-		private final String folder;
-		/**
-		 * The format of the contracts listed.
-		 */
-		private final int format;
-
-		/**
-		 * @param folder The folder of the runs of the scheme.
-		 * @param format The format of the contracts listed.
-		 */
-		Scheme(String folder, int format) {
-			this.folder = folder;
-			this.format = format;
-		}
-	}
-
-	/**
 	 * The folder of the runs in the root of the training data.
 	 */
 	private static final String RUNS = "runs";
+	/**
+	 * The folder of the runs of the scheme of the averages.
+	 */
+	private static final String SCHEME = "averages";
+	/**
+	 * The format of the contracts listed.
+	 */
+	private static final int FORMAT = 1;
 	/**
 	 * The contract of a model in the folder of its run.
 	 */
@@ -114,38 +88,15 @@ public class ModelCatalog {
 	}
 
 	/**
-	 * @param scheme The scheme.
-	 * @return The folder of its runs.
+	 * @return The folder of the runs.
 	 * @throws FileNotFoundException If the root of the training data is not in
 	 *                               the class path.
 	 */
-	private static File getRunsFolder(Scheme scheme) throws FileNotFoundException {
+	private static File getRunsFolder() throws FileNotFoundException {
 		File root = TrainingFolders.getRoot();
 		File runs = new File(root, RUNS);
-		File folder = new File(runs, scheme.folder);
+		File folder = new File(runs, SCHEME);
 		return folder;
-	}
-
-	/**
-	 * Finds the scheme of a model, the one with its run: the names of the runs
-	 * do not repeat, they have the moment and the dataset.
-	 *
-	 * @param name The name of the run of the model.
-	 * @return The scheme.
-	 * @throws FileNotFoundException If no scheme has the run.
-	 */
-	private static Scheme findScheme(String name) throws FileNotFoundException {
-		for (Scheme scheme : Scheme.values()) {
-			File runs = getRunsFolder(scheme);
-			File folder = new File(runs, name);
-			if (folder.isDirectory()) {
-				return scheme;
-			}
-		}
-		StringBuilder msg = new StringBuilder();
-		msg.append("There is no run of a model named ");
-		msg.append(name);
-		throw new FileNotFoundException(msg.toString());
 	}
 
 	/**
@@ -156,8 +107,7 @@ public class ModelCatalog {
 	 * @throws IOException If the contract can not be read.
 	 */
 	public static JSONObject readContract(String name) throws IOException {
-		Scheme scheme = findScheme(name);
-		File runs = getRunsFolder(scheme);
+		File runs = getRunsFolder();
 		File folder = new File(runs, name);
 		File file = new File(folder, CONTRACT);
 		try (Reader reader = new BufferedReader(new FileReader(file, StandardCharsets.UTF_8))) {
@@ -192,8 +142,8 @@ public class ModelCatalog {
 	}
 
 	/**
-	 * Lists the models of a series, of every scheme, the newest first: the runs
-	 * are named after the moment they started.
+	 * Lists the models of a series, the newest first: the runs are named after
+	 * the moment they started.
 	 *
 	 * @param serverId     The code of the server.
 	 * @param instrumentId The code of the instrument.
@@ -205,29 +155,7 @@ public class ModelCatalog {
 	private static List<ForecastModel> listSeries(String serverId, String instrumentId, String timeFrameId)
 			throws IOException {
 		List<ForecastModel> models = new ArrayList<>();
-		for (Scheme scheme : Scheme.values()) {
-			List<ForecastModel> ofScheme = listScheme(scheme, serverId, instrumentId, timeFrameId);
-			models.addAll(ofScheme);
-		}
-		models.sort(Comparator.comparing(ForecastModel::name).reversed());
-		return models;
-	}
-
-	/**
-	 * Lists the models of a series trained by a scheme.
-	 *
-	 * @param scheme       The scheme.
-	 * @param serverId     The code of the server.
-	 * @param instrumentId The code of the instrument.
-	 * @param timeFrameId  The code of the time frame.
-	 * @return The models.
-	 * @throws IOException If the root of the training data is not in the class
-	 *                     path, or a contract can not be read.
-	 */
-	private static List<ForecastModel> listScheme(Scheme scheme, String serverId, String instrumentId,
-			String timeFrameId) throws IOException {
-		List<ForecastModel> models = new ArrayList<>();
-		File runs = getRunsFolder(scheme);
+		File runs = getRunsFolder();
 		File[] folders = runs.listFiles(File::isDirectory);
 		if (folders == null) {
 			return models;
@@ -242,7 +170,7 @@ public class ModelCatalog {
 				continue;
 			}
 			int format = contract.get("format").getNumber().intValue();
-			if (format != scheme.format) {
+			if (format != FORMAT) {
 				continue;
 			}
 			JSONObject series = contract.get("series").getObject();
@@ -259,48 +187,42 @@ public class ModelCatalog {
 			ForecastModel model = createModel(folder.getName(), curve, contract);
 			models.add(model);
 		}
+		models.sort(Comparator.comparing(ForecastModel::name).reversed());
 		return models;
 	}
 
 	/**
-	 * Creates the indicator of the curve of a model, as the chart computes it.
+	 * Creates the indicator of the average of a model, as the chart computes it.
 	 *
-	 * @param curve The curve in the contract: the kind of its indicator, its
-	 *              period and, of an average, its smoothing.
-	 * @return The indicator, or null if the chart does not know the kind.
+	 * @param curve The average in the contract: the kind of its indicator, its
+	 *              period and its smoothing.
+	 * @return The indicator, or null if the kind is not known.
 	 */
 	private static Indicator createCurve(JSONObject curve) {
 		String name = curve.get("kind").getString();
-		IndicatorKind kind = null;
-		for (IndicatorKind known : IndicatorKind.values()) {
-			if (known.name().equals(name)) {
-				kind = known;
+		int period = curve.get("period").getNumber().intValue();
+		int smoothing = curve.get("smoothing").getNumber().intValue();
+		for (IndicatorKind kind : TrainingAverage.getKinds()) {
+			if (kind.name().equals(name)) {
+				TrainingAverage average = new TrainingAverage(kind, period, smoothing);
+				Indicator indicator = average.createIndicator();
+				return indicator;
 			}
 		}
-		if (kind == null) {
-			return null;
-		}
-		int period = curve.get("period").getNumber().intValue();
-		int smoothing = 1;
-		if (curve.contains("smoothing")) {
-			smoothing = curve.get("smoothing").getNumber().intValue();
-		}
-		Indicator indicator = TrainingCurves.create(kind, period, smoothing);
-		return indicator;
+		return null;
 	}
 
 	/**
 	 * Creates a model from its contract.
 	 *
 	 * @param name     The name of the run.
-	 * @param curve    The indicator of the curve.
+	 * @param curve    The indicator of the average.
 	 * @param contract The contract.
 	 * @return The model.
 	 * @throws IOException If a period of the contract is not known.
 	 */
 	private static ForecastModel createModel(String name, Indicator curve, JSONObject contract) throws IOException {
 		int context = contract.get("context").getNumber().intValue();
-		int tail = contract.get("tail").getNumber().intValue();
 		int horizon = contract.get("horizon").getNumber().intValue();
 		List<ForecastModel.Period> periods = new ArrayList<>();
 		JSONArray periodArray = contract.get("periods").getArray();
@@ -313,23 +235,19 @@ public class ModelCatalog {
 			periods.add(new ForecastModel.Period(role, firstTime, lastTime));
 		}
 		JSONObject test = contract.get("skill").getObject().get("test").getObject();
-		double future = readMeasure(test, "future");
-		double provisional = readMeasure(test, "provisional");
+		double curveHeld = readMeasure(test, "future");
 		double priceHeld = readMeasure(test, "priceHeld");
 		double coverage = readMeasure(test, "coverage");
 		double rangeGain = readMeasure(test, "rangeGain");
-		ForecastModel.Measures measures = new ForecastModel.Measures(future, provisional, priceHeld, coverage,
-				rangeGain);
-		ForecastModel model = new ForecastModel(name, curve, context, tail, horizon, periods, measures);
+		ForecastModel.Measures measures = new ForecastModel.Measures(curveHeld, priceHeld, coverage, rangeGain);
+		ForecastModel model = new ForecastModel(name, curve, context, horizon, periods, measures);
 		return model;
 	}
 
 	/**
 	 * @param measures The measures of a period in a contract.
 	 * @param name     The name of a measure.
-	 * @return Its value, or NaN if the model does not have it: a curve without
-	 *         provisional bars has no skill over them, and only the models of the
-	 *         averages give a range.
+	 * @return Its value, or NaN if the model does not have it.
 	 */
 	private static double readMeasure(JSONObject measures, String name) {
 		if (!measures.contains(name)) {
@@ -374,18 +292,10 @@ public class ModelCatalog {
 		if (forecaster != null) {
 			return forecaster;
 		}
-		Scheme scheme = findScheme(name);
-		File runs = getRunsFolder(scheme);
+		File runs = getRunsFolder();
 		File folder = new File(runs, name);
 		File file = new File(folder, MODEL);
-		forecaster = switch (scheme) {
-			case FORECAST:
-				JSONObject contract = readContract(name);
-				String input = contract.get("input").getObject().get("name").getString();
-				yield new OnnxForecaster(file, input);
-			case AVERAGES:
-				yield new OnnxAverageForecaster(file);
-		};
+		forecaster = new OnnxAverageForecaster(file);
 		opened.put(name, forecaster);
 		return forecaster;
 	}

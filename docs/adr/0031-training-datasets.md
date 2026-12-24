@@ -177,3 +177,10 @@ overlap almost entirely: set *t* and set *t*+1 share all but one bar.
   `prices`, the average given with the training:
   [0040](0040-one-dataset-of-prices.md). The kind `averages` is no longer
   generated or read.
+
+## Note, 2026-12-24: only prices
+
+The datasets of kind `curves`, those of the trend spine, are no longer
+generated or read ([0041](0041-no-training-of-the-trend-spine.md)). What is
+left of this decision: a folder per series never rewritten, NumPy files and a
+manifest, and the calendar cut by shares.

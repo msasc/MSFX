@@ -35,7 +35,7 @@ def datasets(root: Path, kind: str) -> Path:
 
     Args:
         root: The root of the training data.
-        kind: The kind of dataset, like curves.
+        kind: The kind of dataset, like prices.
 
     Returns:
         The folder.
@@ -49,7 +49,7 @@ def runs(root: Path, scheme: str) -> Path:
 
     Args:
         root: The root of the training data.
-        scheme: The name of the scheme, like forecast.
+        scheme: The name of the scheme, like averages.
 
     Returns:
         The folder.

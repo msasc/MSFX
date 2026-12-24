@@ -25,7 +25,6 @@ from typing import Any
 
 import pytest
 import small_averages
-import small_dataset
 from recording import RecordingProgress
 
 from msfx import launcher, schemes
@@ -83,7 +82,6 @@ def test_run_writes_its_folder(tmp_path: Path, kind: str) -> None:
     smoothing = 1 if kind == small_averages.EMA else small_averages.SMOOTHING
     assert contract["format"] == train.CONTRACT_FORMAT
     assert contract["curve"] == {"kind": kind, "period": small_averages.PERIOD, "smoothing": smoothing}
-    assert contract["tail"] == 0
     assert contract["context"] == CONTEXT
     assert contract["correction"] is False
     assert contract["onnxCheck"]["largestRelativeDifference"] <= onnx.TOLERANCE
@@ -106,7 +104,7 @@ def test_a_random_walk_gains_nothing(tmp_path: Path) -> None:
     The rule keeps one in about twenty by chance, so not keeping it can not be
     asked of a single run.
     """
-    small_averages.write(tmp_path, bars=small_dataset.random_bars(small_averages.LONG))
+    small_averages.write(tmp_path, bars=small_averages.random_bars(small_averages.LONG))
     config = Config(dataset=small_averages.NAME, context=CONTEXT, horizon=HORIZON, max_epochs=3, correction=1)
     told = RecordingProgress()
     folder = train.train(config, AVERAGE, tmp_path, tmp_path / "runs", told)
@@ -218,7 +216,7 @@ def test_the_settings_are_validated(tmp_path: Path) -> None:
 
 def test_a_correction_doubles_the_work(tmp_path: Path) -> None:
     """With enough bars to judge it, the correction is one more network to train."""
-    bars = small_dataset.random_bars(small_averages.LONG)
+    bars = small_averages.random_bars(small_averages.LONG)
     small_averages.write(paths.datasets(tmp_path, prices.KIND), bars=bars)
     values = asdict(Config())
     plain = _validate(tmp_path, values)

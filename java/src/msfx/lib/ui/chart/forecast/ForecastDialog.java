@@ -43,8 +43,7 @@ import msfx.lib.ui.chart.ChartStyle;
  * series of the chart: a drop-down of the models, the newest first, and under
  * it what the chosen one is: its context and horizon, the dates of its
  * periods, and its measures on the test period, a dash for those it does not
- * have. A check box shades the periods on
- * the chart, on by default.
+ * have. A check box shades the periods on the chart, on by default.
  *
  * @author Miquel Sas
  */
@@ -99,9 +98,7 @@ public final class ForecastDialog {
 			shape.setText(describeShape(newModel));
 			periods.setText(describePeriods(newModel));
 			ForecastModel.Measures test = newModel.test();
-			String future = skill(test.future());
-			String provisional = skill(test.provisional());
-			skill.setText(describePair(future, provisional));
+			skill.setText(skill(test.curveHeld()));
 			priceHeld.setText(skill(test.priceHeld()));
 			String coverage = share(test.coverage());
 			String gain = skill(test.rangeGain());

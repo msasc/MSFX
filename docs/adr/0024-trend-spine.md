@@ -79,3 +79,9 @@ usually redraw them without saying so.
 - The values of the provisional stretch are not a forecast: what feeds the
   training must use only the bars before each point, decided when the
   training data is discussed.
+
+## Note, 2026-12-24: not in the training
+
+The spine was the first curve forecast; it is no longer generated in the
+training data nor trained ([0041](0041-no-training-of-the-trend-spine.md)). It
+stays as an indicator to read the chart, unchanged.

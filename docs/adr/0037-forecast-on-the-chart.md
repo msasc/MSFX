@@ -117,3 +117,8 @@ resize keeps the last bar where it was from the right edge.
   ([0039](0039-forecast-of-an-average-from-the-closes.md)).
 - The dialog adds the test skill against the price held, and the coverage and
   the gain of the range, with a dash for what a model does not have.
+
+Later the same day the scheme `forecast` was removed
+([0041](0041-no-training-of-the-trend-spine.md)): the catalog lists only the
+models of `averages`, a model is given the closes and the time, and the forecast
+always starts at *t* + 1, without provisional bars.

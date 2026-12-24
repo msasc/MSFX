@@ -104,7 +104,7 @@ public class BarSequence {
 
 	/**
 	 * Returns a part of the sequence, a copy of its bars, to compute an
-	 * indicator as it was known at a bar, with the bars up to it.
+	 * indicator on them alone.
 	 *
 	 * @param from The index of the first bar, included.
 	 * @param to   The index of the last bar, not included.

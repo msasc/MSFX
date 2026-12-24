@@ -1,7 +1,8 @@
 # 0032. The forecast of a curve from its own points
 
 - Date: 2026-12-20
-- Status: Accepted
+- Status: Replaced by [0041](0041-no-training-of-the-trend-spine.md) on
+  2026-12-24: the scheme was removed
 
 ## Context
 

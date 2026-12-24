@@ -71,5 +71,10 @@ for them without designing them ahead.
 
 `msfx.averages` is the second scheme
 ([0039](0039-forecast-of-an-average-from-the-closes.md)), with the reader
-`msfx.data.prices` ([0040](0040-one-dataset-of-prices.md)). What both need went to `common`: `schedule`, that was in
-`forecast`, and `factors`, the factors of the width turned into bars.
+`msfx.data.prices` ([0040](0040-one-dataset-of-prices.md)). What both need went
+to `common`: `schedule`, that was in `forecast`, and `factors`, the factors of
+the width turned into bars.
+
+Later the same day the first scheme, `forecast`, and its reader were removed
+([0041](0041-no-training-of-the-trend-spine.md)): `averages` is the only one
+for now, and the organization stays.

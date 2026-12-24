@@ -31,8 +31,7 @@ import msfx.lib.ui.chart.forecast.Forecaster;
  * A model of the averages scheme, the forecast of an average that looks only
  * back (ADR 0039), run with ONNX Runtime on the CPU: it is given the closes of
  * the context and the time of the bar, and answers the line and the low and the
- * high ends of its range. The session is opened once and kept, as that of
- * {@link OnnxForecaster}.
+ * high ends of its range. The session is opened once and kept.
  *
  * @author Miquel Sas
  */

@@ -28,15 +28,12 @@ import msfx.lib.ui.chart.indicators.IndicatorData;
  * given, what it answered, and the final curve to compare, each with the slots
  * of its bars.
  * <p>
- * The model is given the closes of the context and its curve as known at t,
- * computed on the bars up to t alone (see {@link Indicator#computeKnownAt}),
- * the same values as the dataset it was trained on: final up to t - tail,
- * provisional after. It answers the bars from t - tail + 1 to t + horizon, with
- * a range if it gives one. The final curve of those
- * bars is computed on all the bars there are, so at the end of the series it
- * is the curve as known now, provisional itself. A bar of the forecast after
- * the last bar of the series has the next slots after it, one by one, as the
- * positions of the time axis there.
+ * The model is given the closes of the context, up to t. The curve looks only
+ * back, so its values up to t are known at t. The model answers the bars from
+ * t + 1 to t + horizon, with a range if it gives one; the final curve of those
+ * bars is computed on the bars there are. A bar of the forecast after the last
+ * bar of the series has the next slots after it, one by one, as the positions of
+ * the time axis there.
  *
  * @author Miquel Sas
  */
@@ -55,7 +52,7 @@ public final class Forecast {
 	 */
 	private final double[] known;
 	/**
-	 * The slots of the bars of the forecast, from t - tail + 1 to t + horizon.
+	 * The slots of the bars of the forecast, from t + 1 to t + horizon.
 	 */
 	private final long[] slots;
 	/**
@@ -99,7 +96,7 @@ public final class Forecast {
 	/**
 	 * Forecasts at the last bar at or before a slot: reads the bars the context
 	 * needs before it and the bars of the horizon after it, computes the curve
-	 * as known at it, runs the model and computes the final curve.
+	 * and runs the model.
 	 *
 	 * @param source          The source of the bars.
 	 * @param model           The model.
@@ -115,15 +112,11 @@ public final class Forecast {
 			long seriesFirstSlot, long seriesLastSlot) throws Exception {
 		Indicator curve = model.curve();
 		int context = model.context();
-		int tail = model.tail();
 		int horizon = model.horizon();
-		// The first bar of the context needs its window back to have its final
-		// value, as in the dataset; the final curve of the last bar forecast, its
-		// window ahead.
+		// The first bar of the context needs its window back to have its value.
 		int back = context - 1 + curve.getBarsBack();
-		int ahead = horizon + curve.getBarsAhead();
 		long clicked = Math.min(slot, seriesLastSlot);
-		Bars read = BarsAround.read(source, clicked, clicked, back, ahead, seriesFirstSlot, seriesLastSlot);
+		Bars read = BarsAround.read(source, clicked, clicked, back, horizon, seriesFirstSlot, seriesLastSlot);
 		BarSequence bars = new BarSequence(read);
 		int t = bars.size() - 1;
 		while (t >= 0 && bars.getSlot(t) > clicked) {
@@ -133,34 +126,32 @@ public final class Forecast {
 			return null;
 		}
 
-		IndicatorData knownData = curve.computeKnownAt(bars, t, context);
+		int lines = curve.getLineCount();
+		IndicatorData data = new IndicatorData(lines, bars.size());
+		curve.compute(bars, data);
 		long[] contextSlots = new long[context];
 		double[] known = new double[context];
 		double[] closes = new double[context];
 		for (int k = 0; k < context; k++) {
 			int index = t - context + 1 + k;
 			contextSlots[k] = bars.getSlot(index);
-			known[k] = knownData.get(0, k);
+			known[k] = data.get(0, index);
 			closes[k] = bars.getClose(index);
 		}
 		long tSlot = bars.getSlot(t);
 		long period = source.getPeriod().toMillis();
 		long time = Slots.timeOf(tSlot, period);
-		ForecastInput input = new ForecastInput(known, closes, time);
+		ForecastInput input = new ForecastInput(closes, time);
 		ForecastValues answer = forecaster.forecast(input);
 
-		int lines = curve.getLineCount();
-		IndicatorData finalData = new IndicatorData(lines, bars.size());
-		curve.compute(bars, finalData);
-		int count = tail + horizon;
 		int last = bars.size() - 1;
-		long[] slots = new long[count];
-		double[] finals = new double[count];
-		for (int k = 0; k < count; k++) {
-			int index = t - tail + 1 + k;
+		long[] slots = new long[horizon];
+		double[] finals = new double[horizon];
+		for (int k = 0; k < horizon; k++) {
+			int index = t + 1 + k;
 			if (index <= last) {
 				slots[k] = bars.getSlot(index);
-				finals[k] = finalData.get(0, index);
+				finals[k] = data.get(0, index);
 			} else {
 				// After the last bar of the series, the read reached it.
 				slots[k] = bars.getSlot(last) + (index - last);
@@ -193,7 +184,7 @@ public final class Forecast {
 	}
 
 	/**
-	 * @return The slots of the bars of the forecast, from t - tail + 1 to t +
+	 * @return The slots of the bars of the forecast, from t + 1 to t +
 	 *         horizon.
 	 */
 	public long[] getSlots() {

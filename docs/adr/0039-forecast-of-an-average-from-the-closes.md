@@ -98,5 +98,6 @@ and SP500, periods 55, 144 and 377):
   that judges it, so the test period stays the final word.
 - The weights are fixed, so any indicator that is a fixed sum of closes can
   join the scheme; one that is not, like an adaptive average, can not.
-- The averages are no longer generated as datasets of kind `curves`: those
-  made before stay readable and trainable with the scheme `forecast`.
+- The averages are no longer generated as datasets of kind `curves`. The scheme
+  `forecast`, that trained on them, was removed the same day
+  ([0041](0041-no-training-of-the-trend-spine.md)).

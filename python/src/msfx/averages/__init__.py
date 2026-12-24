@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Scheme 2: the forecast of an average that looks only back (ADR 0039).
+"""The scheme of the averages: the forecast of an average that looks only back (ADR 0039).
 
 A future value of an average is known in part: the closes up to a bar t it
 will still average. ``average`` is the average with the weights TRX gives,

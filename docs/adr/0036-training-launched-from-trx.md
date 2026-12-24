@@ -137,3 +137,7 @@ several training scenarios show them.
   trains on at the end.
 - A setting can be proposed as a number of periods of the average (`periods`),
   so the dialog proposes it again when the average changes.
+
+The context and horizon factors of the note of 2026-12-23 were settings of the
+scheme `forecast`, removed the same day
+([0041](0041-no-training-of-the-trend-spine.md)).

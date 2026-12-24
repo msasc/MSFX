@@ -56,10 +56,10 @@ def test_problems_are_found(tmp_path: Path) -> None:
 def test_other_kinds_are_not_read(tmp_path: Path) -> None:
     """A dataset of another kind is refused."""
 
-    def curve(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
-        manifest["kind"] = "curves"
+    def images(arrays: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
+        manifest["kind"] = "images"
 
-    small_averages.write(tmp_path, change=curve)
+    small_averages.write(tmp_path, change=images)
     with pytest.raises(ValueError, match="not a dataset of kind prices"):
         prices.load(small_averages.NAME, tmp_path)
 

@@ -633,7 +633,7 @@ public final class TrainingDialog {
 		if (initial != null && initial.average() != null) {
 			average = initial.average();
 		}
-		IndicatorKind[] averages = TrainingCurves.getAverages();
+		IndicatorKind[] averages = TrainingAverage.getKinds();
 		form.kinds.setConverter(kindNames);
 		form.kinds.getItems().setAll(averages);
 		form.kinds.setValue(average.kind());

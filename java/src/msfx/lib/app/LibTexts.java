@@ -467,10 +467,11 @@ public final class LibTexts {
 		 */
 		public static final Text FORECAST_SHAPE = new Text("lib.chart.forecast.shape", "Context and horizon, bars");
 		/**
-		 * The skill of a model on the test period, in the dialog.
+		 * The skill of a model on the test period against its curve held at t, in
+		 * the dialog.
 		 */
 		public static final Text FORECAST_SKILL = new Text("lib.chart.forecast.skill",
-				"Test skill, future and provisional bars");
+				"Test skill against the average held");
 		/**
 		 * The skill of a model on the test period against the price held, in the
 		 * dialog.

@@ -306,7 +306,11 @@ deferred:
    requirement from drawing one chart on screen, to be known from the start
    of the design.
 
-### 4.4 First path: a forecast of the trend spine
+### 4.4 First path: a forecast of a curve of the chart
+
+The path began with the trend spine and moved to the averages that look only
+back. **The trend spine is no longer trained** (author, 2026-12-24, ADR 0041):
+what follows about it is kept as history.
 
 Proposed by Claude and agreed (2026-12-18), step by step:
 
@@ -555,7 +559,7 @@ parameters and the instruments.
   smoothing, the periods on H01, curves alone or prices, the horizon, the
   order of the steps. Nothing built yet.
 - **The forecast of a single average** (agreed and built 2026-12-24, ADR
-  0039; [forecast-system.md](forecast-system.md), section 11). The author
+  0039; [forecast-system.md](forecast-system.md), sections 4 to 8). The author
   asked for the best possible model of any of the averages with its smoothing,
   before trying waves. Measured first: the price held gives most of what can
   be known, no model of the path of the price beat it, and the size of the
@@ -573,7 +577,9 @@ parameters and the instruments.
   +0.90 with a WMA). Then, also the same day, **one dataset of prices per
   series** instead of one per average (ADR 0040): the average is chosen when
   training, and its weights, computed by the library, go to Python with the
-  request. Next: the author looks at it; a long search for the
+  request. And **the trend spine out of the training** (ADR 0041), with the
+  whole first scheme, the author's decision: it is an indicator to read the
+  chart. Next: the author looks at it; a long search for the
   direction of the price with other sources, its design to be agreed; the
   waves, the spread of two averages.
 - **Later steps**, out of the first scenario: once the setup is decided, the

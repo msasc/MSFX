@@ -39,11 +39,10 @@ import msfx.lib.util.json.JSONObject;
  * Checks the whole chain of a forecast between Java and Python, on the local
  * msfx database: for every model of every series with quotes in the root of
  * the training data found in the class path, and for every check sample of its
- * contract, the chart computes the curve as known at the bar of the sample
- * from the bars of QUOTES, runs the model with ONNX Runtime and compares its
- * forecast, with its range if it gives one, with the one Python computed on its
- * dataset. They must be equal up
- * to the rounding of float32, which shows that the chart gives the model
+ * contract, the chart reads the closes up to the bar of the sample from
+ * QUOTES, runs the model with ONNX Runtime and compares its forecast, with
+ * its range if it gives one, with the one Python computed on its dataset. They
+ * must be equal up to the rounding of float32, which shows that the chart gives the model
  * exactly what it was trained on. Manual, launched with the module path of
  * JavaFX, which the reading of the series needs.
  *

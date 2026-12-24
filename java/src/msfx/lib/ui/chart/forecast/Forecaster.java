@@ -29,7 +29,7 @@ public interface Forecaster {
 	 *
 	 * @param input What is known at t, over the bars of the context of the
 	 *              model.
-	 * @return The forecast of the bars from t - tail + 1 to t + horizon.
+	 * @return The forecast of the bars from t + 1 to t + horizon.
 	 * @throws Exception If the model can not be run.
 	 */
 	ForecastValues forecast(ForecastInput input) throws Exception;

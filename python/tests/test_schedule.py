@@ -16,8 +16,8 @@
 Author: Miquel Sas
 """
 
+from msfx.averages.config import Config
 from msfx.common import schedule
-from msfx.forecast.config import Config
 
 
 def test_schedule_counts_the_validations() -> None:

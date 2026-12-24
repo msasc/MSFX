@@ -35,7 +35,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DialogPane;
-import javafx.scene.control.TextField;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
@@ -46,22 +45,19 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import msfx.app.trx.chart.Series;
 import msfx.app.trx.md.CatalogProviderTRX;
-import msfx.app.trx.training.DatasetContent;
 import msfx.app.trx.training.ForecastDataDialog;
 import msfx.lib.app.Session;
 import msfx.lib.util.Images;
 
 /**
- * Goes through the dialog of the generation of a dataset of the forecast
- * scheme out of the screen, as a user does, and saves an image of each step to
- * look at it: the values proposed, a period that is not a whole number, a
- * dataset that exists, another instrument with a period too short for the
- * trend spine, and a dataset of prices, without a period, that closes the
- * dialog. The series are
- * made here, two instruments of the test server in M30 and H01; the class
- * path holds a root of training data with the dataset TD-EURUSD-H01-TS377.
- * Launched from the module path of JavaFX, with the file of the image as
- * argument: each step adds its name to it.
+ * Goes through the dialog of the generation of a dataset of the forecast out of
+ * the screen, as a user does, and saves an image of each step to look at it: the
+ * series proposed, whose dataset exists, its problem told, and another
+ * instrument without a dataset, that closes the dialog. The series are made
+ * here, two instruments of the test server in M30 and H01; the class path holds
+ * a root of training data with the dataset TD-EURUSD-H01. Launched from the
+ * module path of JavaFX, with the file of the image as argument: each step adds
+ * its name to it.
  *
  * @author Miquel Sas
  */
@@ -91,27 +87,13 @@ public class TestForecastDataDialogImage extends Application {
 		steps.getChildren().add(step(800, () -> {
 			DialogPane pane = findDialog(stage);
 			saveNode(pane, "proposed");
-			period(pane).setText("abc");
-			ok(pane).fire();
-		}));
-		steps.getChildren().add(step(500, () -> {
-			DialogPane pane = findDialog(stage);
-			saveNode(pane, "not-whole");
-			period(pane).setText("377");
 			ok(pane).fire();
 		}));
 		steps.getChildren().add(step(500, () -> {
 			DialogPane pane = findDialog(stage);
 			saveNode(pane, "exists");
 			combo(pane, 1).setValue("SP500");
-			period(pane).setText("0");
-			ok(pane).fire();
-		}));
-		steps.getChildren().add(step(500, () -> {
-			DialogPane pane = findDialog(stage);
-			saveNode(pane, "too-short");
-			combo(pane, 3).setValue(DatasetContent.PRICES);
-			saveNode(pane, "prices");
+			saveNode(pane, "other");
 			ok(pane).fire();
 		}));
 		steps.play();
@@ -123,9 +105,7 @@ public class TestForecastDataDialogImage extends Application {
 		series.add(new Series("TD", "Test data", "SP500", "US 500 index", "M30", minute, "30 minutes"));
 		series.add(new Series("TD", "Test data", "SP500", "US 500 index", "H01", hour, "1 hour"));
 		Series initial = series.get(1);
-		ForecastDataDialog.Choice proposed = new ForecastDataDialog.Choice(initial, DatasetContent.TREND_SPINE,
-				377);
-		ForecastDataDialog.Choice choice = ForecastDataDialog.ask(stage, series, proposed);
+		Series choice = ForecastDataDialog.ask(stage, series, initial);
 		StringBuilder text = new StringBuilder();
 		text.append("Choice: ");
 		text.append(choice);
@@ -161,19 +141,10 @@ public class TestForecastDataDialogImage extends Application {
 	}
 
 	/**
-	 * @param pane The pane of the dialog.
-	 * @return The field of the period.
-	 */
-	private static TextField period(DialogPane pane) {
-		TextField field = (TextField) pane.lookup(".text-field");
-		return field;
-	}
-
-	/**
 	 * @param <T>   The type of the items.
 	 * @param pane  The pane of the dialog.
-	 * @param index The index of the combo box: 0 the server, 1 the instrument, 2
-	 *              the time frame and 3 the content.
+	 * @param index The index of the combo box: 0 the server, 1 the instrument and
+	 *              2 the time frame.
 	 * @return The combo box.
 	 */
 	@SuppressWarnings("unchecked")
@@ -202,12 +173,11 @@ public class TestForecastDataDialogImage extends Application {
 		StringBuilder state = new StringBuilder();
 		state.append(name);
 		state.append(": ");
-		for (int i = 0; i < 4; i++) {
+		for (int i = 0; i < 3; i++) {
 			ComboBox<Object> combo = combo(node, i);
 			state.append(combo.getValue());
 			state.append(" ");
 		}
-		state.append(period(node).getText());
 		System.out.println(state);
 		StringBuilder suffix = new StringBuilder();
 		suffix.append("-");

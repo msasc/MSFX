@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""The settings given as factors of the width of a curve, turned into bars.
+"""The settings given as factors of a number of bars, turned into bars.
 
 Author: Miquel Sas
 """
@@ -20,14 +20,14 @@ import math
 
 
 def bars(width: int, factor: float) -> int:
-    """Turns a factor of the width of the curve into bars, rounding half up.
+    """Turns a factor of a number of bars into bars, rounding half up.
 
     Args:
-        width: The width of the curve, the period of its indicator.
+        width: The number of bars.
         factor: The factor.
 
     Returns:
-        The bars, like 566 for 1.5 times 377.
+        The bars, like 14 for 0.0625 times 220.
     """
     count = math.floor(width * factor + 0.5)
     return count

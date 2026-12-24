@@ -15,16 +15,15 @@
 
 Each scheme trains on the datasets of some kinds; a dataset of a kind no
 scheme trains on is listed, but nothing can be launched on it. A new scheme
-is a package beside ``forecast`` (ADR 0033) and its entry here.
+is a package beside ``averages`` (ADR 0033) and its entry here.
 
 Author: Miquel Sas
 """
 
 from msfx.averages.scheme import AVERAGES
 from msfx.common.scheme import Scheme
-from msfx.forecast.scheme import FORECAST
 
-SCHEMES = (AVERAGES, FORECAST)
+SCHEMES = (AVERAGES,)
 """The schemes, in the order they are offered."""
 
 

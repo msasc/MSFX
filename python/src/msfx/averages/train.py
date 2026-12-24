@@ -501,7 +501,6 @@ def _contract(
         "context": model.context,
         "horizon": config.horizon,
         "horizonFraction": config.horizon_fraction,
-        "tail": 0,
         "seed": config.seed,
         "correction": model.correction is not None,
         "range": list(LEVELS),

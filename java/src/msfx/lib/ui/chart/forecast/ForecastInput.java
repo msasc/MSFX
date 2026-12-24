@@ -16,15 +16,13 @@
 package msfx.lib.ui.chart.forecast;
 
 /**
- * What the chart gives a model at a bar t, all of it known at t: a model takes
- * what it was trained on, the points of the curve or the closes of the bars
- * with the time of the bar. The arrays have the bars of the context of the
- * model, oldest first, the bar t the last one.
+ * What the chart gives a model at a bar t, all of it known at t: the closes of
+ * the bars of the context of the model, oldest first, the bar t the last one,
+ * and the time of the bar.
  *
- * @param curve  The curve as known at t.
  * @param closes The closes of the bars.
  * @param time   The start of the bar t, UTC milliseconds.
  * @author Miquel Sas
  */
-public record ForecastInput(double[] curve, double[] closes, long time) {
+public record ForecastInput(double[] closes, long time) {
 }

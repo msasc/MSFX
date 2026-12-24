@@ -58,7 +58,5 @@ repository, in `F:\TRX_TRAIN` on this machine. No code names it
   to its class path, beside `java/res`. On another machine, change the root
   there. TRX runs the Python of `python/.venv`, so `uv sync` must have built
   it.
-- The commands run by hand take the root: `uv run python -m
-  msfx.forecast.train --root F:\TRX_TRAIN`. The tests of the real dataset
-  need it too, with the equals sign, so that pytest does not take it as a
+- The tests of the real datasets take the root too, with the equals sign, so that pytest does not take it as a
   folder of tests: `uv run pytest --root=F:\TRX_TRAIN`.

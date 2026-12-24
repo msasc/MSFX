@@ -992,7 +992,9 @@ public class TestChart {
 				total += weights[k];
 				value += weights[k] * wavy.getClose(t - k);
 			}
-			double known = average.computeKnownAt(wavy, t, 1).get(0, 0);
+			int back = average.getBarsBack();
+			BarSequence window = wavy.range(t - back, t + 1);
+			double known = compute(average, window).get(0, back);
 			boolean ok = weights.length == average.getBarsBack() + 1 && Math.abs(total - 1) < 1e-12
 					&& Math.abs(value - known) < 1e-9;
 			StringBuilder name = new StringBuilder();
@@ -1021,14 +1023,14 @@ public class TestChart {
 
 	/**
 	 * Checks what a model is given at a bar and what comes back of it: the
-	 * closes, the curve and the time of the bar, the range, and the bars after
-	 * the last one of the series.
+	 * closes and the time of the bar, the curve of the context, the range, and
+	 * the bars after the last one of the series.
 	 */
 	private static void forecast() {
 		section("Forecast at a bar");
 		SimpleMovingAverage curve = new SimpleMovingAverage(3, 1, false, 2.0);
-		ForecastModel.Measures measures = new ForecastModel.Measures(0, Double.NaN, 0, 0, 0);
-		ForecastModel model = new ForecastModel("test", curve, 5, 0, 2, List.of(), measures);
+		ForecastModel.Measures measures = new ForecastModel.Measures(0, 0, 0, 0);
+		ForecastModel model = new ForecastModel("test", curve, 5, 2, List.of(), measures);
 		ForecastInput[] given = new ForecastInput[1];
 		Forecaster ranged = input -> {
 			given[0] = input;
@@ -1061,7 +1063,8 @@ public class TestChart {
 		}
 		equal("Given the closes of the context, the bar the last one", String.valueOf(closes), "true");
 		double mean = (expected.getClose(2) + expected.getClose(3) + expected.getClose(4)) / 3;
-		equal("Given the curve known at the bar", String.valueOf(Math.abs(input.curve()[4] - mean) < 1e-9), "true");
+		boolean same = Math.abs(inside.getKnown()[4] - mean) < 1e-9;
+		equal("The curve of the context, up to the bar", String.valueOf(same), "true");
 		equal("Given the time of the bar", String.valueOf(input.time()), String.valueOf(Slots.timeOf(500, HOUR)));
 		StringBuilder range = new StringBuilder();
 		range.append(inside.getValues()[1]);
@@ -1198,10 +1201,12 @@ public class TestChart {
 	 */
 	private static String knownAtMatches(AverageIndicator indicator, BarSequence sequence, int t) {
 		IndicatorData all = compute(indicator, sequence);
-		IndicatorData known = indicator.computeKnownAt(sequence, t, 50);
+		int from = t - 49 - indicator.getBarsBack();
+		BarSequence upTo = sequence.range(from, t + 1);
+		IndicatorData known = compute(indicator, upTo);
 		double error = 0;
 		for (int k = 0; k < 50; k++) {
-			double difference = Math.abs(known.get(0, k) - all.get(0, t - 49 + k));
+			double difference = Math.abs(known.get(0, t - 49 + k - from) - all.get(0, t - 49 + k));
 			error = Math.max(error, difference);
 		}
 		return String.valueOf(error < 1e-9);

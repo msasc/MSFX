@@ -39,7 +39,9 @@ weights: TRX and the library.
 - **The trend spine keeps its datasets**, of kind `curves`: its values as
   known at each bar are not a fixed sum of closes, and computing them is the
   work of the library. The generation asks which content is wanted, the
-  prices or the trend spine with its period (`DatasetContent`).
+  prices or the trend spine with its period (`DatasetContent`). Removed the
+  same day, with the training of the spine
+  ([0041](0041-no-training-of-the-trend-spine.md)).
 
 ## Alternatives considered
 
