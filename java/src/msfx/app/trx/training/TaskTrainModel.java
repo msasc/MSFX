@@ -59,6 +59,10 @@ public class TaskTrainModel extends Task {
 	 */
 	private final String dataset;
 	/**
+	 * The average to train with its weights, or null.
+	 */
+	private final JSONObject average;
+	/**
 	 * The values of the settings by name, validated.
 	 */
 	private final JSONObject settings;
@@ -77,14 +81,18 @@ public class TaskTrainModel extends Task {
 	 * @param launcher The launcher.
 	 * @param kind     The kind of the dataset.
 	 * @param dataset  The name of the dataset.
+	 * @param average  The average to train with its weights, or null if the scheme
+	 *                 of the dataset needs none.
 	 * @param settings The values of the settings by name.
 	 * @param work     The total work given by the validation.
 	 */
-	public TaskTrainModel(PythonLauncher launcher, String kind, String dataset, JSONObject settings, long work) {
+	public TaskTrainModel(PythonLauncher launcher, String kind, String dataset, JSONObject average, JSONObject settings,
+			long work) {
 		super(false);
 		this.launcher = launcher;
 		this.kind = kind;
 		this.dataset = dataset;
+		this.average = average;
 		this.settings = settings;
 		this.work = work;
 	}
@@ -115,7 +123,7 @@ public class TaskTrainModel extends Task {
 	 */
 	@Override
 	public void execute() throws IOException, InterruptedException {
-		Process process = launcher.startRun(kind, dataset, settings);
+		Process process = launcher.startRun(kind, dataset, average, settings);
 		Writer input = process.outputWriter(StandardCharsets.UTF_8);
 		String end = null;
 		String lastLine = null;

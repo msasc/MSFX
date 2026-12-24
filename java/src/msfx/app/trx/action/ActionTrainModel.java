@@ -25,6 +25,7 @@ import javafx.stage.Stage;
 import msfx.app.trx.TRXTexts;
 import msfx.app.trx.training.PythonLauncher;
 import msfx.app.trx.training.TaskTrainModel;
+import msfx.app.trx.training.TrainingAverage;
 import msfx.app.trx.training.TrainingDialog;
 import msfx.lib.app.Session;
 import msfx.lib.log.Log;
@@ -36,15 +37,16 @@ import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 import msfx.lib.ui.task.ExecutionView;
 import msfx.lib.util.json.JSONArray;
+import msfx.lib.util.json.JSONObject;
 
 /**
  * Trains a model in Python: lists the datasets with the launcher, in the
- * background, then asks for the dataset and the settings of the run (see
- * {@link TrainingDialog}), validated by the launcher, and opens the view of
- * the run, ready to start (see {@link TaskTrainModel}). Each call opens a new
- * view, so several runs can be prepared; the pool has two places, two runs at
- * a time sharing the GPU, and a third waits for a free place. The dialog opens
- * on the run prepared last.
+ * background, then asks for the dataset, the average to train if the dataset is
+ * of prices, and the settings of the run (see {@link TrainingDialog}),
+ * validated by the launcher, and opens the view of the run, ready to start (see
+ * {@link TaskTrainModel}). Each call opens a new view, so several runs can be
+ * prepared; the pool has two places, two runs at a time sharing the GPU, and a
+ * third waits for a free place. The dialog opens on the run prepared last.
  *
  * @author Miquel Sas
  */
@@ -156,13 +158,20 @@ public class ActionTrainModel extends Action {
 		}
 		lastChoice = choice;
 		TrainingDialog.Dataset dataset = choice.dataset();
-		Task run = new TaskTrainModel(launcher, dataset.kind(), dataset.name(), choice.settings(), choice.work());
+		TrainingAverage average = choice.average();
+		JSONObject averageJSON = (average != null ? average.toJSON() : null);
+		Task run = new TaskTrainModel(launcher, dataset.kind(), dataset.name(), averageJSON, choice.settings(),
+				choice.work());
 		List<Task> tasks = List.of(run);
 		String runText = session.getString(TRXTexts.Training.RUN_TITLE);
 		StringBuilder title = new StringBuilder();
 		title.append(runText);
 		title.append(" ");
 		title.append(dataset.name());
+		if (average != null) {
+			title.append(" ");
+			title.append(average.getCode());
+		}
 		TaskGroup group = new TaskGroup(EXECUTION_KEY, title.toString(), tasks);
 		String waiting = session.getString(TRXTexts.Training.RUN_WAITING);
 		group.setCountingMessage(waiting);

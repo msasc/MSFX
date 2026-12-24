@@ -40,7 +40,7 @@ from small_dataset import (
     spine,
 )
 
-from msfx.data import curves
+from msfx.data import curves, prices
 
 
 def test_load_maps_the_arrays(write: Callable[..., curves.Dataset]) -> None:
@@ -50,7 +50,7 @@ def test_load_maps_the_arrays(write: Callable[..., curves.Dataset]) -> None:
     assert small.width == PERIOD
     assert small.curve_tail == HALF
     assert small.curve_from == HALF
-    assert small.period("validation") == curves.Period("validation", VALIDATION_START, TEST_START)
+    assert small.period("validation") == prices.Period("validation", VALIDATION_START, TEST_START)
     assert isinstance(small.prov_curve, np.memmap)
 
 

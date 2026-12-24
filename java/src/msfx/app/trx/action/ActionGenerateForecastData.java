@@ -40,12 +40,12 @@ import msfx.lib.ui.DockManager;
 import msfx.lib.ui.task.ExecutionView;
 
 /**
- * Generates the training data of the forecast scheme to a dataset folder (see
- * {@link TaskGenerateForecastData}): first asks for the series and the curve
- * ({@link ForecastDataDialog}). Only the series of the time frames of minutes
- * and hours are offered: the daily bars of the test server wait for their
- * rebuild from the hourly ones, and the weekly ones come after. The dialog
- * opens on the dataset prepared last.
+ * Generates the training data of the forecast schemes to a dataset folder (see
+ * {@link TaskGenerateForecastData}): first asks for the series and what the
+ * dataset holds ({@link ForecastDataDialog}). Only the series of the time
+ * frames of minutes and hours are offered: the daily bars of the test server
+ * wait for their rebuild from the hourly ones, and the weekly ones come after.
+ * The dialog opens on the dataset prepared last.
  * <p>
  * Each call accepted opens the view of a new generation, ready to start: the
  * steps are written to its console, and a failure is shown in it. The pool has
@@ -125,7 +125,7 @@ public class ActionGenerateForecastData extends Action {
 			Log log = session.getLog();
 			pool = new TaskPool(POOL_NAME, 1, log);
 		}
-		Task generation = new TaskGenerateForecastData(db, choice.series(), choice.kind(), choice.period());
+		Task generation = new TaskGenerateForecastData(db, choice.series(), choice.content(), choice.period());
 		List<Task> tasks = List.of(generation);
 		String title = session.getString(TRXTexts.Training.GENERATE_TITLE);
 		TaskGroup group = new TaskGroup(EXECUTION_KEY, title, tasks);

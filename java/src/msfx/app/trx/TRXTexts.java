@@ -162,13 +162,25 @@ public final class TRXTexts {
 		public static final Text NO_SERIES = new Text("trx.training.generate.no_series",
 				"There are no quotes of a time frame of minutes or hours.");
 		/**
-		 * The label of the curve of the dataset, a kind of indicator.
+		 * The label of what the dataset holds.
 		 */
-		public static final Text CURVE = new Text("trx.training.generate.curve", "Curve");
+		public static final Text CONTENT = new Text("trx.training.generate.content", "Content");
+		/**
+		 * The content of a dataset of prices.
+		 */
+		public static final Text PRICES = new Text("trx.training.generate.prices", "Prices, for the averages");
 		/**
 		 * The label of the period of the curve.
 		 */
 		public static final Text PERIOD = new Text("trx.training.generate.period", "Period");
+		/**
+		 * The label of the average to train.
+		 */
+		public static final Text AVERAGE = new Text("trx.training.train.average", "Average");
+		/**
+		 * The label of the smoothing of the average, one for none.
+		 */
+		public static final Text SMOOTHING = new Text("trx.training.train.smoothing", "Smoothing");
 		/**
 		 * The message when the dataset exists.
 		 */
@@ -200,7 +212,8 @@ public final class TRXTexts {
 		 */
 		public static final Text NUMBER = new Text("trx.training.train.number", "a number");
 		/**
-		 * The start of the title of the view of a run, followed by its dataset.
+		 * The start of the title of the view of a run, followed by its dataset and
+		 * its average, if any.
 		 */
 		public static final Text RUN_TITLE = new Text("trx.training.run.title", "Training");
 		/**

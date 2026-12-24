@@ -40,8 +40,10 @@ import msfx.lib.ui.chart.TimeScale;
  * at the top: at a glance, which bars the model learned;</li>
  * <li>the context, the bars the model is given, lightly shaded, and a line at
  * t;</li>
- * <li>the curve the model was given, as known at t, dashed;</li>
+ * <li>the curve as known at t, dashed;</li>
  * <li>the final curve of the bars forecast, to compare, faint;</li>
+ * <li>the range where the model expects the curve, if it gives one, shaded
+ * between its faint ends;</li>
  * <li>the forecast, from t - tail + 1 to t + horizon, into the space after the
  * last bar if t is near the end.</li>
  * </ul>
@@ -62,7 +64,7 @@ public class ForecastLayer extends ChartLayer {
 	 */
 	private static final double FORECAST_WIDTH = 1.5;
 	/**
-	 * The dashes of the curve given to the model, in pixels.
+	 * The dashes of the curve known at t, in pixels.
 	 */
 	private static final double[] DASHES = { 4, 4 };
 	/**
@@ -204,8 +206,8 @@ public class ForecastLayer extends ChartLayer {
 	}
 
 	/**
-	 * @return The lowest visible value of the forecast and of the final curve,
-	 *         or NaN if there is none.
+	 * @return The lowest visible value of the forecast, its range and the final
+	 *         curve, or NaN if there is none.
 	 */
 	@Override
 	protected double getMinimum() {
@@ -216,6 +218,7 @@ public class ForecastLayer extends ChartLayer {
 		long[] slots = forecast.getSlots();
 		double[] values = forecast.getValues();
 		double[] finals = forecast.getFinals();
+		double[] lows = forecast.getLows();
 		for (int k = 0; k < slots.length; k++) {
 			boolean visible = slots[k] >= firstVisibleSlot && slots[k] <= lastVisibleSlot;
 			if (!visible) {
@@ -223,13 +226,14 @@ public class ForecastLayer extends ChartLayer {
 			}
 			minimum = lower(minimum, values[k]);
 			minimum = lower(minimum, finals[k]);
+			minimum = lower(minimum, lows[k]);
 		}
 		return minimum;
 	}
 
 	/**
-	 * @return The highest visible value of the forecast and of the final curve,
-	 *         or NaN if there is none.
+	 * @return The highest visible value of the forecast, its range and the final
+	 *         curve, or NaN if there is none.
 	 */
 	@Override
 	protected double getMaximum() {
@@ -240,6 +244,7 @@ public class ForecastLayer extends ChartLayer {
 		long[] slots = forecast.getSlots();
 		double[] values = forecast.getValues();
 		double[] finals = forecast.getFinals();
+		double[] highs = forecast.getHighs();
 		for (int k = 0; k < slots.length; k++) {
 			boolean visible = slots[k] >= firstVisibleSlot && slots[k] <= lastVisibleSlot;
 			if (!visible) {
@@ -247,6 +252,7 @@ public class ForecastLayer extends ChartLayer {
 			}
 			maximum = higher(maximum, values[k]);
 			maximum = higher(maximum, finals[k]);
+			maximum = higher(maximum, highs[k]);
 		}
 		return maximum;
 	}
@@ -309,6 +315,7 @@ public class ForecastLayer extends ChartLayer {
 		gc.strokeLine(lineX, 0, lineX, height);
 
 		boolean columns = timeScale.getSlotWidth() < 1;
+		drawRange(gc, timeScale, priceScale, columns);
 		Color knownColor = ChartStyle.FORECAST.deriveColor(0, 1, 1, ChartStyle.BAND_OPACITY);
 		gc.setLineDashes(DASHES);
 		drawCurve(gc, timeScale, priceScale, contextSlots, forecast.getKnown(), columns, knownColor);
@@ -318,6 +325,45 @@ public class ForecastLayer extends ChartLayer {
 		gc.setLineWidth(FORECAST_WIDTH);
 		drawCurve(gc, timeScale, priceScale, forecast.getSlots(), forecast.getValues(), columns, ChartStyle.FORECAST);
 		gc.setLineWidth(1);
+	}
+
+	/**
+	 * Shades the range of the forecast between its ends, drawn faint, if the
+	 * model gives one.
+	 *
+	 * @param gc         The graphics context of the canvas.
+	 * @param timeScale  The time scale.
+	 * @param priceScale The price scale of the pane.
+	 * @param columns    True to reduce the points of each pixel column.
+	 */
+	private void drawRange(GraphicsContext gc, TimeScale timeScale, PriceScale priceScale, boolean columns) {
+		long[] slots = forecast.getSlots();
+		double[] lows = forecast.getLows();
+		double[] highs = forecast.getHighs();
+		boolean given = !Double.isNaN(lows[0]);
+		if (!given) {
+			return;
+		}
+		// The outline: the high end to the right, then the low end back.
+		SlotIndex index = timeScale.getIndex();
+		int count = slots.length;
+		double[] xs = new double[count * 2];
+		double[] ys = new double[count * 2];
+		for (int k = 0; k < count; k++) {
+			long position = index.positionOf(slots[k]);
+			double x = timeScale.toX(position + 0.5);
+			int back = count * 2 - 1 - k;
+			xs[k] = x;
+			ys[k] = priceScale.toY(highs[k]);
+			xs[back] = x;
+			ys[back] = priceScale.toY(lows[k]);
+		}
+		Color fill = ChartStyle.FORECAST.deriveColor(0, 1, 1, ChartStyle.RANGE_OPACITY);
+		gc.setFill(fill);
+		gc.fillPolygon(xs, ys, count * 2);
+		Color ends = ChartStyle.FORECAST.deriveColor(0, 1, 1, ChartStyle.FAINT_OPACITY);
+		drawCurve(gc, timeScale, priceScale, slots, highs, columns, ends);
+		drawCurve(gc, timeScale, priceScale, slots, lows, columns, ends);
 	}
 
 	/**

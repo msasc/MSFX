@@ -472,6 +472,18 @@ public final class LibTexts {
 		public static final Text FORECAST_SKILL = new Text("lib.chart.forecast.skill",
 				"Test skill, future and provisional bars");
 		/**
+		 * The skill of a model on the test period against the price held, in the
+		 * dialog.
+		 */
+		public static final Text FORECAST_PRICE_HELD = new Text("lib.chart.forecast.price_held",
+				"Test skill against the price held");
+		/**
+		 * The share of the test period in the range of a model, and its gain
+		 * against a range of fixed width, in the dialog.
+		 */
+		public static final Text FORECAST_RANGE = new Text("lib.chart.forecast.range",
+				"Test range, coverage and gain");
+		/**
 		 * The hint shown in the toolbar while the tool of the forecast is active.
 		 */
 		public static final Text FORECAST_HINT = new Text("lib.chart.forecast.hint",

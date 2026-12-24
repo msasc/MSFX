@@ -37,7 +37,8 @@ the validations, the metrics, the weights, the picture of the skill, and the
 model for Java with its contract.
 
 The run tells its progress (``msfx.common.progress``): the training batches
-done out of the latest end, revised at each validation (``schedule``), and a
+done out of the latest end, revised at each validation
+(``msfx.common.schedule``), and a
 message. Asked to stop, it stops at the next batch and goes on as if the
 training had ended there: the best version validated is measured and
 exported; before the first validation there is nothing to measure, and only
@@ -62,13 +63,14 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
-from msfx.common import onnx, paths  # noqa: E402
+from msfx.common import onnx, paths, schedule  # noqa: E402
+from msfx.common.factors import bars  # noqa: E402
 from msfx.common.progress import STOPPED, SUCCEEDED, Progress  # noqa: E402
 from msfx.common.runs import Report, create_run, write_json  # noqa: E402
-from msfx.data import curves  # noqa: E402
-from msfx.forecast import baselines, schedule  # noqa: E402
+from msfx.data import curves, prices  # noqa: E402
+from msfx.forecast import baselines  # noqa: E402
 from msfx.forecast import sets as fs  # noqa: E402
-from msfx.forecast.config import SCHEME, Config, bars  # noqa: E402
+from msfx.forecast.config import SCHEME, Config  # noqa: E402
 from msfx.forecast.model import CurveForecaster, normalized_errors  # noqa: E402
 
 DISTANCE_SHARES = (0.25, 0.5, 0.75, 1.0)
@@ -357,31 +359,6 @@ def _check_samples(data: curves.Dataset, positions: np.ndarray, config: Config, 
     return samples
 
 
-def _periods(data: curves.Dataset) -> list[dict[str, Any]]:
-    """Describes the periods of the calendar cut of the dataset.
-
-    Args:
-        data: The dataset.
-
-    Returns:
-        For each period, its name, its dates as the manifest gives them, and the
-        times of its first and last bar, UTC milliseconds.
-    """
-    periods = []
-    for name in curves.PERIODS:
-        period = data.period(name)
-        entry = data.manifest["cut"][name]
-        described = {
-            "name": name,
-            "from": entry["from"],
-            "to": entry["to"],
-            "firstTime": int(data.time[period.start]),
-            "lastTime": int(data.time[period.end - 1]),
-        }
-        periods.append(described)
-    return periods
-
-
 def _contract(
     data: curves.Dataset,
     config: Config,
@@ -424,7 +401,7 @@ def _contract(
         "horizonFactor": config.horizon_factor,
         "tail": tail,
         "seed": config.seed,
-        "periods": _periods(data),
+        "periods": prices.describe_periods(data),
         "skill": {period: metrics[period]["summary"]["model"] for period in ("validation", "test")},
         "checks": samples,
         "input": {
@@ -487,7 +464,7 @@ def train(config: Config, datasets: Path, runs: Path, progress: Progress | None 
     settings["torch"] = torch.__version__
     write_json(folder / "config.json", settings)
 
-    positions = {name: fs.positions(data, name, config.context, config.horizon) for name in curves.PERIODS}
+    positions = {name: fs.positions(data, name, config.context, config.horizon) for name in prices.PERIODS}
     model = CurveForecaster(config.context, data.curve_tail, config.horizon).to(device)
     weights = sum(parameter.numel() for parameter in model.parameters())
     report.line(f"run {folder.name}, dataset {config.dataset}, device {device}")

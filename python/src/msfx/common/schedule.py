@@ -26,8 +26,23 @@ Author: Miquel Sas
 """
 
 from dataclasses import dataclass
+from typing import Protocol
 
-from msfx.forecast.config import Config
+
+class Pace(Protocol):
+    """The settings of a run that give its schedule, of any scheme."""
+
+    @property
+    def batch(self) -> int:
+        """The positions of a training batch."""
+
+    @property
+    def max_epochs(self) -> int:
+        """The most epochs."""
+
+    @property
+    def validations_per_epoch(self) -> int:
+        """The validations along each epoch."""
 
 
 def batch_count(positions: int, batch: int) -> int:
@@ -102,7 +117,7 @@ class Schedule:
         return latest
 
 
-def schedule(positions: int, config: Config) -> Schedule:
+def schedule(positions: int, config: Pace) -> Schedule:
     """Builds the schedule of a training.
 
     Args:

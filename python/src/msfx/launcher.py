@@ -19,10 +19,11 @@ the one TRX finds in its class path. The answers and the progress are lines
 of the protocol (``msfx.common.progress``) among ordinary lines.
 
 - ``datasets``: lists the datasets of every kind, each with its name, its
-  kind, a description, the scheme that trains on it, if any, and the
-  settings proposed. Answers ``{"datasets": [...]}``.
+  kind, a description, the scheme that trains on it, if any, whether its
+  runs need an average, and the settings proposed. Answers ``{"datasets": [...]}``.
 - ``validate``: reads a request line from the standard input, ``{"dataset":
-  ..., "kind": ..., "settings": {...}}``, and answers ``{"validation":
+  ..., "kind": ..., "settings": {...}, "average": {...}}``, the average with its
+  weights if the scheme needs one, null otherwise, and answers ``{"validation":
   {"problems": [...], "work": n, "positions": {...}}}``.
 - ``run``: reads the same request and runs the training, telling its
   progress; then a ``stop`` line on the standard input, or its end, stops
@@ -41,6 +42,7 @@ from typing import Any
 
 from msfx import schemes
 from msfx.common import paths, progress
+from msfx.common.scheme import Request
 from msfx.data import manifests
 
 
@@ -77,7 +79,8 @@ def datasets(root: Path) -> list[dict[str, Any]]:
         root: The root of the training data.
 
     Returns:
-        For each dataset, by kind and name: its name, its kind, a description,
+        For each dataset, in the order of the schemes, those nothing trains on
+        last, then by kind and name: its name, its kind, a description,
         the scheme that trains on it and its settings proposed, or the reason
         why nothing can be launched on it.
     """
@@ -98,6 +101,7 @@ def datasets(root: Path) -> list[dict[str, Any]]:
                 "kind": kind_folder.name,
                 "description": describe(manifest),
                 "scheme": None,
+                "average": False,
                 "settings": [],
                 "problem": None,
             }
@@ -108,23 +112,24 @@ def datasets(root: Path) -> list[dict[str, Any]]:
                 entry["problem"] = f"no training scheme trains on datasets of kind {kind}"
             else:
                 entry["scheme"] = scheme.name
+                entry["average"] = scheme.average
                 entry["settings"] = scheme.propose(manifest)
             entries.append(entry)
+    entries.sort(key=lambda listed: schemes.position(listed["scheme"]))
     return entries
 
 
-def _read_request() -> tuple[str, str, dict[str, Any]]:
+def _read_request() -> tuple[str, Request]:
     """Reads the request of a validation or a run, the first line of the input.
 
     Returns:
-        The dataset, its kind and the values of the settings by name.
+        The kind of the dataset, and the request.
     """
     line = sys.stdin.readline()
-    request = json.loads(line)
-    dataset = request["dataset"]
-    kind = request["kind"]
-    values = request["settings"]
-    return dataset, kind, values
+    content = json.loads(line)
+    kind = content["kind"]
+    request = Request(content["dataset"], content["settings"], content["average"])
+    return kind, request
 
 
 def main(arguments: list[str] | None = None) -> None:
@@ -146,16 +151,16 @@ def main(arguments: list[str] | None = None) -> None:
         progress.write({"datasets": listed})
         return
 
-    dataset, kind, values = _read_request()
+    kind, request = _read_request()
     scheme = schemes.for_kind(kind)
     if scheme is None:
         raise ValueError(f"no training scheme trains on datasets of kind {kind}")
     if parsed.command == "validate":
-        validation = scheme.validate(root, dataset, values)
+        validation = scheme.validate(root, request)
         progress.write({"validation": validation.describe()})
         return
     told = progress.LauncherProgress()
-    scheme.run(root, dataset, values, told)
+    scheme.run(root, request, told)
 
 
 if __name__ == "__main__":

@@ -158,3 +158,22 @@ overlap almost entirely: set *t* and set *t*+1 share all but one bar.
 - No guard yet for a dataset too large for one Java array or the heap (M05
   with a long period), nor for a series with a period without bars: the
   author's decision, to come back if a case shows it.
+
+## Note, 2026-12-24: the averages, datasets of a kind of their own
+
+- The averages that look only back (SMA, EMA, WMA, LSMA, with their
+  smoothing) are generated as datasets of kind `averages`, format 1, in
+  `datasets\averages`, for the scheme of
+  [0039](0039-forecast-of-an-average-from-the-closes.md). They add
+  `weights.npy`, the weight of each close of the window, the bar itself first,
+  and the smoothing in the manifest and in the name (`TD-EURUSD-H01-WMA55S5`).
+- The kind `curves` is now that of the trend spine. The datasets of the moving
+  average made before stay valid.
+- The generation checks at every bar that the weights and the closes give the
+  curve. The tolerance depends on the kind: the running sums of the WMA and
+  the LSMA drift by rounding (3e-11 at 147,000 bars), and the EMA has weights
+  only over its window.
+- **Replaced the same day by one dataset of prices per series**, kind
+  `prices`, the average given with the training:
+  [0040](0040-one-dataset-of-prices.md). The kind `averages` is no longer
+  generated or read.

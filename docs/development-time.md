@@ -43,18 +43,19 @@ away from the computer, which earlier developments needed too.
 | 2026-12-22, from 19:55, and 2026-12-23 | 2.5 h | the recommended VS Code extensions; the rule of confirming every change; the context and the horizon as factors of the width of the curve; the curve chosen at the export, the trend spine or the moving average, and σ dropped from the datasets; the generation of the forecast training data for any series of minutes or hours, cut by shares of its bars; the analysis of a forecast on the chart; the skill measured on the training period too |
 | 2026-12-23, from 09:52 | 2 h | drawings on the chart (ADR 0038): nine kinds from a menu (lines, segments, a trend line, rules with their labels, a rectangle), placed with a click or a drag, selected, moved and resized by handles, removed with Del, their properties by a double-click; the analysis of a forecast far from its training data and the strategies to improve it; the conclusion that the trend spine is not the curve to forecast, and the direction of two causal curves and their waves |
 | 2026-12-23, from 12:17 | 1.25 h | the least-squares strategies of curve fitting analysed (the WMA as the regression line read a third of its window back, zero lag paid with overshoot); the exponential, weighted and least-squares moving averages on the chart, in a package of the averages; a smoothing of the moving averages, a weighted average of their values |
+| 2026-12-24, from 09:25 | 2 h | the forecast of an average that looks only back (ADR 0039), a second training scheme: measured first that the price held can not be beaten from the closes alone; the line by arithmetic with the weights of the average, a learned range that holds it 8 times out of 10, an optional correction with its guard, the range drawn on the chart; the bars back and the horizon as a fraction of them; one dataset of prices per series, the average chosen when training and its weights given by the library (ADR 0040); the long search for the direction of the price explained |
 
-**Total: 88 h.**
+**Total: 90 h.**
 
 ## Size of the code
 
-At the last update, 2026-12-23:
+At the last update, 2026-12-24:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 200 | 47,500 |
-| Tests, `java/src/test/claude` | 30 | 12,900 |
-| Training module, `python/src` and `python/tests` | 30 | 3,500 |
+| Library and application, `java/src/msfx` | 204 | 51,700 |
+| Tests, `java/src/test/claude` | 30 | 13,900 |
+| Training module, `python/src` and `python/tests` | 46 | 6,900 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is
 generated and not counted, neither in the tests nor in its copy in the

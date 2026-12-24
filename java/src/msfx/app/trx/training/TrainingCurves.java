@@ -22,11 +22,12 @@ import msfx.lib.ui.chart.indicators.Indicator;
 import msfx.lib.ui.chart.indicators.IndicatorKind;
 
 /**
- * The curves of the training: an indicator of the chart, of the kinds the
- * training uses for now, by its kind and its period, the line of its fit
- * without the band. The export computes the curve of a dataset with it, and the
- * catalog of the models the curve of a model, so the chart gives a model the
- * curve it was trained on.
+ * The curves of the training: an indicator of the chart by its kind, its period
+ * and its smoothing, the line of its fit without the band. The averages that
+ * look only back are chosen when a training is launched (see
+ * {@link TrainingAverage}); the trend spine, when its dataset is generated (see
+ * {@link DatasetContent}). The catalog of the models creates with it the curve
+ * of a model, so the chart gives a model the curve it was trained on.
  *
  * @author Miquel Sas
  */
@@ -34,24 +35,45 @@ public final class TrainingCurves {
 	private TrainingCurves() { }
 
 	/**
-	 * @return The kinds of indicator whose curves the training uses for now, a
-	 *         new array: the trend spine and the simple moving average; the
-	 *         other averages are only on the chart.
+	 * @return The averages whose forecast can be trained, a new array.
 	 */
-	public static IndicatorKind[] getKinds() {
-		IndicatorKind[] kinds = { IndicatorKind.TREND_SPINE, IndicatorKind.SMA };
+	public static IndicatorKind[] getAverages() {
+		IndicatorKind[] kinds = { IndicatorKind.WMA, IndicatorKind.SMA, IndicatorKind.EMA, IndicatorKind.LSMA };
 		return kinds;
 	}
 
 	/**
-	 * Returns the values of the parameters of a curve: the period, without the
-	 * band, the rest as their defaults.
+	 * @param kind The kind of indicator.
+	 * @return Whether it is an average that looks only back, a weighted sum of
+	 *         the closes, that can be smoothed.
+	 */
+	public static boolean isAverage(IndicatorKind kind) {
+		boolean average = switch (kind) {
+			case SMA:
+				yield true;
+			case EMA:
+				yield true;
+			case WMA:
+				yield true;
+			case LSMA:
+				yield true;
+			case TREND_SPINE:
+				yield false;
+		};
+		return average;
+	}
+
+	/**
+	 * Returns the values of the parameters of a curve: the period and the
+	 * smoothing, if the kind has one, without the band, the rest as their
+	 * defaults.
 	 *
-	 * @param kind   The kind of indicator.
-	 * @param period The period, the width of the curve.
+	 * @param kind      The kind of indicator.
+	 * @param period    The period, the width of the curve.
+	 * @param smoothing The smoothing, one for none, ignored by the trend spine.
 	 * @return The values, a record of the columns of the parameters of the kind.
 	 */
-	public static Record getParameters(IndicatorKind kind, int period) {
+	public static Record getParameters(IndicatorKind kind, int period, int smoothing) {
 		ColumnList columns = kind.getParameters();
 		Value[] values = new Value[columns.size()];
 		for (int i = 0; i < columns.size(); i++) {
@@ -59,6 +81,11 @@ public final class TrainingCurves {
 		}
 		int periodIndex = columns.indexOf(IndicatorKind.PERIOD);
 		values[periodIndex] = new Value(period);
+		boolean average = isAverage(kind);
+		if (average) {
+			int smoothingIndex = columns.indexOf(IndicatorKind.SMOOTHING);
+			values[smoothingIndex] = new Value(smoothing);
+		}
 		int bandIndex = columns.indexOf(IndicatorKind.BAND);
 		values[bandIndex] = new Value(false);
 		Record record = new Record(columns, values);
@@ -66,76 +93,51 @@ public final class TrainingCurves {
 	}
 
 	/**
-	 * Creates the indicator of a curve, its period already validated (see
+	 * Creates the indicator of a curve, its parameters already validated (see
 	 * {@link IndicatorKind#validate(Record)}).
 	 *
-	 * @param kind   The kind of indicator.
-	 * @param period The period, the width of the curve.
+	 * @param kind      The kind of indicator.
+	 * @param period    The period, the width of the curve.
+	 * @param smoothing The smoothing, one for none, ignored by the trend spine.
 	 * @return A new indicator, without the band.
 	 */
-	public static Indicator create(IndicatorKind kind, int period) {
-		Record values = getParameters(kind, period);
+	public static Indicator create(IndicatorKind kind, int period, int smoothing) {
+		Record values = getParameters(kind, period, smoothing);
 		Indicator indicator = kind.create(values);
 		return indicator;
 	}
 
 	/**
-	 * @param kind The kind of indicator, one of the training (see
-	 *             {@link #getKinds()}).
-	 * @return Its code in the names of the datasets, like TS in
-	 *         TD-EURUSD-H01-TS377.
-	 * @throws IllegalArgumentException If the kind is not a curve of the
-	 *                                  training.
+	 * Returns the code of a curve in the names of the datasets and the runs: that
+	 * of its kind, the period and, after an S, the smoothing if there is one,
+	 * like TS377 or WMA55S5.
+	 *
+	 * @param kind      The kind of indicator.
+	 * @param period    The period, the width of the curve.
+	 * @param smoothing The smoothing, one for none, ignored by the trend spine.
+	 * @return The code.
 	 */
-	public static String getCode(IndicatorKind kind) {
-		String code = switch (kind) {
+	public static String getCode(IndicatorKind kind, int period, int smoothing) {
+		String name = switch (kind) {
 			case SMA:
 				yield "SMA";
 			case EMA:
-				throw notOfTraining(kind);
+				yield "EMA";
 			case WMA:
-				throw notOfTraining(kind);
+				yield "WMA";
 			case LSMA:
-				throw notOfTraining(kind);
+				yield "LSMA";
 			case TREND_SPINE:
 				yield "TS";
 		};
-		return code;
-	}
-
-	/**
-	 * @param kind The kind of indicator, one of the training (see
-	 *             {@link #getKinds()}).
-	 * @return How its curve is computed, in English, for the manifest of a
-	 *         dataset.
-	 * @throws IllegalArgumentException If the kind is not a curve of the
-	 *                                  training.
-	 */
-	public static String getDefinition(IndicatorKind kind) {
-		String definition = switch (kind) {
-			case SMA:
-				yield "the mean of the closes of the period, every bar the same weight, none before the first window";
-			case EMA:
-				throw notOfTraining(kind);
-			case WMA:
-				throw notOfTraining(kind);
-			case LSMA:
-				throw notOfTraining(kind);
-			case TREND_SPINE:
-				yield "a centered Gaussian fit of the mean of the open, high, low and close, cut at the series ends";
-		};
-		return definition;
-	}
-
-	/**
-	 * @param kind The kind of indicator.
-	 * @return The exception of a kind that is not a curve of the training yet.
-	 */
-	private static IllegalArgumentException notOfTraining(IndicatorKind kind) {
-		StringBuilder msg = new StringBuilder();
-		msg.append("Not a curve of the training yet: ");
-		msg.append(kind);
-		IllegalArgumentException exc = new IllegalArgumentException(msg.toString());
-		return exc;
+		StringBuilder code = new StringBuilder();
+		code.append(name);
+		code.append(period);
+		boolean smoothed = isAverage(kind) && smoothing > 1;
+		if (smoothed) {
+			code.append("S");
+			code.append(smoothing);
+		}
+		return code.toString();
 	}
 }

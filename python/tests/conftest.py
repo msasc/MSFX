@@ -14,8 +14,8 @@
 """The fixtures shared by the tests: the small datasets and the real ones.
 
 The small datasets, of the trend spine and of the moving average, are
-written and loaded in a temporary folder; the real datasets of the scenario,
-of both curves, are loaded when the root of the training data is given with
+written and loaded in a temporary folder; the real datasets of the trend
+spine are loaded when the root of the training data is given with
 ``--root``, each test of them skipped if its dataset is not exported.
 
 Author: Miquel Sas
@@ -32,10 +32,10 @@ from msfx.common import paths
 from msfx.data import curves
 from msfx.forecast import config
 
-REAL_DATASETS = (config.DATASET, "TD-EURUSD-H01-SMA377", "TD-EURJPY-H01-TS377", "TD-SP500-M30-TS377")
-"""The real datasets tested with ``--root``: the scenario, its trend spine,
-the moving average of the same width, and the trend spine of another pair
-and of an index in another time frame."""
+REAL_DATASETS = (config.DATASET, "TD-EURJPY-H01-TS377", "TD-SP500-M30-TS377")
+"""The real datasets of a curve tested with ``--root``: the scenario, its trend
+spine, and that of another pair and of an index in another time frame. Those
+of the averages are tested in ``test_prices``."""
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

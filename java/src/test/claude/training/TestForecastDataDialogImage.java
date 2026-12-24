@@ -46,9 +46,9 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import msfx.app.trx.chart.Series;
 import msfx.app.trx.md.CatalogProviderTRX;
+import msfx.app.trx.training.DatasetContent;
 import msfx.app.trx.training.ForecastDataDialog;
 import msfx.lib.app.Session;
-import msfx.lib.ui.chart.indicators.IndicatorKind;
 import msfx.lib.util.Images;
 
 /**
@@ -56,7 +56,8 @@ import msfx.lib.util.Images;
  * scheme out of the screen, as a user does, and saves an image of each step to
  * look at it: the values proposed, a period that is not a whole number, a
  * dataset that exists, another instrument with a period too short for the
- * moving average, and a valid dataset that closes the dialog. The series are
+ * trend spine, and a dataset of prices, without a period, that closes the
+ * dialog. The series are
  * made here, two instruments of the test server in M30 and H01; the class
  * path holds a root of training data with the dataset TD-EURUSD-H01-TS377.
  * Launched from the module path of JavaFX, with the file of the image as
@@ -103,14 +104,14 @@ public class TestForecastDataDialogImage extends Application {
 			DialogPane pane = findDialog(stage);
 			saveNode(pane, "exists");
 			combo(pane, 1).setValue("SP500");
-			combo(pane, 3).setValue(IndicatorKind.SMA);
 			period(pane).setText("0");
 			ok(pane).fire();
 		}));
 		steps.getChildren().add(step(500, () -> {
 			DialogPane pane = findDialog(stage);
 			saveNode(pane, "too-short");
-			period(pane).setText("233");
+			combo(pane, 3).setValue(DatasetContent.PRICES);
+			saveNode(pane, "prices");
 			ok(pane).fire();
 		}));
 		steps.play();
@@ -122,7 +123,8 @@ public class TestForecastDataDialogImage extends Application {
 		series.add(new Series("TD", "Test data", "SP500", "US 500 index", "M30", minute, "30 minutes"));
 		series.add(new Series("TD", "Test data", "SP500", "US 500 index", "H01", hour, "1 hour"));
 		Series initial = series.get(1);
-		ForecastDataDialog.Choice proposed = new ForecastDataDialog.Choice(initial, IndicatorKind.TREND_SPINE, 377);
+		ForecastDataDialog.Choice proposed = new ForecastDataDialog.Choice(initial, DatasetContent.TREND_SPINE,
+				377);
 		ForecastDataDialog.Choice choice = ForecastDataDialog.ask(stage, series, proposed);
 		StringBuilder text = new StringBuilder();
 		text.append("Choice: ");
@@ -171,7 +173,7 @@ public class TestForecastDataDialogImage extends Application {
 	 * @param <T>   The type of the items.
 	 * @param pane  The pane of the dialog.
 	 * @param index The index of the combo box: 0 the server, 1 the instrument, 2
-	 *              the time frame and 3 the kind of indicator.
+	 *              the time frame and 3 the content.
 	 * @return The combo box.
 	 */
 	@SuppressWarnings("unchecked")

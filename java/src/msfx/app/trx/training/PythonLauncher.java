@@ -32,24 +32,27 @@ import msfx.lib.util.json.JSONObject;
  * The commands of the Python launcher, <code>python -m msfx.launcher</code>,
  * through which TRX trains: Python is the engine, TRX the only interface. Each
  * command is a process of the Python of the module, run from its folder, with
- * the root of the training data as its first argument (see
- * {@link TrainingFolders}).
+ * the root of the training data as its first argument (see {@link
+ * TrainingFolders}).
  * <p>
  * <b>The protocol.</b> The answers and the progress are lines of the standard
  * output that start with <code>@msfx</code> and a space, followed by a JSON
  * object; every other line is an ordinary line of the report, and the error
- * output is merged with it. A request, the dataset and its settings, is the
- * first line of the standard input. During a run, a <code>stop</code> line on
- * the standard input, or its end, stops the run gracefully.
+ * output is merged with it. A request, the dataset, its settings and the
+ * average to train, if its scheme needs one, is the first line of the standard
+ * input. During a run, a <code>stop</code> line on the standard input, or its
+ * end, stops the run gracefully.
  * <ul>
  * <li><b>datasets</b> answers <code>{"datasets": [...]}</code>: each dataset
- * with its name, kind, description, scheme (or null) and settings proposed,
- * or the problem that prevents training on it.</li>
- * <li><b>validate</b> answers <code>{"validation": {"problems": [...],
- * "work": n, "positions": {...}}}</code>.</li>
- * <li><b>run</b> writes <code>{"run": folder}</code>, <code>{"total": n}</code>,
- * <code>{"done": n}</code>, <code>{"message": text}</code> and at last
- * <code>{"end": "succeeded"}</code> or <code>{"end": "stopped"}</code>.</li>
+ * with its name, kind, description, scheme (or null), whether its runs need an
+ * average, and settings proposed, or the problem that prevents training on
+ * it.</li>
+ * <li><b>validate</b> answers <code>{"validation": {"problems": [...], "work":
+ * n, "positions": {...}}}</code>.</li>
+ * <li><b>run</b> writes <code>{"run": folder}</code>, <code>{"total":
+ * n}</code>, <code>{"done": n}</code>, <code>{"message": text}</code> and at
+ * last <code>{"end": "succeeded"}</code> or <code>{"end":
+ * "stopped"}</code>.</li>
  * </ul>
  * A command that fails ends with an exit code other than zero, its traceback
  * among the ordinary lines.
@@ -142,12 +145,15 @@ public class PythonLauncher {
 	 *
 	 * @param kind     The kind of the dataset.
 	 * @param dataset  The name of the dataset.
+	 * @param average  The average to train with its weights, or null if the scheme
+	 *                 of the dataset needs none.
 	 * @param settings The values of the settings by name.
 	 * @return The validation: the problems, the total work and the positions.
 	 * @throws IOException If the command can not be run or fails.
 	 */
-	public JSONObject validate(String kind, String dataset, JSONObject settings) throws IOException {
-		JSONObject request = createRequest(kind, dataset, settings);
+	public JSONObject validate(String kind, String dataset, JSONObject average, JSONObject settings)
+			throws IOException {
+		JSONObject request = createRequest(kind, dataset, average, settings);
 		JSONObject answer = runCommand("validate", request, "validation");
 		JSONObject validation = answer.get("validation").getObject();
 		return validation;
@@ -160,12 +166,15 @@ public class PythonLauncher {
 	 *
 	 * @param kind     The kind of the dataset.
 	 * @param dataset  The name of the dataset.
+	 * @param average  The average to train with its weights, or null if the scheme
+	 *                 of the dataset needs none.
 	 * @param settings The values of the settings by name.
 	 * @return The process of the run.
 	 * @throws IOException If the process can not be started.
 	 */
-	public Process startRun(String kind, String dataset, JSONObject settings) throws IOException {
-		JSONObject request = createRequest(kind, dataset, settings);
+	public Process startRun(String kind, String dataset, JSONObject average, JSONObject settings)
+			throws IOException {
+		JSONObject request = createRequest(kind, dataset, average, settings);
 		Process process = start("run");
 		Writer input = process.outputWriter(StandardCharsets.UTF_8);
 		writeLine(input, request.toString());
@@ -190,13 +199,19 @@ public class PythonLauncher {
 	 *
 	 * @param kind     The kind of the dataset.
 	 * @param dataset  The name of the dataset.
+	 * @param average  The average to train with its weights, or null.
 	 * @param settings The values of the settings by name.
 	 * @return The request.
 	 */
-	private static JSONObject createRequest(String kind, String dataset, JSONObject settings) {
+	private static JSONObject createRequest(String kind, String dataset, JSONObject average, JSONObject settings) {
 		JSONObject request = new JSONObject();
 		request.put("kind", kind);
 		request.put("dataset", dataset);
+		if (average != null) {
+			request.put("average", average);
+		} else {
+			request.put("average");
+		}
 		request.put("settings", settings);
 		return request;
 	}

@@ -20,10 +20,11 @@ is a package beside ``forecast`` (ADR 0033) and its entry here.
 Author: Miquel Sas
 """
 
+from msfx.averages.scheme import AVERAGES
 from msfx.common.scheme import Scheme
 from msfx.forecast.scheme import FORECAST
 
-SCHEMES = (FORECAST,)
+SCHEMES = (AVERAGES, FORECAST)
 """The schemes, in the order they are offered."""
 
 
@@ -41,3 +42,18 @@ def for_kind(kind: str | None) -> Scheme | None:
         if kind in scheme.kinds:
             return scheme
     return None
+
+
+def position(name: str | None) -> int:
+    """Returns where a scheme goes among those offered.
+
+    Args:
+        name: The name of the scheme, or None.
+
+    Returns:
+        Its position in the list, or the one after the last without a scheme.
+    """
+    names = [scheme.name for scheme in SCHEMES]
+    if name not in names:
+        return len(names)
+    return names.index(name)

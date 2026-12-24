@@ -58,3 +58,10 @@ points of that curve alone**. The band is not forecast.
 - The first run of this design is compared with the first training, which
   saw more; the difference measures what the prices and σ were adding.
 - The chart of step 4 draws one forecast line over the final curve.
+
+## Note, 2026-12-24: not for the averages that look only back
+
+This decision stays for the curves with provisional bars. An average that
+looks only back is forecast from the closes, by a scheme of its own: its
+curve alone hides the last closes, that decide its next bars
+([0039](0039-forecast-of-an-average-from-the-closes.md)).

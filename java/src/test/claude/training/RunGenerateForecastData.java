@@ -22,20 +22,20 @@ import java.util.List;
 import msfx.app.trx.chart.Series;
 import msfx.app.trx.chart.SeriesChooser;
 import msfx.app.trx.md.CatalogProviderTRX;
+import msfx.app.trx.training.DatasetContent;
 import msfx.app.trx.training.TaskGenerateForecastData;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.task.ConsoleLines;
 import msfx.lib.task.Execution;
 import msfx.lib.task.TaskPool;
-import msfx.lib.ui.chart.indicators.IndicatorKind;
 
 /**
  * Runs the generation of the forecast training data without the desktop, on
- * the local msfx database: some datasets of the test server, the trend spine
- * and the moving average of 377 bars of EURUSD H01, and the trend spine of 377
- * bars of EURJPY H01 and of SP500 M30, each task executed in a pool of one, as
- * the menu of TRX does, and the lines of its console printed at its end.
+ * the local msfx database: the prices of EURUSD H01, EURJPY H01 and SP500 M30
+ * of the test server, and the trend spine of EURUSD H01, each task executed in a
+ * pool of one, as the menu of TRX does, and the lines of its console printed at
+ * its end.
  * Manual, it writes the dataset folders in the root of the training data found
  * in the class path; a dataset already there fails and is left as it is.
  *
@@ -48,18 +48,14 @@ public class RunGenerateForecastData {
 	 */
 	private static final String SERVER = "TD";
 	/**
-	 * The period of the curves.
-	 */
-	private static final int PERIOD = 377;
-	/**
-	 * The datasets generated, each an instrument, a time frame and a kind of
-	 * curve.
+	 * The datasets generated, each an instrument, a time frame, a content and the
+	 * period of its curve.
 	 */
 	private static final String[][] DATASETS = {
-		{ "EURUSD", "H01", "TREND_SPINE" },
-		{ "EURUSD", "H01", "SMA" },
-		{ "EURJPY", "H01", "TREND_SPINE" },
-		{ "SP500", "M30", "TREND_SPINE" } };
+		{ "EURUSD", "H01", "PRICES", "377" },
+		{ "EURJPY", "H01", "PRICES", "377" },
+		{ "SP500", "M30", "PRICES", "377" },
+		{ "EURUSD", "H01", "TREND_SPINE", "377" } };
 
 	/**
 	 * Entry point.
@@ -80,8 +76,9 @@ public class RunGenerateForecastData {
 			List<Series> all = chooser.readSeries();
 			for (String[] dataset : DATASETS) {
 				Series series = find(all, dataset[0], dataset[1]);
-				IndicatorKind kind = IndicatorKind.valueOf(dataset[2]);
-				TaskGenerateForecastData generation = new TaskGenerateForecastData(db, series, kind, PERIOD);
+				DatasetContent content = DatasetContent.valueOf(dataset[2]);
+				int period = Integer.parseInt(dataset[3]);
+				TaskGenerateForecastData generation = new TaskGenerateForecastData(db, series, content, period);
 				Execution execution = pool.submit("GENERATE", "Generation of forecast training data", generation);
 				execution.await();
 				ConsoleLines lines = execution.getConsole(0);
@@ -94,7 +91,7 @@ public class RunGenerateForecastData {
 				}
 				StringBuilder msg = new StringBuilder();
 				msg.append("Generation of ");
-				msg.append(TaskGenerateForecastData.getDatasetName(series, kind, PERIOD));
+				msg.append(TaskGenerateForecastData.getDatasetName(series, content, period));
 				msg.append(" ");
 				msg.append(failure == null ? "succeeded" : "failed");
 				System.out.println(msg);

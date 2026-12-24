@@ -16,7 +16,7 @@
 Author: Miquel Sas
 """
 
-from msfx.forecast import schedule
+from msfx.common import schedule
 from msfx.forecast.config import Config
 
 

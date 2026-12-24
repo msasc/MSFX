@@ -41,7 +41,8 @@ import msfx.lib.util.json.JSONObject;
  * the training data found in the class path, and for every check sample of its
  * contract, the chart computes the curve as known at the bar of the sample
  * from the bars of QUOTES, runs the model with ONNX Runtime and compares its
- * forecast with the one Python computed on its dataset. They must be equal up
+ * forecast, with its range if it gives one, with the one Python computed on its
+ * dataset. They must be equal up
  * to the rounding of float32, which shows that the chart gives the model
  * exactly what it was trained on. Manual, launched with the module path of
  * JavaFX, which the reading of the series needs.
@@ -121,17 +122,16 @@ public class CheckForecastChain {
 			for (JSONEntry entry : checks) {
 				JSONObject check = entry.getObject();
 				long time = check.get("time").getNumber().longValue();
-				JSONArray expected = check.get("forecast").getArray();
 				long slot = Slots.slotOf(time, period);
 				Forecast forecast = Forecast.compute(source, model, forecaster, slot, seriesFirstSlot, seriesLastSlot);
 				double[] values = forecast.getValues();
-				double largest = 0;
-				for (int k = 0; k < values.length; k++) {
-					double python = expected.get(k).getNumber().doubleValue();
-					double difference = Math.abs(values[k] - python) / Math.abs(python);
-					largest = Math.max(largest, difference);
+				double largest = largestDifference(values, check, "forecast");
+				if (check.contains("low")) {
+					double low = largestDifference(forecast.getLows(), check, "low");
+					double high = largestDifference(forecast.getHighs(), check, "high");
+					largest = Math.max(largest, Math.max(low, high));
 				}
-				boolean same = forecast.getSlot() == slot && values.length == expected.size() && largest <= TOLERANCE;
+				boolean same = forecast.getSlot() == slot && largest <= TOLERANCE;
 				passed &= same;
 				String line = String.format(Locale.ROOT, "%s at %d: %d values, largest relative difference %.1e, %s",
 						model.name(), time, values.length, largest, same ? "OK" : "FAILED");
@@ -149,5 +149,29 @@ public class CheckForecastChain {
 		}
 		int count = listed.size();
 		return count;
+	}
+
+	/**
+	 * @param values The values of Java.
+	 * @param check  A check sample of a contract.
+	 * @param name   The name of the values of Python in it.
+	 * @return The largest relative difference, infinite if they are not as many or
+	 *         one is NaN.
+	 */
+	private static double largestDifference(double[] values, JSONObject check, String name) {
+		JSONArray expected = check.get(name).getArray();
+		if (values.length != expected.size()) {
+			return Double.POSITIVE_INFINITY;
+		}
+		double largest = 0;
+		for (int k = 0; k < values.length; k++) {
+			double python = expected.get(k).getNumber().doubleValue();
+			double difference = Math.abs(values[k] - python) / Math.abs(python);
+			if (Double.isNaN(difference)) {
+				return Double.POSITIVE_INFINITY;
+			}
+			largest = Math.max(largest, difference);
+		}
+		return largest;
 	}
 }

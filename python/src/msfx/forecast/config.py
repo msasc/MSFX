@@ -17,7 +17,7 @@ The first scenario of plan 4.4: EURUSD H01 of the test server and a trend
 spine of 377 bars, the dataset exported from TRX; a context of four times the
 width of the curve and a horizon of one and a half times it. The context and
 the horizon are factors of the width, turned into bars rounding half up
-(``bars``): 1508 and 566 for the width of 377. A run takes a ``Config``; an
+(``msfx.common.factors``): 1508 and 566 for the width of 377. A run takes a ``Config``; an
 experiment varies it in code, without touching the defaults. Launched from
 TRX, the factors are proposed and edited in TRX and turned into bars with the
 width of the dataset (``msfx.forecast.scheme``).
@@ -25,8 +25,9 @@ width of the dataset (``msfx.forecast.scheme``).
 Author: Miquel Sas
 """
 
-import math
 from dataclasses import dataclass
+
+from msfx.common.factors import bars
 
 SCHEME = "forecast"
 """The name of the scheme, the folder of its runs."""
@@ -38,20 +39,6 @@ CONTEXT_FACTOR = 4.0
 """The context as a factor of the width of the curve."""
 HORIZON_FACTOR = 1.5
 """The horizon as a factor of the width of the curve."""
-
-
-def bars(width: int, factor: float) -> int:
-    """Turns a factor of the width of the curve into bars, rounding half up.
-
-    Args:
-        width: The width of the curve, the period of its indicator.
-        factor: The factor.
-
-    Returns:
-        The bars, like 566 for 1.5 times 377.
-    """
-    count = math.floor(width * factor + 0.5)
-    return count
 
 
 CONTEXT = bars(WIDTH, CONTEXT_FACTOR)

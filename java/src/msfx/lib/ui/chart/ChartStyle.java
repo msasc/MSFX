@@ -178,6 +178,10 @@ public class ChartStyle {
 	 */
 	public static final double PERIOD_OPACITY = 0.07;
 	/**
+	 * The opacity of the shading of the range of a forecast.
+	 */
+	public static final double RANGE_OPACITY = 0.14;
+	/**
 	 * The opacity of what a line draws without firm data under it, so it is seen
 	 * fainter than the rest: the provisional values of an indicator, those that
 	 * change as new bars come, and the joins across empty slots.

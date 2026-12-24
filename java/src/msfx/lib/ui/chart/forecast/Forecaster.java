@@ -25,13 +25,12 @@ package msfx.lib.ui.chart.forecast;
 public interface Forecaster {
 
 	/**
-	 * Forecasts a batch of curves.
+	 * Forecasts at a bar t.
 	 *
-	 * @param curves The curves as known at their bars t, one row each, the bars
-	 *               of the context of the model, oldest first.
-	 * @return The forecasts, one row each, the bars from t - tail + 1 to t +
-	 *         horizon, as prices.
+	 * @param input What is known at t, over the bars of the context of the
+	 *              model.
+	 * @return The forecast of the bars from t - tail + 1 to t + horizon.
 	 * @throws Exception If the model can not be run.
 	 */
-	float[][] forecast(float[][] curves) throws Exception;
+	ForecastValues forecast(ForecastInput input) throws Exception;
 }

@@ -554,6 +554,28 @@ parameters and the instruments.
   learning later, with a range of the forecast. Open decisions: the
   smoothing, the periods on H01, curves alone or prices, the horizon, the
   order of the steps. Nothing built yet.
+- **The forecast of a single average** (agreed and built 2026-12-24, ADR
+  0039; [forecast-system.md](forecast-system.md), section 11). The author
+  asked for the best possible model of any of the averages with its smoothing,
+  before trying waves. Measured first: the price held gives most of what can
+  be known, no model of the path of the price beat it, and the size of the
+  error can be learned. Built as a second scheme, `averages`: the closes in;
+  the line by arithmetic with the weights of the average; a learned range that
+  holds the average 8 times out of 10; an optional correction of the line,
+  kept only if it beats the price held on validation. On test, WMA 55
+  smoothed by 5, half a period ahead, EURUSD, EURJPY and SP500: the line +0.76
+  to +0.77 against the average held, 79 to 81 % of the bars in the range,
+  which is 11 to 16 % better than one of fixed width; the correction never
+  kept in eight runs. The same day the author saw that at half a period the
+  line ends far from the final curve, and set the **bars back** as a number
+  and the **horizon as a fraction of them**: proposed 4 times the period and
+  1/16, a quarter of the period, where the error is a third (the line +0.88 to
+  +0.90 with a WMA). Then, also the same day, **one dataset of prices per
+  series** instead of one per average (ADR 0040): the average is chosen when
+  training, and its weights, computed by the library, go to Python with the
+  request. Next: the author looks at it; a long search for the
+  direction of the price with other sources, its design to be agreed; the
+  waves, the spread of two averages.
 - **Later steps**, out of the first scenario: once the setup is decided, the
   final model trained on all the data with the same settings (patterns
   change, the latest data matters); walk-forward validation, several cuts in

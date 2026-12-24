@@ -17,6 +17,11 @@ data. The model sees the points of the curve as they were known at a bar
 *t*, and forecasts the final curve: the values still provisional at *t* and
 the bars after it. One series in, the same series out: no prices, no band.
 
+**Since 2026-12-24 there are two schemes.** Sections 3 to 9 describe the first
+one, `forecast`, that now serves the trend spine. The averages that look only
+back (SMA, EMA, WMA, LSMA) have their own, `averages`, forecast from the
+closes: section 11.
+
 The first scenario: EURUSD H01 of the test server, the trend spine of 377
 bars, and since 2026-12-23 the simple moving average of 377 too. **The width
 of the curve is the main parameter**: the context and the horizon are factors
@@ -27,7 +32,7 @@ they were twice the width and a quarter of it, 754 and 94 bars.
 
 | Step | Where | What | State |
 |---|---|---|---|
-| 1. Generation | Java, TRX > Training > Generate forecast training data | the whole series chosen and the curve, final and as known at each bar, to `datasets\curves` of the root of the training data | done |
+| 1. Generation | Java, TRX > Training > Generate forecast training data | the whole series chosen: its prices, for the averages, to `datasets\prices` of the root of the training data, or with the trend spine, final and as known at each bar, to `datasets\curves` | done |
 | 2. Reading | Python, `msfx.data.curves`, `msfx.forecast.sets` | maps the files, checks them, gives the valid positions, cuts the sets | done |
 | 3. Training | Python, `msfx.forecast.train`, launched from TRX > Training > Train a model | baselines, model, training, metrics, ONNX export | done, to improve |
 | 4. Forecast on the chart | Java, ONNX Runtime, the chart's Tools > Forecast... | a click sets *t*, the forecast is drawn over the final curve, the periods of the training shaded | done |
@@ -45,9 +50,10 @@ organized for them:
 | Package | What |
 |---|---|
 | `msfx.launcher`, `msfx.schemes` | the commands TRX runs (ADR [0036](adr/0036-training-launched-from-trx.md)), and the closed list of the schemes by the kind of dataset they train on |
-| `msfx.common` | what every scheme uses: the folders under the root of the training data, the run folder and its report, the ONNX export and its check, the progress told to TRX and the stop |
-| `msfx.data` | one reader per kind of dataset: `curves` maps and checks a dataset of a curve; `manifests` reads the manifest of any kind |
-| `msfx.forecast` | this scheme: `config`, `sets`, `baselines`, `model`, `schedule`, `train`, and `scheme`, what TRX launches |
+| `msfx.common` | what every scheme uses: the folders under the root of the training data, the run folder and its report, the schedule of a training, the ONNX export and its check, the progress told to TRX and the stop |
+| `msfx.data` | one reader per kind of dataset: `curves` maps and checks a dataset of a curve, `prices` one of the prices of a series; `manifests` reads the manifest of any kind |
+| `msfx.forecast` | the scheme of the curves: `config`, `sets`, `baselines`, `model`, `train`, and `scheme`, what TRX launches |
+| `msfx.averages` | the scheme of the averages (section 11): `average` (the average of a run, its weights given by TRX), `config`, `sets`, `batches`, `model`, `measures`, `train`, `scheme` |
 
 The root of the training data (`F:\TRX_TRAIN` on this machine) is never
 written in the code: TRX finds it in its class path and passes it to Python,
@@ -80,10 +86,12 @@ bars ahead is close to forecasting the spine about 378 bars ahead.
 
 A folder per generation, never rewritten, in `datasets\curves` of the root
 of the training data, named after the server, the series and the curve:
-`TD-EURUSD-H01-TS377` (trend spine), `TD-EURUSD-H01-SMA377` (moving
-average), `TD-SP500-M30-TS377`. TRX > Training > Generate forecast training
-data asks for the series (server, instrument and time frame, of minutes or
-hours for now), the kind of curve and its period first.
+`TD-EURUSD-H01-TS377`, `TD-SP500-M30-TS377`. TRX > Training > Generate
+forecast training data asks first for the series (server, instrument and time
+frame, of minutes or hours for now) and the content: the trend spine with its
+period, described here, or the prices alone, for the averages (section 11).
+Until 2026-12-24 the simple moving average was generated this way too
+(`TD-EURUSD-H01-SMA377`); its numbers below come from those datasets.
 
 | File | Content |
 |---|---|
@@ -350,14 +358,13 @@ each, test):
 ## 10. Conclusions of 2026-12-23: which curve to forecast
 
 Reached in conversation with the author after looking at forecasts on the
-chart; nothing of it is built yet, and the decisions at the end are open.
+chart. What was built from it since is in section 11.
 
 ### Why a forecast far from the bars it trained on is expected
 
 A forecast in the training period can be far from the final curve, as in the
-author's picture of EURUSD H01 (a context of about 3,048 bars and a horizon
-of about 1,217, larger than 1508 and 566: to be checked in the dialog of that
-model). The reasons:
+author's picture of EURUSD H01 (a model of the spine of 610 with the factors
+5 and 2: a context of 3,050 bars and a horizon of 1,220). The reasons:
 
 - **The model barely trained on any single position.** The best version comes
   at a quarter to half an epoch: most training positions passed through the
@@ -474,14 +481,142 @@ LSMA of 377 loses its wiggles with a smoothing of 21 or 38, at a lag of 7 or
 12 bars. When a smoothed curve goes to the training, the smoothing becomes
 part of the curve, as in a dataset named `WMA377S13`.
 
-**Open decisions**: the smoothing; the periods on H01; the input, curves
-alone first or prices from the start; the horizon factor, from the horizon
-tests; the order, step 1 first or steps 1 to 3 together.
+**Decided on 2026-12-24**: a single average first, from the closes, any of
+the four with its smoothing (section 11). The two curves and their spread
+wait for the author's look at it.
 
-## 11. Next
+## 11. The forecast of an average (`msfx.averages`, ADR [0039](adr/0039-forecast-of-an-average-from-the-closes.md))
 
-- **Resume from section 10**: the author decides the curve (a smoothed WMA),
-  the two periods and the order of the steps.
+### The idea
+
+An average that looks only back is a sum of closes, each times a fixed
+weight. For a WMA of 55 smoothed by 5, forecast 7 bars ahead, most of the
+closes in the sum are already known at *t*; only the last 7 are not. So the
+forecast splits in two questions with very different answers:
+
+| Part | What gives it | Learned? |
+|---|---|---|
+| **The line**: the closes known, and those to come held at the last one | arithmetic, with the weights of the average | no |
+| **The range**: how far from the line the average may end | a small network, from the recent volatility, the hour and the day of the week | yes |
+| **A correction of the line**: where the price goes | a small network, only if asked for and if it proves better than the line | none kept so far |
+
+The range is where the average is expected 8 times out of 10. It widens with
+the bars ahead and with the volatility, and changes with the hour and the day.
+
+### One dataset of prices for every average (ADR [0040](adr/0040-one-dataset-of-prices.md))
+
+The model sees the closes, and the average is the closes by its weights. So
+the dataset holds only the prices, one per series: `TD-EURUSD-H01` in
+`datasets\prices`, with `time.npy`, `bars.npy` and the manifest with the
+calendar cut of section 3. It is generated once, and serves any average.
+
+1. **Generate** (Training > Generate forecast training data): the series, and
+   the content "Prices, for the averages".
+2. **Train** (Training > Train a model): the dataset, then the average, its
+   period and its smoothing. The bars back proposed follow the period.
+3. TRX asks the library for the weights of that average, the same that the
+   chart draws, and gives them to Python with the settings. Python has no
+   formula of any average.
+4. The run is named with the code of the average,
+   `2026-12-24-153641-TD-EURJPY-H01-WMA55S5-s0`, and keeps its weights in
+   `average.json`.
+
+### What was measured before building it
+
+- The price held already gives most of what can be known, and beat the model
+  of the curve alone (SMA of 377 at 1.5 periods: +0.63 against +0.50).
+- No model of the path of the price beat the price held: the gains on test
+  went from −0.3 % to +0.2 %, noise. With a weak trend planted on purpose the
+  same models did gain on training and validation, about 1.2 %, though on test
+  only 0.4 %, not distinguishable from zero. So an effect that small could be
+  there and not be seen.
+- The size of the error can be learned.
+
+### Results on the test period
+
+With the settings proposed, the bars back 4 times the period and the horizon
+1/16 of them, a quarter of the period (seed 0):
+
+| Series and average | Bars back, horizon | Line against the average held | Bars in the range (80 % sought) | Gain of the range over a fixed one |
+|---|---|---|---|---|
+| EURUSD H01, WMA 55, 5 | 220, 14 | +0.89 | 80 % | +0.13 |
+| EURJPY H01, WMA 55, 5 | 220, 14 | +0.88 | 80 % | +0.13 |
+| SP500 M30, WMA 55, 5 | 220, 14 | +0.88 | 79 % | +0.16 |
+| EURUSD H01, EMA 55 | 220, 14 | +0.78 | 80 % | +0.13 |
+| EURUSD H01, WMA 377, 21 | 1508, 94 | +0.90 | 81 % | +0.11 |
+
+The first version looked half a period ahead, with 513 bars back (more for a
+longer window):
+
+| Series and average | Line against the average held | Bars in the range (80 % sought) | Gain of the range over a fixed one |
+|---|---|---|---|
+| EURUSD H01, WMA 55, 5 | +0.77 | 80–81 % | +0.12 |
+| EURJPY H01, WMA 55, 5 | +0.76 | 80 % | +0.11 |
+| SP500 M30, WMA 55, 5 | +0.76 | 79–80 % | +0.16 |
+| EURUSD H01, EMA 55 | +0.67 | 81 % | +0.12 |
+| EURUSD H01, LSMA 55, 5 | +0.70 | 81 % | +0.12 |
+| EURUSD H01, SMA 377 | +0.89 | 82 % | +0.10 |
+| EURUSD H01, SMA 377, 1.5 periods | +0.60 | 81 % | +0.09 |
+
+How to read it:
+
+- **The skill of the line is not foresight.** It is the lag of the average:
+  the part of its future already decided at *t*. Against the price held the
+  line scores 0 by definition.
+- **The direction of the price is not forecast.** The correction was trained
+  on the three series with a WMA, in eight complete runs of two or three
+  seeds each, and never kept.
+- **The horizon decides how near the line ends to the final curve.** Its error
+  grows faster than the bars ahead. WMA of 55 smoothed by 5, EURUSD H01, test,
+  at the last bar of each horizon, in hundredths of a percent of the price:
+
+  | Horizon | Typical error | Typical move of the average | Average goes the way of the line |
+  |---|---|---|---|
+  | 7 bars, 1/8 of the period | 1.2 | 5.0 | 91 % |
+  | 14 bars, 1/4 | 3.8 | 9.8 | 86 % |
+  | 28 bars, 1/2 | 11.4 | 18.5 | 78 % |
+  | 55 bars, 1 | 26.2 | 31.5 | 69 % |
+
+  It is the way of the average, not of the price: the price went the way of
+  the line about half of the times.
+- **More bars back help the range little.** They do not change the line. The
+  gain of the range on test with 64, 120, 220, 513 and 1100 bars back was
+  0.123, 0.126, 0.130, 0.132 and 0.132 for the WMA of 55 on EURUSD, and 0.154,
+  0.158, 0.159, 0.160 and 0.160 on SP500; for the WMA of 377 smoothed by 21,
+  0.107 with 400 to 3016 bars. Four times the period is enough.
+- **The range is honest**: on years never seen, it holds the share of the bars
+  it promises.
+
+### The guard of the correction
+
+A correction is kept only if the 90 % interval of its gain over the price
+held, on validation, is above zero. The interval is estimated on blocks of 500
+positions or more, because consecutive positions share almost all their bars,
+and at least 20 blocks are required. The guard was tested on series with
+nothing to foresee: it kept 2 of 54 with the real changes of EURUSD in random
+signs, and 4 of 69 random walks with just 20 blocks, about the 5 % expected.
+None gained on test beyond 0.1 %. So a correction kept in
+one run is a hint; kept with several seeds and on several series, a finding.
+
+## 12. Next
+
+- **The author looks at it**: generate the prices of a series from TRX, train
+  an average on them (proposed: WMA 55, smoothing 5), and look at the line and its
+  range on the chart, in the test period, with the horizon at a quarter of the
+  period.
+- **Then the waves**: the spread of two averages is also a fixed sum of the
+  same closes, so its line and its range follow from the same scheme, and the
+  same dataset of prices. The
+  question it adds is whether the sign of its change can be known better than
+  with the price held.
+- **To look for the direction**, other information than the closes of the
+  same series: the long search explained in section 13, to come back to.
+- **The author's first tests** (2026-12-24): a horizon fraction of 0.0625 is
+  too small, 0.2 gives better results; batches of 64 or 32 give better
+  forecasts than larger ones. More values to be tested by the author, and then
+  the values proposed in the dialog decided.
+- **How the runs are identified**, so the author tells them apart: to be
+  solved later.
 - The author's tests, from TRX: shorter horizon factors (0.5, 0.25) to find
   how far ahead the spine keeps a real skill, and several seeds per setting
   before comparing.
@@ -494,5 +629,72 @@ tests; the order, step 1 first or steps 1 to 3 together.
 - The spine at a horizon of 1.5 widths: why the model does worse than B0,
   and whether a shorter horizon factor, B1 as the base or a different loss
   helps; several seeds before judging.
-- Open: whether to test neighbouring widths (144, 377), the rebuild of the
-  daily bars from H01.
+- Open: the rebuild of the daily bars from H01.
+
+## 13. The long search for the direction of the price (proposal)
+
+Explained to the author on 2026-12-24 and noted to come back to it. Nothing
+of it is designed in detail, agreed or built.
+
+### The problem it tries to solve
+
+The forecast of an average has a part already known, the closes the average
+has seen, and a part missing, the prices to come. For the missing part the
+line assumes that the price stays where it is.
+
+An invented example: the price is at 1.1550 and the average at 1.1460. The
+line rises, because the average moves towards 1.1550. If the price then goes
+up to 1.1650, the real average rises much more than the line; if it falls to
+1.1450, much less. Almost all the error comes from not knowing which of the
+two will happen. The search asks one question: **is there anything, known at
+that bar, that tells which is more likely?** In the closes of the same series
+nothing was found (section 11).
+
+### Where it would look
+
+| Source | The idea |
+|---|---|
+| Other instruments | one market may move before another: a rise of the dollar against other currencies may reach EURUSD a little later |
+| Other time frames | the same hour may mean different things in a daily rise or a daily fall |
+| The whole bar | a long wick or a close at the high may tell something the close alone does not |
+
+The three come from prices that TRX has or can load. The calendar of events
+and the interest rates would come later: there is no data of them yet.
+
+### How it would work
+
+1. One source at a time, added to the closes, to know which one helps.
+2. A small network learns from it where the price may go: the correction that
+   already exists, turned into a better line by the weights of the average.
+3. It is compared with the present line. If it is not better on bars it never
+   saw, the source is discarded.
+
+### Why it is long
+
+Not because a training is long, but because there are many. The danger is
+luck: of 100 ideas worth nothing, about 5 will look good. So:
+
+- several seeds, to see whether a result repeats;
+- several test periods: learn up to a year and test on the next two, then
+  move forward and repeat, so it has to work in different markets;
+- several instruments;
+- fake data with nothing to find, as a control of the method;
+- a final period kept closed, looked at only once, at the end.
+
+The rules to accept or discard a source are written before starting.
+
+### What to expect
+
+- **Nothing found** is quite possible. The work would then go on with the
+  line, its range and the waves.
+- **Something small**, like the right direction 52 or 53 times out of 100:
+  hardly visible on the chart, but it could matter for trading if it covers
+  the costs.
+- **A line that follows the curve almost perfectly** is not realistic: if it
+  appears, the first suspect is an error.
+
+### When it is taken up
+
+First a short document to review, without code: the sources in order, the
+instruments, the periods, the rules, and a small first stage. Proposed first
+stage: other instruments on H01, its result deciding whether to go on.

@@ -72,10 +72,12 @@ desktop and task concurrency packages) must be as well defined as possible.
   with a click, Tools > Forecast...: `ForecastModels` and `Forecaster`, the
   narrow interfaces the application implements (the models of the series of
   the chart, running one), `ForecastModel` and `ForecastPeriod`,
+  `ForecastInput` (the curve known at t, the closes and the time) and
+  `ForecastValues` (the line, and its range if the model has one),
   `ForecastDialog` (the choice of the model), `Forecast` (the curve as known
   at t, `Indicator.computeKnownAt`, the forecast and the final curve,
   without JavaFX), `ForecastLayer` (the periods of the training shaded, the
-  context, the curve given, the final curve and the forecast);
+  context, the curve given, the final curve, the forecast and its range);
   `ui.chart.drawings` (ADR 0038): the drawings of the menu of the chart,
   `DrawingKind` (the closed list: vertical and horizontal lines and segments,
   horizontal line from bar, trend line, vertical and horizontal rules,
@@ -102,24 +104,29 @@ desktop and task concurrency packages) must be as well defined as possible.
   instrument and time frame to chart, with `SeriesFields` (the three linked
   combo boxes, shared with the generation of the training data).
   `app.trx.training`: `TaskGenerateForecastData`, the generation of a
-  dataset of the forecast scheme, a series and the curve of an indicator of
-  the chart, cut 70/15/15 by shares of its bars at whole days (`util.NumPy`
+  dataset of the forecast schemes, the prices of a series or with its trend
+  spine, cut 70/15/15 by shares of its bars at whole days (`util.NumPy`
   writes the arrays), launched from the Training folder of the menu
   (Generate forecast training data) by
   `app.trx.action.ActionGenerateForecastData` in an execution view, after
-  `ForecastDataDialog` (the series, of minutes or hours only, the kind of the
-  curve and its period); `TrainingCurves`
-  (the indicator of a curve by kind and period, without the band, and its
-  code in the names of the datasets, like `TD-EURUSD-H01-TS377`); the
+  `ForecastDataDialog` (the series, of minutes or hours only, and the
+  content); `DatasetContent` (the closed list of the contents, the prices or
+  the trend spine, with the kind of its datasets, `prices` or `curves`, named
+  like `TD-EURUSD-H01` and `TD-EURUSD-H01-TS377`); `TrainingCurves`
+  (the indicator of a curve by kind, period and smoothing, without the band,
+  and its code, like `WMA55S5`); `TrainingAverage` (the average of a run, with
+  the weights of the library for Python, ADR 0040); the
   training launched in Python (ADR 0036): `TrainingFolders` (the
   root of the training data and the Python module, found in the class path),
   `PythonLauncher` (the commands and the protocol of `msfx.launcher`),
-  `TrainingDialog` (the dataset and its settings, validated by Python),
+  `TrainingDialog` (the dataset, the average if it needs one, and the
+  settings, validated by Python),
   `TaskTrainModel` (a run, its progress and its stop), launched by
   `app.trx.action.ActionTrainModel` (Training > Train a model, a pool of
   two); the models back on the chart (ADR 0037): `ModelCatalog` (the models
-  of a series from the contracts of the runs, one session per model) and
-  `OnnxForecaster` (ONNX Runtime), given to the charts by
+  of a series from the contracts of the runs of both schemes, one session per
+  model), `OnnxForecaster` and `OnnxAverageForecaster` (ONNX Runtime, one per
+  scheme), given to the charts by
   `ActionSampleChart`.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
   the library. The library never imports from `msfx.app`. Its catalog
@@ -144,12 +151,15 @@ desktop and task concurrency packages) must be as well defined as possible.
   datasets they train on); `common`, what every scheme uses: `paths` (the
   folders under the root of the training data, given with `--root`, never
   written in the code), `runs` (the run folder, its settings and report),
-  `onnx` (export checked against ONNX Runtime), `progress` (the progress of a
+  `onnx` (export checked against ONNX Runtime), `schedule` (the batches, the
+  validations and the latest end of a training), `factors` (the factors of
+  the width turned into bars half up), `progress` (the progress of a
   run told to TRX as `@msfx` lines, and its stop from the standard input),
   `scheme` (what a scheme gives to TRX: settings, validation, run); `data`,
   the readers of the datasets by kind: `manifests` (the manifest of any
   kind), `curves` (maps and checks a dataset of a curve, with or without
-  provisional bars); `forecast`, scheme 1, the forecast of a curve from its
+  provisional bars), `prices` (one of the prices of a series, for any
+  average); `forecast`, scheme 1, the forecast of a curve from its
   own points: `config` (the first scenario as defaults, the context and the
   horizon as factors of the width of the curve turned into bars half up, the
   `Config` of a run), `sets` (the valid positions
@@ -158,15 +168,24 @@ desktop and task concurrency packages) must be as well defined as possible.
   slope extended, the errors in units of the curve's own change per bar),
   `model` (`CurveForecaster`: the curve as known at t in, normalized inside,
   1D convolutions forecasting corrections to B0, the final curve out as
-  prices), `schedule` (the batches, the validations and the latest end of a
-  training), `train` (`uv run python -m msfx.forecast.train --root <root>`,
+  prices), `train` (`uv run python -m msfx.forecast.train --root <root>`,
   or from TRX: a run folder in `runs\forecast` with settings, log, history
   of the validations, metrics per target bar, skill picture, weights,
   `model.onnx` and `model.json`, its contract), `scheme` (the settings
-  proposed for a dataset, their validation, the run). Experiments, trading
-  and portfolio schemes come as packages beside `forecast` when their work
+  proposed for a dataset, their validation, the run); `averages`, scheme 2
+  (ADR 0039), the forecast of an average that looks only back from the closes:
+  `average` (the average of a run, its weights given by TRX, never computed
+  here), `config` (the bars back a number, proposed as 4 times the period, the
+  horizon a fraction of them, 1/16), `sets` (the positions and the blocks,
+  without PyTorch), `batches`,
+  `model` (`AverageForecaster`: the line by arithmetic, its optional
+  correction, the range), `measures` (against the average held, the price
+  held, and a range of fixed width, with intervals by blocks), `train`,
+  `scheme`. Experiments, trading
+  and portfolio schemes come as packages beside them when their work
   starts. The tests share small synthetic datasets, of a trend spine and of
-  a moving average (`tests/small_dataset.py`). How the whole forecast system works, for a
+  a moving average (`tests/small_dataset.py`), and of prices, with averages
+  and their weights (`tests/small_averages.py`). How the whole forecast system works, for a
   reader new to it: [docs/forecast-system.md](docs/forecast-system.md).
   Tests in `python/tests`, run with `uv run pytest`, and with
   `--root=<root>` (with the equals sign) for the real datasets. The data of
@@ -201,10 +220,9 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   native Windows, four spaces, f-strings and Google docstrings
   ([0030](docs/adr/0030-python-environment.md)). Training datasets: a folder
   per export in `F:\TRX_TRAIN\datasets`, never rewritten, with the whole
-  series in NumPy files (bars without empty slots, the final curve of an
-  indicator of the chart, its kind and period chosen at the export, and its
-  provisional tail as known at each bar if it has one, all computed in Java
-  by the chart's indicator; no σ since format 2) and a JSON manifest with the
+  series in NumPy files (bars without empty slots and, for the trend spine,
+  the final curve of the period chosen and its provisional tail as known at
+  each bar, computed in Java by the chart's indicator; no σ since format 2) and a JSON manifest with the
   calendar cut; Python cuts the sets by position, context and horizon set
   per run; the series chosen at the generation, minutes and hours only for
   now, and the cut by shares of each series' bars, 70/15/15, so instruments
@@ -212,7 +230,19 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   ([0031](docs/adr/0031-training-datasets.md)). The
   forecast of a curve from its own points: the curve as known at t in, the
   final curve out, no prices and no band
-  ([0032](docs/adr/0032-forecast-of-a-curve-from-its-points.md)). The
+  ([0032](docs/adr/0032-forecast-of-a-curve-from-its-points.md)), for the
+  curves with provisional bars. The forecast of an average that looks only
+  back, SMA, EMA, WMA or LSMA with its smoothing, by a scheme of its own: the
+  closes up to t in; the line by arithmetic, the weights of the average over
+  the closes known and the last price held; a learned range that holds it 8
+  times out of 10; an optional correction of the line, kept only if it beats
+  the price held on validation, over at least 20 blocks; the bars back a
+  setting and the horizon a fraction of them
+  ([0039](docs/adr/0039-forecast-of-an-average-from-the-closes.md)). One
+  dataset of prices per series for every average, chosen when training, its
+  weights computed by the library and given to Python with the request, so
+  Python has no formulas of averages
+  ([0040](docs/adr/0040-one-dataset-of-prices.md)). The
   training code by scheme: `common`, readers of data by kind, a package per
   scheme; runs, experiments and models as the units of work; the data on F:
   by kind and scheme ([0033](docs/adr/0033-organization-of-the-training-code.md)).
@@ -349,6 +379,8 @@ the fixed rows of `TIME_FRAMES` are inserted; exiting the application with
 an execution running; pause and the two-level progress of the execution
 view; the gain of two training runs at a time, to measure on longer runs;
 forecasts along a range of bars and several models at a time on a chart;
+the forecast of the waves, the spread of two averages; what could foresee the
+direction of the price, since the closes of the series alone did not;
 the dates of the future bars across weekends and nights; the calendar cut
 when models of several instruments are combined (per series by shares for
 now); the daily bars of the test server rebuilt from the hourly ones, before

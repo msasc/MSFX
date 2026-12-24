@@ -25,17 +25,19 @@ from typing import Any
 
 import numpy as np
 import pytest
+import small_averages
 import small_dataset
 
 from msfx import launcher, schemes
 from msfx.common import paths, progress
-from msfx.data import curves
+from msfx.common.scheme import Request
+from msfx.data import curves, prices
 from msfx.forecast import config
 from msfx.forecast import scheme as scheme_module
 
 
 def _write_root(root: Path, arrays: dict[str, np.ndarray]) -> None:
-    """Writes the small dataset in a root, and two datasets that can not be trained.
+    """Writes the small datasets of a curve and of prices, and two that can not be trained.
 
     One without the kind in its manifest, one of a kind no scheme trains on.
 
@@ -44,6 +46,7 @@ def _write_root(root: Path, arrays: dict[str, np.ndarray]) -> None:
         arrays: The arrays of the small dataset.
     """
     small_dataset.write(paths.datasets(root, curves.KIND), arrays)
+    small_averages.write(paths.datasets(root, prices.KIND))
 
     def no_kind(changed: dict[str, np.ndarray], manifest: dict[str, Any]) -> None:
         del manifest["kind"]
@@ -72,14 +75,17 @@ def _values(root: Path) -> dict[str, Any]:
 
 
 def test_datasets_lists_every_kind(tmp_path: Path, arrays: dict[str, np.ndarray]) -> None:
-    """Every dataset is listed; only the one of a kind with a scheme gets its settings."""
+    """Every dataset is listed, in the order of the schemes; only those with a scheme get settings."""
     _write_root(tmp_path, arrays)
     listed = launcher.datasets(tmp_path)
     by_kind = {entry["kind"]: entry for entry in listed}
-    assert sorted(by_kind) == ["curves", "images", "old"]
+    assert list(by_kind) == ["prices", "curves", "images", "old"]
+    assert by_kind["prices"]["scheme"] == "averages"
+    assert by_kind["prices"]["average"] is True
     small = by_kind["curves"]
     assert small["name"] == small_dataset.NAME
     assert small["scheme"] == "forecast"
+    assert small["average"] is False
     assert small["problem"] is None
     values = {setting["name"]: setting["value"] for setting in small["settings"]}
     assert values["context_factor"] == config.CONTEXT_FACTOR
@@ -96,7 +102,7 @@ def test_validate_gives_the_work(tmp_path: Path, arrays: dict[str, np.ndarray]) 
     values = _values(tmp_path)
     scheme = schemes.for_kind(curves.KIND)
     assert scheme is not None
-    validation = scheme.validate(tmp_path, small_dataset.NAME, values)
+    validation = scheme.validate(tmp_path, Request(small_dataset.NAME, values))
     assert validation.problems == []
     assert validation.work > 0
     assert validation.positions["training"] > 0
@@ -121,14 +127,14 @@ def test_validate_reports_problems(tmp_path: Path, arrays: dict[str, np.ndarray]
     scheme = schemes.for_kind(curves.KIND)
     assert scheme is not None
     wrong = dict(values, batch=0, learning_rate=0.0, patience=2.5, horizon_factor=0.0)
-    validation = scheme.validate(tmp_path, small_dataset.NAME, wrong)
+    validation = scheme.validate(tmp_path, Request(small_dataset.NAME, wrong))
     assert len(validation.problems) == 4
     assert validation.work == 0
     short = dict(values, context_factor=0.4)
-    validation = scheme.validate(tmp_path, small_dataset.NAME, short)
+    validation = scheme.validate(tmp_path, Request(small_dataset.NAME, short))
     assert any("Context factor: 24 bars, at least 30" in problem for problem in validation.problems)
     none = dict(values, horizon_factor=0.005)
-    validation = scheme.validate(tmp_path, small_dataset.NAME, none)
+    validation = scheme.validate(tmp_path, Request(small_dataset.NAME, none))
     assert any("Horizon factor" in problem for problem in validation.problems)
 
 
@@ -163,7 +169,7 @@ def test_run_stops_when_asked(tmp_path: Path, arrays: dict[str, np.ndarray], by_
     """
     _write_root(tmp_path, arrays)
     values = dict(_values(tmp_path), max_epochs=1000, patience=1000)
-    request = {"dataset": small_dataset.NAME, "kind": curves.KIND, "settings": values}
+    request = {"dataset": small_dataset.NAME, "kind": curves.KIND, "settings": values, "average": None}
     environment = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
     command = [sys.executable, "-m", "msfx.launcher", "--root", str(tmp_path), "run"]
     with subprocess.Popen(

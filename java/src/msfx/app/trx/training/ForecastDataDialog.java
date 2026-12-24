@@ -46,14 +46,15 @@ import msfx.lib.ui.Forms;
 import msfx.lib.ui.chart.indicators.IndicatorKind;
 
 /**
- * The dialog that prepares the generation of a dataset of the forecast scheme:
- * the series, an instrument of a server in a time frame (see
- * {@link SeriesFields}), the curve, a kind of indicator of the chart, and its
- * period, the width of the curve, with the name of the dataset they give. OK
- * checks the period, a whole number valid for the kind, and that the dataset
- * does not exist, since a dataset is never rewritten; a problem keeps the
- * dialog open with its message. First stage, until the forms built from
- * metadata.
+ * The dialog that prepares the generation of a dataset of the forecast
+ * schemes: the series, an instrument of a server in a time frame (see
+ * {@link SeriesFields}), and what the dataset holds (see
+ * {@link DatasetContent}): the prices, for any average, or the trend spine with
+ * its period, the field of the period disabled without it; with the name of the
+ * dataset they give. OK checks the period, a whole number valid for the spine,
+ * and that the dataset does not exist, since a dataset is never rewritten; a
+ * problem keeps the dialog open with its message. First stage, until the forms
+ * built from metadata.
  *
  * @author Miquel Sas
  */
@@ -69,11 +70,11 @@ public final class ForecastDataDialog {
 	 */
 	private static final Color MUTED = Color.rgb(120, 120, 120);
 	/**
-	 * The kind proposed, the trend spine of the first scenario.
+	 * The content proposed.
 	 */
-	private static final IndicatorKind DEFAULT_KIND = IndicatorKind.TREND_SPINE;
+	private static final DatasetContent DEFAULT_CONTENT = DatasetContent.PRICES;
 	/**
-	 * The period proposed, the 377 bars of the first scenario.
+	 * The period of the trend spine proposed, in bars.
 	 */
 	private static final int DEFAULT_PERIOD = 377;
 	/**
@@ -86,13 +87,14 @@ public final class ForecastDataDialog {
 	private static final double MESSAGE_WIDTH = 340;
 
 	/**
-	 * What the dialog prepares: the series and the curve of the dataset.
+	 * What the dialog prepares: the series and the content of the dataset.
 	 *
-	 * @param series The series.
-	 * @param kind   The kind of indicator.
-	 * @param period The period, validated for the kind.
+	 * @param series  The series.
+	 * @param content What the dataset holds.
+	 * @param period  The period of its curve, validated, the one written before
+	 *                or proposed without a curve.
 	 */
-	public record Choice(Series series, IndicatorKind kind, int period) {
+	public record Choice(Series series, DatasetContent content, int period) {
 	}
 
 	/**
@@ -104,9 +106,9 @@ public final class ForecastDataDialog {
 		 */
 		private final SeriesFields series;
 		/**
-		 * The combo box of the kinds of indicator.
+		 * The combo box of the contents.
 		 */
-		private final ComboBox<IndicatorKind> kinds = new ComboBox<>();
+		private final ComboBox<DatasetContent> contents = new ComboBox<>();
 		/**
 		 * The field of the period.
 		 */
@@ -132,9 +134,14 @@ public final class ForecastDataDialog {
 		}
 
 		/**
-		 * @return The period written, or -1 if it is not a whole number.
+		 * @return The period written, or -1 if it is not a whole number; the one
+		 *         proposed, whatever is written, if the content has no curve.
 		 */
 		private int readPeriod() {
+			DatasetContent content = contents.getValue();
+			if (!content.hasCurve()) {
+				return DEFAULT_PERIOD;
+			}
 			String text = period.getText().trim();
 			try {
 				int value = Integer.parseInt(text);
@@ -146,17 +153,20 @@ public final class ForecastDataDialog {
 
 		/**
 		 * Shows the name of the dataset of the values written, or nothing if the
-		 * period is not a whole number.
+		 * period is not a whole number, enables the period if the content has a
+		 * curve, and removes the problem told of the values before.
 		 */
 		void showName() {
 			Series chosen = series.getSeries();
-			IndicatorKind kind = kinds.getValue();
+			DatasetContent content = contents.getValue();
+			period.setDisable(!content.hasCurve());
+			problem.setText("");
 			int value = readPeriod();
-			if (chosen == null || kind == null || value < 0) {
+			if (chosen == null || value < 0) {
 				name.setText("");
 				return;
 			}
-			String dataset = TaskGenerateForecastData.getDatasetName(chosen, kind, value);
+			String dataset = TaskGenerateForecastData.getDatasetName(chosen, content, value);
 			name.setText(dataset);
 		}
 
@@ -169,11 +179,11 @@ public final class ForecastDataDialog {
 		void check(ActionEvent event) {
 			Session session = Session.getMaster();
 			Series chosen = series.getSeries();
-			IndicatorKind kind = kinds.getValue();
+			DatasetContent content = contents.getValue();
 			int value = readPeriod();
 			if (value < 0) {
-				String required = session.getString(TRXTexts.Training.WHOLE_NUMBER);
 				String label = session.getString(TRXTexts.Training.PERIOD);
+				String required = session.getString(TRXTexts.Training.WHOLE_NUMBER);
 				StringBuilder message = new StringBuilder();
 				message.append(label);
 				message.append(": ");
@@ -181,8 +191,8 @@ public final class ForecastDataDialog {
 				showProblem(message.toString(), event);
 				return;
 			}
-			Record values = TrainingCurves.getParameters(kind, value);
-			Text found = kind.validate(values);
+			Record values = TrainingCurves.getParameters(IndicatorKind.TREND_SPINE, value, 1);
+			Text found = IndicatorKind.TREND_SPINE.validate(values);
 			if (found != null) {
 				String message = session.getString(found);
 				showProblem(message, event);
@@ -190,7 +200,7 @@ public final class ForecastDataDialog {
 			}
 			File folder;
 			try {
-				folder = TaskGenerateForecastData.getDatasetFolder(chosen, kind, value);
+				folder = TaskGenerateForecastData.getDatasetFolder(chosen, content, value);
 			} catch (FileNotFoundException exc) {
 				showProblem(exc.getMessage(), event);
 				return;
@@ -200,7 +210,7 @@ public final class ForecastDataDialog {
 				showProblem(exists, event);
 				return;
 			}
-			choice = new Choice(chosen, kind, value);
+			choice = new Choice(chosen, content, value);
 		}
 
 		/**
@@ -220,13 +230,13 @@ public final class ForecastDataDialog {
 	}
 
 	/**
-	 * Asks for the series and the curve of the dataset and waits until the
+	 * Asks for the series and the content of the dataset and waits until the
 	 * dialog is closed.
 	 *
 	 * @param owner   The window that owns the dialog.
 	 * @param series  The series that can be chosen, not empty.
 	 * @param initial The dataset prepared last, shown again, or null for the
-	 *                first series and the curve proposed.
+	 *                first series and the content proposed.
 	 * @return The dataset, checked, or null if the dialog was cancelled.
 	 */
 	public static Choice ask(Window owner, List<Series> series, Choice initial) {
@@ -234,33 +244,32 @@ public final class ForecastDataDialog {
 		Series start = (initial != null ? initial.series() : null);
 		SeriesFields fields = new SeriesFields(series, start);
 		Form form = new Form(fields);
-		StringConverter<IndicatorKind> names = new StringConverter<>() {
+		StringConverter<DatasetContent> names = new StringConverter<>() {
 			@Override
-			public String toString(IndicatorKind kind) {
-				if (kind == null) {
+			public String toString(DatasetContent content) {
+				if (content == null) {
 					return "";
 				}
-				String text = session.getString(kind.getName());
+				String text = session.getString(content.getName());
 				return text;
 			}
 
 			@Override
-			public IndicatorKind fromString(String text) {
+			public DatasetContent fromString(String text) {
 				throw new UnsupportedOperationException("The combo box is not editable");
 			}
 		};
-		IndicatorKind kind = (initial != null ? initial.kind() : DEFAULT_KIND);
+		DatasetContent content = (initial != null ? initial.content() : DEFAULT_CONTENT);
 		int period = (initial != null ? initial.period() : DEFAULT_PERIOD);
-		form.kinds.setConverter(names);
-		IndicatorKind[] trained = TrainingCurves.getKinds();
-		form.kinds.getItems().setAll(trained);
-		form.kinds.setValue(kind);
+		form.contents.setConverter(names);
+		form.contents.getItems().setAll(DatasetContent.values());
+		form.contents.setValue(content);
 		form.period.setPrefWidth(FIELD_WIDTH);
 		form.period.setText(String.valueOf(period));
 		Runnable showName = () -> form.showName();
 		fields.addChangeAction(showName);
-		ChangeListener<IndicatorKind> kindChanged = (observable, oldKind, newKind) -> form.showName();
-		form.kinds.valueProperty().addListener(kindChanged);
+		ChangeListener<DatasetContent> contentChanged = (observable, oldContent, newContent) -> form.showName();
+		form.contents.valueProperty().addListener(contentChanged);
 		ChangeListener<String> periodChanged = (observable, oldText, newText) -> form.showName();
 		form.period.textProperty().addListener(periodChanged);
 		form.name.setTextFill(MUTED);
@@ -271,7 +280,7 @@ public final class ForecastDataDialog {
 		form.problem.setMinHeight(Region.USE_PREF_SIZE);
 		form.problem.setVisible(false);
 
-		String curveText = session.getString(TRXTexts.Training.CURVE);
+		String contentText = session.getString(TRXTexts.Training.CONTENT);
 		String periodText = session.getString(TRXTexts.Training.PERIOD);
 		String datasetText = session.getString(TRXTexts.Training.DATASET);
 		GridPane grid = new GridPane();
@@ -279,7 +288,7 @@ public final class ForecastDataDialog {
 		grid.setVgap(8);
 		grid.setPadding(new Insets(16));
 		fields.addRows(grid, 0);
-		grid.addRow(3, new Label(curveText), form.kinds);
+		grid.addRow(3, new Label(contentText), form.contents);
 		grid.addRow(4, new Label(periodText), form.period);
 		grid.addRow(5, new Label(datasetText), form.name);
 		grid.add(form.problem, 0, 6, 2, 1);

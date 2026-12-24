@@ -50,6 +50,7 @@ import javafx.stage.Window;
 import msfx.app.trx.TRXTexts;
 import msfx.app.trx.training.PythonLauncher;
 import msfx.app.trx.training.TaskTrainModel;
+import msfx.app.trx.training.TrainingAverage;
 import msfx.app.trx.training.TrainingDialog;
 import msfx.lib.app.Session;
 import msfx.lib.task.Task;
@@ -64,16 +65,18 @@ import msfx.lib.util.json.JSONEntry;
 import msfx.lib.util.json.JSONObject;
 
 /**
- * Trains from the views of TRX, out of the screen, as a user does, and saves
- * an image of each step to look at it. The class path holds the Python module
- * and a root of training data with a dataset of a curve.
+ * Trains from the views of TRX, out of the screen, as a user does, and saves an
+ * image of each step to look at it. The class path holds the Python module and
+ * a root of training data with a dataset, of any scheme.
  * <ol>
- * <li>The dialog of the run, with the settings proposed; a context factor that
- * gives too few bars for any curve, and the problem the validation tells; the
- * factor restored and OK.</li>
- * <li>Three runs of the settings validated, with the seeds 0, 1 and 2, in a
- * pool of two: the first runs to its end, the second is stopped after some
- * seconds, the third waits for a free place and is stopped while it waits.</li>
+ * <li>The dialog of the run of the first dataset, of prices, with the average
+ * and the settings proposed; another period, which the bars back follow; too
+ * few bars back for the average, and the problem the validation tells; the
+ * period proposed again, with its bars back, and OK.</li>
+ * <li>Three runs of the average and the settings validated, with the seeds 0, 1
+ * and 2, in a pool of two: the first runs to its end, the second is stopped
+ * after some seconds, the third waits for a free place and is stopped while it
+ * waits.</li>
  * </ol>
  * The outcome of each run and the files of its folder are printed. Launched
  * from the module path of JavaFX, with the file of the image as argument: each
@@ -140,14 +143,17 @@ public class TestTrainingImage extends Application {
 		}
 
 		// The steps in the dialog run while it waits, in its own loop.
-		String[] context = new String[1];
+		String[] period = new String[1];
 		PauseTransition shown = new PauseTransition(javafx.util.Duration.millis(1500));
 		EventHandler<ActionEvent> tooShort = event -> {
 			DialogPane pane = findDialog(stage);
 			saveNode(pane, "dialog");
-			TextField first = (TextField) pane.lookup(".text-field");
-			context[0] = first.getText();
-			first.setText("0.02");
+			TextField periodField = field(pane, 0);
+			TextField barsBack = field(pane, 2);
+			period[0] = periodField.getText();
+			periodField.setText("89");
+			saveNode(pane, "dialog-period");
+			barsBack.setText("3");
 			Button ok = (Button) pane.lookupButton(ButtonType.OK);
 			ok.fire();
 		};
@@ -156,8 +162,8 @@ public class TestTrainingImage extends Application {
 		EventHandler<ActionEvent> restore = event -> {
 			DialogPane pane = findDialog(stage);
 			saveNode(pane, "dialog-problem");
-			TextField first = (TextField) pane.lookup(".text-field");
-			first.setText(context[0]);
+			TextField periodField = field(pane, 0);
+			periodField.setText(period[0]);
 			Button ok = (Button) pane.lookupButton(ButtonType.OK);
 			ok.fire();
 		};
@@ -174,6 +180,10 @@ public class TestTrainingImage extends Application {
 		StringBuilder chosen = new StringBuilder();
 		chosen.append("Run prepared: ");
 		chosen.append(choice.dataset().name());
+		TrainingAverage average = choice.average();
+		JSONObject averageJSON = (average != null ? average.toJSON() : null);
+		chosen.append(", average ");
+		chosen.append(average);
 		chosen.append(", work ");
 		chosen.append(choice.work());
 		chosen.append(", settings ");
@@ -186,8 +196,8 @@ public class TestTrainingImage extends Application {
 			JSONObject settings = JSONObject.parse(choice.settings().toString());
 			settings.put("seed", seed);
 			TrainingDialog.Dataset dataset = choice.dataset();
-			TaskTrainModel task = new TaskTrainModel(launcher, dataset.kind(), dataset.name(), settings,
-					choice.work());
+			TaskTrainModel task = new TaskTrainModel(launcher, dataset.kind(), dataset.name(), averageJSON,
+					settings, choice.work());
 			StringBuilder title = new StringBuilder();
 			title.append("Training seed ");
 			title.append(seed);
@@ -290,6 +300,18 @@ public class TestTrainingImage extends Application {
 			}
 		}
 		throw new IllegalStateException("No dialog shown");
+	}
+
+	/**
+	 * @param pane  The pane of the dialog.
+	 * @param index The index of the field: for a dataset of prices 0 the period,
+	 *              1 the smoothing and 2 the bars back.
+	 * @return The field.
+	 */
+	private static TextField field(DialogPane pane, int index) {
+		List<Node> fields = new ArrayList<>(pane.lookupAll(".text-field"));
+		TextField field = (TextField) fields.get(index);
+		return field;
 	}
 
 	/**

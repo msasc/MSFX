@@ -17,11 +17,11 @@ The settings are those of a ``Config`` but the dataset, chosen in TRX, and
 the size of the evaluation chunks, which is not a setting of the training.
 The context and the horizon are given as factors of the width of the curve
 of the dataset, proposed as those of the scenario, 4 and 1.5, and turned into
-bars rounding half up (``config.bars``); the rest are proposed as the
+bars rounding half up (``msfx.common.factors``); the rest are proposed as the
 defaults of ``Config``. The validation checks the values, reads and checks
 the dataset, checks the bars of the context and the horizon, and counts the
 valid positions of each period; the total work is the latest end before the
-first validation (``schedule``).
+first validation (``msfx.common.schedule``).
 
 PyTorch is imported only to run, so that proposing and validating start
 quickly.
@@ -33,13 +33,14 @@ from dataclasses import fields
 from pathlib import Path
 from typing import Any
 
-from msfx.common import paths
+from msfx.common import paths, schedule
+from msfx.common.factors import bars
 from msfx.common.progress import Progress
-from msfx.common.scheme import INTEGER, NUMBER, Scheme, Setting, Validation
-from msfx.data import curves
-from msfx.forecast import baselines, schedule
+from msfx.common.scheme import INTEGER, NUMBER, Request, Scheme, Setting, Validation, check_values
+from msfx.data import curves, prices
+from msfx.forecast import baselines
 from msfx.forecast import sets as fs
-from msfx.forecast.config import SCHEME, Config, bars
+from msfx.forecast.config import SCHEME, Config
 
 SETTINGS = (
     Setting(
@@ -107,36 +108,6 @@ def propose(manifest: dict[str, Any]) -> list[dict[str, Any]]:
     return proposed
 
 
-def _check_values(values: dict[str, Any]) -> list[str]:
-    """Checks the type and the range of each value.
-
-    Args:
-        values: The values by name.
-
-    Returns:
-        The problems, in plain words.
-    """
-    problems = []
-    for setting in SETTINGS:
-        value = values.get(setting.name)
-        lowest = LOWEST[setting.name]
-        if setting.type == INTEGER:
-            right = isinstance(value, int) and not isinstance(value, bool) and value >= lowest
-            if not right:
-                problems.append(f"{setting.label}: a whole number of at least {lowest}")
-            continue
-        number = isinstance(value, int | float) and not isinstance(value, bool)
-        if setting.name in EXCLUDED:
-            right = number and value > lowest
-            if not right:
-                problems.append(f"{setting.label}: a number greater than {lowest}")
-            continue
-        right = number and value >= lowest
-        if not right:
-            problems.append(f"{setting.label}: a number of at least {lowest}")
-    return problems
-
-
 def to_config(dataset: str, width: int, values: dict[str, Any]) -> Config:
     """Builds the settings of a run from the values checked.
 
@@ -158,18 +129,19 @@ def to_config(dataset: str, width: int, values: dict[str, Any]) -> Config:
     return config
 
 
-def validate(root: Path, dataset: str, values: dict[str, Any]) -> Validation:
+def validate(root: Path, request: Request) -> Validation:
     """Validates the settings of a run.
 
     Args:
         root: The root of the training data.
-        dataset: The name of the dataset, a dataset of a curve.
-        values: The values of the settings by name.
+        request: The dataset, of a curve, and the values of the settings.
 
     Returns:
         The validation: the problems, the total work and the positions.
     """
-    problems = _check_values(values)
+    dataset = request.dataset
+    values = request.values
+    problems = check_values(SETTINGS, LOWEST, EXCLUDED, values)
     if problems:
         return Validation(problems, 0, {})
     folder = paths.datasets(root, curves.KIND)
@@ -188,7 +160,7 @@ def validate(root: Path, dataset: str, values: dict[str, Any]) -> Validation:
     checks = curves.check(data)
     problems.extend(f"the dataset: {problem}" for problem in checks)
     positions = {}
-    for period in curves.PERIODS:
+    for period in prices.PERIODS:
         valid = fs.positions(data, period, config.context, config.horizon)
         positions[period] = len(valid)
         if len(valid) == 0:
@@ -200,13 +172,12 @@ def validate(root: Path, dataset: str, values: dict[str, Any]) -> Validation:
     return Validation(problems, work, positions)
 
 
-def run(root: Path, dataset: str, values: dict[str, Any], progress: Progress) -> Path:
+def run(root: Path, request: Request, progress: Progress) -> Path:
     """Validates the settings and runs the training.
 
     Args:
         root: The root of the training data.
-        dataset: The name of the dataset, a dataset of a curve.
-        values: The values of the settings by name.
+        request: The dataset, of a curve, and the values of the settings.
         progress: Where the progress is told and the stop asked.
 
     Returns:
@@ -215,15 +186,15 @@ def run(root: Path, dataset: str, values: dict[str, Any], progress: Progress) ->
     Raises:
         ValueError: If the settings have problems.
     """
-    validation = validate(root, dataset, values)
+    validation = validate(root, request)
     if validation.problems:
         raise ValueError("; ".join(validation.problems))
     # Imported here: PyTorch takes seconds to load, and only the run needs it.
     from msfx.forecast import train
 
     datasets = paths.datasets(root, curves.KIND)
-    data = curves.load(dataset, datasets)
-    config = to_config(dataset, data.width, values)
+    data = curves.load(request.dataset, datasets)
+    config = to_config(request.dataset, data.width, request.values)
     runs = paths.runs(root, SCHEME)
     folder = train.train(config, datasets, runs, progress)
     return folder

@@ -35,7 +35,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from msfx.common import paths
-from msfx.data import curves
+from msfx.data import curves, prices
 from msfx.forecast import config
 
 
@@ -151,7 +151,7 @@ def summary(dataset: curves.Dataset, context: int = config.CONTEXT, horizon: int
     lines = [f"{dataset.name}: {dataset.size:,} bars, {first} to {last}"]
     lines.append(f"curve {indicator['kind']} {dataset.width}, {dataset.curve_tail} provisional bars")
     lines.append(f"context {context}, horizon {horizon}, target {dataset.curve_tail + horizon} bars of the curve")
-    for name in curves.PERIODS:
+    for name in prices.PERIODS:
         period = dataset.period(name)
         valid = positions(dataset, name, context, horizon)
         lines.append(f"{name:<11} {period.start:>7,} - {period.end:>7,}  positions {len(valid):>7,}")

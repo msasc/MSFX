@@ -42,6 +42,11 @@ import msfx.lib.ui.chart.TimeTicks;
 import msfx.lib.ui.chart.drawings.Drawing;
 import msfx.lib.ui.chart.drawings.DrawingHit;
 import msfx.lib.ui.chart.drawings.DrawingKind;
+import msfx.lib.ui.chart.forecast.Forecast;
+import msfx.lib.ui.chart.forecast.ForecastInput;
+import msfx.lib.ui.chart.forecast.ForecastModel;
+import msfx.lib.ui.chart.forecast.ForecastValues;
+import msfx.lib.ui.chart.forecast.Forecaster;
 import msfx.lib.ui.chart.indicators.BarSequence;
 import msfx.lib.ui.chart.indicators.BarsAround;
 import msfx.lib.ui.chart.indicators.IndicatorData;
@@ -952,6 +957,128 @@ public class TestChart {
 		equal("A period of 0 is a problem for each", problems.toString(),
 				"The period must be at least 1 | The period must be at least 1 | The period must be at least 1 | ");
 		smoothing(wavySequence, lineSequence);
+		weights(wavySequence);
+		forecast();
+	}
+
+	/**
+	 * Checks the weights of the closes in the averages, what a model forecasts
+	 * them with: against their direct formula, their sum, and that the closes by
+	 * them give the values known at a bar, with and without smoothing.
+	 *
+	 * @param wavy The wavy sequence of the closes.
+	 */
+	private static void weights(BarSequence wavy) {
+		section("Weights of the averages");
+		double[] sma = new SimpleMovingAverage(4, 1, false, 2.0).getWeights();
+		equal("SMA of 4: a quarter each", weightsText(sma), "0.2500 0.2500 0.2500 0.2500");
+		double[] wma = new WeightedMovingAverage(4, 1, false, 2.0).getWeights();
+		equal("WMA of 4: four tenths for the bar itself, one for the oldest", weightsText(wma),
+				"0.4000 0.3000 0.2000 0.1000");
+		double[] lsma = new LeastSquaresMovingAverage(4, 1, false, 2.0).getWeights();
+		equal("LSMA of 4: three WMA less two SMA, negative at the oldest", weightsText(lsma),
+				"0.7000 0.4000 0.1000 -0.2000");
+		double[] smoothed = new WeightedMovingAverage(2, 2, false, 2.0).getWeights();
+		equal("WMA of 2 smoothed by 2: both windows combined", weightsText(smoothed), "0.4444 0.4444 0.1111");
+		AverageIndicator[] averages = { new SimpleMovingAverage(34, 5, false, 2.0),
+				new ExponentialMovingAverage(34, 1, false, 2.0), new ExponentialMovingAverage(34, 5, false, 2.0),
+				new WeightedMovingAverage(34, 5, false, 2.0), new LeastSquaresMovingAverage(34, 5, false, 2.0) };
+		int t = 350;
+		for (AverageIndicator average : averages) {
+			double[] weights = average.getWeights();
+			double total = 0;
+			double value = 0;
+			for (int k = 0; k < weights.length; k++) {
+				total += weights[k];
+				value += weights[k] * wavy.getClose(t - k);
+			}
+			double known = average.computeKnownAt(wavy, t, 1).get(0, 0);
+			boolean ok = weights.length == average.getBarsBack() + 1 && Math.abs(total - 1) < 1e-12
+					&& Math.abs(value - known) < 1e-9;
+			StringBuilder name = new StringBuilder();
+			name.append(average.getClass().getSimpleName());
+			name.append(" smoothed by ");
+			name.append(average.getSmoothing());
+			name.append(": they add up to one and give the value known at a bar");
+			equal(name.toString(), String.valueOf(ok), "true");
+		}
+	}
+
+	/**
+	 * @param weights The weights.
+	 * @return The weights with four decimals.
+	 */
+	private static String weightsText(double[] weights) {
+		StringBuilder text = new StringBuilder();
+		for (double weight : weights) {
+			if (!text.isEmpty()) {
+				text.append(" ");
+			}
+			text.append(String.format(Locale.ROOT, "%.4f", weight));
+		}
+		return text.toString();
+	}
+
+	/**
+	 * Checks what a model is given at a bar and what comes back of it: the
+	 * closes, the curve and the time of the bar, the range, and the bars after
+	 * the last one of the series.
+	 */
+	private static void forecast() {
+		section("Forecast at a bar");
+		SimpleMovingAverage curve = new SimpleMovingAverage(3, 1, false, 2.0);
+		ForecastModel.Measures measures = new ForecastModel.Measures(0, Double.NaN, 0, 0, 0);
+		ForecastModel model = new ForecastModel("test", curve, 5, 0, 2, List.of(), measures);
+		ForecastInput[] given = new ForecastInput[1];
+		Forecaster ranged = input -> {
+			given[0] = input;
+			ForecastValues answer = new ForecastValues(new double[] { 1, 2 }, new double[] { 0, 1 },
+					new double[] { 2, 3 });
+			return answer;
+		};
+		Forecaster unranged = input -> ForecastValues.withoutRange(new double[] { 1, 2 });
+		TestSource source = new TestSource(10);
+		Forecast inside;
+		Forecast atEnd;
+		Forecast early;
+		Forecast plain;
+		try {
+			inside = Forecast.compute(source, model, ranged, 500, 0, 999);
+			atEnd = Forecast.compute(source, model, ranged, 5000, 0, 999);
+			early = Forecast.compute(source, model, ranged, 3, 0, 999);
+			plain = Forecast.compute(source, model, unranged, 500, 0, 999);
+			Forecast.compute(source, model, ranged, 500, 0, 999);
+		} catch (Exception exc) {
+			equal("The forecast", String.valueOf(exc), "computed");
+			return;
+		}
+		ForecastInput input = given[0];
+		Bars expected = new Bars(HOUR, 496, 5);
+		source.readBars(expected);
+		boolean closes = input.closes().length == 5;
+		for (int k = 0; k < 5; k++) {
+			closes &= input.closes()[k] == expected.getClose(k);
+		}
+		equal("Given the closes of the context, the bar the last one", String.valueOf(closes), "true");
+		double mean = (expected.getClose(2) + expected.getClose(3) + expected.getClose(4)) / 3;
+		equal("Given the curve known at the bar", String.valueOf(Math.abs(input.curve()[4] - mean) < 1e-9), "true");
+		equal("Given the time of the bar", String.valueOf(input.time()), String.valueOf(Slots.timeOf(500, HOUR)));
+		StringBuilder range = new StringBuilder();
+		range.append(inside.getValues()[1]);
+		range.append(" ");
+		range.append(inside.getLows()[1]);
+		range.append(" ");
+		range.append(inside.getHighs()[1]);
+		range.append(" at ");
+		range.append(inside.getSlots()[1]);
+		equal("The line and its range, from the bar after", range.toString(), "2.0 1.0 3.0 at 502");
+		equal("Without a range", String.valueOf(plain.getLows()[0]), "NaN");
+		StringBuilder end = new StringBuilder();
+		end.append(atEnd.getSlots()[0]);
+		end.append(" ");
+		end.append(atEnd.getFinals()[0]);
+		equal("After the last bar, the next slots without a final curve", end.toString(), "1000 NaN");
+		equal("Too few bars for the context", String.valueOf(early), "null");
 	}
 
 	/**

@@ -22,7 +22,7 @@ import numpy as np
 import pytest
 from small_dataset import CONTEXT, HALF, HORIZON, PERIOD, SIZE, SMA, TEST_START, VALIDATION_START, spine
 
-from msfx.data import curves
+from msfx.data import curves, prices
 from msfx.forecast import config
 from msfx.forecast import sets as fs
 
@@ -102,7 +102,7 @@ def test_bars_round_half_up() -> None:
 
 def test_real_dataset_cuts(real: curves.Dataset) -> None:
     """The ends of each period cut with the shapes of the scenario, with no NaN."""
-    for name in curves.PERIODS:
+    for name in prices.PERIODS:
         valid = fs.positions(real, name)
         ts = np.array([valid[0], valid[-1]])
         sets = fs.cut(real, ts)

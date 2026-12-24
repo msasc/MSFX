@@ -305,6 +305,37 @@ public abstract class AverageIndicator extends Indicator {
 	}
 
 	/**
+	 * Returns how much each price weighs in the curve at a bar, for a curve that
+	 * looks only back: the value of the curve at the bar, as known at it, is the
+	 * sum of the prices of its window by their weights. They are measured, not
+	 * taken from the weights of the band: the curve at the last bar of a window
+	 * whose prices are all zero but one, which is one. The exponential average
+	 * starts at the first bar of its window, which takes the weight of all the
+	 * bars before it.
+	 *
+	 * @return The weights, the bar itself first, then the bars before it, as many
+	 *         as the bars back of the curve; their sum is one.
+	 */
+	public double[] getWeights() {
+		int size = getCurveBack() + 1;
+		int last = size - 1;
+		double[] weights = new double[size];
+		for (int k = 0; k < size; k++) {
+			double[] prices = new double[size];
+			prices[last - k] = 1;
+			double[] fits = new double[size];
+			Arrays.fill(fits, Double.NaN);
+			fit(prices, fits);
+			double[] curve = fits;
+			if (smoothing > 1) {
+				curve = smooth(fits);
+			}
+			weights[k] = curve[last];
+		}
+		return weights;
+	}
+
+	/**
 	 * Computes the lines of the band at each bar with a value of the curve: the
 	 * weighted mean of the squared residuals over the window of the curve at
 	 * the bar, with the residuals there are, the bars without a value left out.

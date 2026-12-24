@@ -17,6 +17,7 @@ package msfx.lib.ui.chart.forecast;
 
 import msfx.lib.ui.chart.BarSource;
 import msfx.lib.ui.chart.Bars;
+import msfx.lib.ui.chart.Slots;
 import msfx.lib.ui.chart.indicators.BarSequence;
 import msfx.lib.ui.chart.indicators.BarsAround;
 import msfx.lib.ui.chart.indicators.Indicator;
@@ -27,10 +28,11 @@ import msfx.lib.ui.chart.indicators.IndicatorData;
  * given, what it answered, and the final curve to compare, each with the slots
  * of its bars.
  * <p>
- * The model is given the curve of the context as known at t, computed on the
- * bars up to t alone (see {@link Indicator#computeKnownAt}), the same values as
- * the dataset it was trained on: final up to t - tail, provisional after. It
- * answers the bars from t - tail + 1 to t + horizon. The final curve of those
+ * The model is given the closes of the context and its curve as known at t,
+ * computed on the bars up to t alone (see {@link Indicator#computeKnownAt}),
+ * the same values as the dataset it was trained on: final up to t - tail,
+ * provisional after. It answers the bars from t - tail + 1 to t + horizon, with
+ * a range if it gives one. The final curve of those
  * bars is computed on all the bars there are, so at the end of the series it
  * is the curve as known now, provisional itself. A bar of the forecast after
  * the last bar of the series has the next slots after it, one by one, as the
@@ -49,7 +51,7 @@ public final class Forecast {
 	 */
 	private final long[] contextSlots;
 	/**
-	 * The curve of the context as known at t, the input of the model.
+	 * The curve of the context as known at t.
 	 */
 	private final double[] known;
 	/**
@@ -61,6 +63,14 @@ public final class Forecast {
 	 */
 	private final double[] values;
 	/**
+	 * The low end of the range of the bars, NaN if the model gives none.
+	 */
+	private final double[] lows;
+	/**
+	 * The high end of the range of the bars, NaN if the model gives none.
+	 */
+	private final double[] highs;
+	/**
 	 * The final curve of the bars of the forecast, NaN after the last bar of
 	 * the series.
 	 */
@@ -71,15 +81,18 @@ public final class Forecast {
 	 * @param contextSlots The slots of the bars of the context.
 	 * @param known        The curve of the context as known at t.
 	 * @param slots        The slots of the bars of the forecast.
-	 * @param values       The forecast.
+	 * @param answer       The forecast, with its range.
 	 * @param finals       The final curve of the bars of the forecast.
 	 */
-	private Forecast(long slot, long[] contextSlots, double[] known, long[] slots, double[] values, double[] finals) {
+	private Forecast(long slot, long[] contextSlots, double[] known, long[] slots, ForecastValues answer,
+			double[] finals) {
 		this.slot = slot;
 		this.contextSlots = contextSlots;
 		this.known = known;
 		this.slots = slots;
-		this.values = values;
+		this.values = answer.values();
+		this.lows = answer.lows();
+		this.highs = answer.highs();
 		this.finals = finals;
 	}
 
@@ -123,13 +136,18 @@ public final class Forecast {
 		IndicatorData knownData = curve.computeKnownAt(bars, t, context);
 		long[] contextSlots = new long[context];
 		double[] known = new double[context];
-		float[][] input = new float[1][context];
+		double[] closes = new double[context];
 		for (int k = 0; k < context; k++) {
-			contextSlots[k] = bars.getSlot(t - context + 1 + k);
+			int index = t - context + 1 + k;
+			contextSlots[k] = bars.getSlot(index);
 			known[k] = knownData.get(0, k);
-			input[0][k] = (float) known[k];
+			closes[k] = bars.getClose(index);
 		}
-		float[][] output = forecaster.forecast(input);
+		long tSlot = bars.getSlot(t);
+		long period = source.getPeriod().toMillis();
+		long time = Slots.timeOf(tSlot, period);
+		ForecastInput input = new ForecastInput(known, closes, time);
+		ForecastValues answer = forecaster.forecast(input);
 
 		int lines = curve.getLineCount();
 		IndicatorData finalData = new IndicatorData(lines, bars.size());
@@ -137,11 +155,9 @@ public final class Forecast {
 		int count = tail + horizon;
 		int last = bars.size() - 1;
 		long[] slots = new long[count];
-		double[] values = new double[count];
 		double[] finals = new double[count];
 		for (int k = 0; k < count; k++) {
 			int index = t - tail + 1 + k;
-			values[k] = output[0][k];
 			if (index <= last) {
 				slots[k] = bars.getSlot(index);
 				finals[k] = finalData.get(0, index);
@@ -151,8 +167,7 @@ public final class Forecast {
 				finals[k] = Double.NaN;
 			}
 		}
-		long tSlot = bars.getSlot(t);
-		Forecast forecast = new Forecast(tSlot, contextSlots, known, slots, values, finals);
+		Forecast forecast = new Forecast(tSlot, contextSlots, known, slots, answer, finals);
 		return forecast;
 	}
 
@@ -171,7 +186,7 @@ public final class Forecast {
 	}
 
 	/**
-	 * @return The curve of the context as known at t, the input of the model.
+	 * @return The curve of the context as known at t.
 	 */
 	public double[] getKnown() {
 		return known;
@@ -190,6 +205,20 @@ public final class Forecast {
 	 */
 	public double[] getValues() {
 		return values;
+	}
+
+	/**
+	 * @return The low end of the range of the bars, NaN if the model gives none.
+	 */
+	public double[] getLows() {
+		return lows;
+	}
+
+	/**
+	 * @return The high end of the range of the bars, NaN if the model gives none.
+	 */
+	public double[] getHighs() {
+		return highs;
 	}
 
 	/**

@@ -42,7 +42,8 @@ import msfx.lib.ui.chart.ChartStyle;
  * The dialog that chooses the model of a forecast among those trained on the
  * series of the chart: a drop-down of the models, the newest first, and under
  * it what the chosen one is: its context and horizon, the dates of its
- * periods, and its skill on the test period. A check box shades the periods on
+ * periods, and its measures on the test period, a dash for those it does not
+ * have. A check box shades the periods on
  * the chart, on by default.
  *
  * @author Miquel Sas
@@ -92,10 +93,19 @@ public final class ForecastDialog {
 		Label shape = new Label();
 		Label periods = new Label();
 		Label skill = new Label();
+		Label priceHeld = new Label();
+		Label range = new Label();
 		ChangeListener<ForecastModel> chosen = (observable, oldModel, newModel) -> {
 			shape.setText(describeShape(newModel));
 			periods.setText(describePeriods(newModel));
-			skill.setText(describeSkill(newModel));
+			ForecastModel.Measures test = newModel.test();
+			String future = skill(test.future());
+			String provisional = skill(test.provisional());
+			skill.setText(describePair(future, provisional));
+			priceHeld.setText(skill(test.priceHeld()));
+			String coverage = share(test.coverage());
+			String gain = skill(test.rangeGain());
+			range.setText(describePair(coverage, gain));
 		};
 		combo.valueProperty().addListener(chosen);
 		ForecastModel first = models.get(0);
@@ -116,7 +126,11 @@ public final class ForecastDialog {
 		grid.add(periods, 1, 2);
 		String skillText = session.getString(LibTexts.Chart.FORECAST_SKILL);
 		grid.addRow(3, new Label(skillText), skill);
-		grid.add(shade, 1, 4);
+		String priceHeldText = session.getString(LibTexts.Chart.FORECAST_PRICE_HELD);
+		grid.addRow(4, new Label(priceHeldText), priceHeld);
+		String rangeText = session.getString(LibTexts.Chart.FORECAST_RANGE);
+		grid.addRow(5, new Label(rangeText), range);
+		grid.add(shade, 1, 6);
 
 		String title = session.getString(LibTexts.Chart.TOOL_FORECAST);
 		Dialog<ButtonType> dialog = new Dialog<>();
@@ -174,20 +188,15 @@ public final class ForecastDialog {
 	}
 
 	/**
-	 * @param model A model.
-	 * @return Its skill on the test period, over the bars after t and over the
-	 *         provisional ones, a dash if the curve has none.
+	 * @param first  A measure written.
+	 * @param second Another one.
+	 * @return Both, separated by a slash.
 	 */
-	private static String describeSkill(ForecastModel model) {
+	private static String describePair(String first, String second) {
 		StringBuilder text = new StringBuilder();
-		text.append(skill(model.testFuture()));
+		text.append(first);
 		text.append(" / ");
-		double provisional = model.testProvisional();
-		if (Double.isNaN(provisional)) {
-			text.append("-");
-		} else {
-			text.append(skill(provisional));
-		}
+		text.append(second);
 		return text.toString();
 	}
 
@@ -203,10 +212,25 @@ public final class ForecastDialog {
 	}
 
 	/**
-	 * @param value A skill.
-	 * @return The skill with its sign and three decimals.
+	 * @param value A share, or NaN if the model does not have it.
+	 * @return The share as a percentage, or a dash.
+	 */
+	private static String share(double value) {
+		if (Double.isNaN(value)) {
+			return "-";
+		}
+		String text = String.format(Locale.ROOT, "%.0f%%", value * 100);
+		return text;
+	}
+
+	/**
+	 * @param value A skill, or NaN if the model does not have it.
+	 * @return The skill with its sign and three decimals, or a dash.
 	 */
 	private static String skill(double value) {
+		if (Double.isNaN(value)) {
+			return "-";
+		}
 		String text = String.format(Locale.ROOT, "%+.3f", value);
 		return text;
 	}

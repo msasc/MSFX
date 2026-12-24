@@ -105,3 +105,15 @@ resize keeps the last bar where it was from the right edge.
   t + 1; the dialog shows a dash for its skill over the provisional bars.
 - Contracts of format 2 are no longer listed: their datasets are of format 1
   ([0031](0031-training-datasets.md)), exported and trained again.
+
+## Note, 2026-12-24: the closes in, a range out
+
+- A forecaster receives a `ForecastInput` (the curve as known at t, the
+  closes and the time of the bar t) and returns `ForecastValues` (the line,
+  and its low and high ends if the model has them), drawn as a shaded area
+  that takes part in the fit of the price scale.
+- `ModelCatalog` lists the models of both schemes, each with its own format of
+  contract: 3 for `forecast`, 1 for `averages`
+  ([0039](0039-forecast-of-an-average-from-the-closes.md)).
+- The dialog adds the test skill against the price held, and the coverage and
+  the gain of the range, with a dash for what a model does not have.

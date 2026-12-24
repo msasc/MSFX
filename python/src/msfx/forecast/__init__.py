@@ -16,8 +16,7 @@
 A supervised training: the curve of a context as known at a bar t in, the
 final curve of its provisional bars and of a horizon out. ``config`` holds
 the settings, ``sets`` cuts the sets from a dataset of a curve,
-``baselines`` forecasts without learning, ``model`` is the network,
-``schedule`` counts the batches and the latest end of a training, ``train``
+``baselines`` forecasts without learning, ``model`` is the network, ``train``
 runs a training, and ``scheme`` gives the scheme to TRX: its settings
 proposed, their validation and the run.
 

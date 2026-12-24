@@ -43,20 +43,24 @@ import msfx.app.trx.TRXTexts;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
 import msfx.lib.ui.Forms;
+import msfx.lib.ui.chart.indicators.IndicatorKind;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONEntry;
 import msfx.lib.util.json.JSONObject;
 
 /**
  * The dialog that prepares a training run: the dataset, chosen among those the
- * launcher lists, and the settings its scheme proposes, one field per setting
- * with its label, its description as a tip, and its value. A dataset that can
- * not be trained shows why, and OK does nothing. OK first checks the type of
- * each value, a whole number or a number, then asks the launcher to validate
- * the settings, in the background, with the buttons disabled: the problems
- * keep the dialog open; valid, the dialog closes with the settings and the
- * total work of the run. The texts of the settings are those the scheme gives,
- * in English. First stage, until the forms built from metadata.
+ * launcher lists; the average to train, its kind, period and smoothing, if the
+ * dataset is of prices; and the settings its scheme proposes, one field per
+ * setting with its label, its description as a tip, and its value. The value of
+ * a setting proposed by the period, like the bars back, follows the average
+ * each time it changes. A dataset that can not be trained shows why, and OK
+ * does nothing. OK first checks the average and the type of each value, a whole
+ * number or a number, then asks the launcher to validate the settings, in the
+ * background, with the buttons disabled: the problems keep the dialog open;
+ * valid, the dialog closes with the settings and the total work of the run. The
+ * texts of the settings are those the scheme gives, in English. First stage,
+ * until the forms built from metadata.
  *
  * @author Miquel Sas
  */
@@ -84,6 +88,10 @@ public final class TrainingDialog {
 	 */
 	private static final double MESSAGE_WIDTH = 460;
 	/**
+	 * The average proposed.
+	 */
+	private static final TrainingAverage DEFAULT_AVERAGE = new TrainingAverage(IndicatorKind.WMA, 55, 5);
+	/**
 	 * The type of a setting that is a whole number.
 	 */
 	private static final String INTEGER = "integer";
@@ -100,8 +108,10 @@ public final class TrainingDialog {
 	 * @param label       The label of its field.
 	 * @param description What it means.
 	 * @param value       The value proposed.
+	 * @param periods     The periods of the average the value proposed takes, or
+	 *                    zero if it does not depend on the average.
 	 */
-	public record Setting(String name, String type, String label, String description, BigDecimal value) {
+	public record Setting(String name, String type, String label, String description, BigDecimal value, int periods) {
 	}
 
 	/**
@@ -111,10 +121,11 @@ public final class TrainingDialog {
 	 * @param kind        The kind, the folder of its kind.
 	 * @param description What it holds, in a few words.
 	 * @param scheme      The scheme that trains on it, or null.
+	 * @param average     Whether its runs need an average.
 	 * @param problem     Why nothing can be trained on it, or null.
 	 * @param settings    The settings proposed, empty without a scheme.
 	 */
-	public record Dataset(String name, String kind, String description, String scheme, String problem,
+	public record Dataset(String name, String kind, String description, String scheme, boolean average, String problem,
 			List<Setting> settings) {
 	}
 
@@ -122,10 +133,11 @@ public final class TrainingDialog {
 	 * What the dialog prepares: a run whose settings are valid.
 	 *
 	 * @param dataset  The dataset.
+	 * @param average  The average to train, or null if the dataset needs none.
 	 * @param settings The values of the settings by name.
 	 * @param work     The total work of the run, from the validation.
 	 */
-	public record Choice(Dataset dataset, JSONObject settings, long work) {
+	public record Choice(Dataset dataset, TrainingAverage average, JSONObject settings, long work) {
 	}
 
 	/**
@@ -147,14 +159,17 @@ public final class TrainingDialog {
 				String label = setting.get("label").getString();
 				String description = setting.get("description").getString();
 				BigDecimal value = setting.get("value").getNumber();
-				settings.add(new Setting(name, type, label, description, value));
+				JSONEntry periodsEntry = setting.get("periods");
+				int periods = periodsEntry.isNumber() ? periodsEntry.getNumber().intValue() : 0;
+				settings.add(new Setting(name, type, label, description, value, periods));
 			}
 			String name = object.get("name").getString();
 			String kind = object.get("kind").getString();
 			String description = object.get("description").getString();
 			String scheme = getNullableString(object, "scheme");
 			String problem = getNullableString(object, "problem");
-			datasets.add(new Dataset(name, kind, description, scheme, problem, settings));
+			boolean average = object.get("average").getBoolean();
+			datasets.add(new Dataset(name, kind, description, scheme, average, problem, settings));
 		}
 		return datasets;
 	}
@@ -198,7 +213,19 @@ public final class TrainingDialog {
 		 */
 		private final Label description = new Label();
 		/**
-		 * The grid of the fields of the settings.
+		 * The combo box of the kinds of average.
+		 */
+		private final ComboBox<IndicatorKind> kinds = new ComboBox<>();
+		/**
+		 * The field of the period of the average.
+		 */
+		private final TextField period = new TextField();
+		/**
+		 * The field of the smoothing of the average.
+		 */
+		private final TextField smoothing = new TextField();
+		/**
+		 * The grid of the fields of the average and of the settings.
 		 */
 		private final GridPane fields = new GridPane();
 		/**
@@ -231,8 +258,9 @@ public final class TrainingDialog {
 		}
 
 		/**
-		 * Shows the dataset chosen: its description and the fields of its
-		 * settings, with the values prepared last for it or those proposed.
+		 * Shows the dataset chosen: its description, the fields of the average if
+		 * it needs one, as they were written, and the fields of its settings, with
+		 * the values prepared last for it or those proposed.
 		 */
 		void showDataset() {
 			texts.clear();
@@ -250,9 +278,18 @@ public final class TrainingDialog {
 				description.setText(dataset.description());
 				description.setTextFill(MUTED);
 			}
-			List<Setting> settings = dataset.settings();
-			for (int i = 0; i < settings.size(); i++) {
-				Setting setting = settings.get(i);
+			int row = 0;
+			if (dataset.average()) {
+				Session session = Session.getMaster();
+				String averageText = session.getString(TRXTexts.Training.AVERAGE);
+				String periodText = session.getString(TRXTexts.Training.PERIOD);
+				String smoothingText = session.getString(TRXTexts.Training.SMOOTHING);
+				fields.addRow(0, new Label(averageText), kinds);
+				fields.addRow(1, new Label(periodText), period);
+				fields.addRow(2, new Label(smoothingText), smoothing);
+				row = 3;
+			}
+			for (Setting setting : dataset.settings()) {
 				Label label = new Label(setting.label());
 				TextField field = new TextField();
 				field.setPrefWidth(FIELD_WIDTH);
@@ -262,7 +299,8 @@ public final class TrainingDialog {
 				label.setTooltip(tip);
 				field.setTooltip(tip);
 				texts.add(field);
-				fields.addRow(i, label, field);
+				fields.addRow(row, label, field);
+				row++;
 			}
 			Window window = dialog.getDialogPane().getScene().getWindow();
 			if (window != null && window.isShowing()) {
@@ -277,7 +315,7 @@ public final class TrainingDialog {
 		 *         dataset, otherwise the one proposed.
 		 */
 		private String getInitialValue(Dataset dataset, Setting setting) {
-			BigDecimal value = setting.value();
+			BigDecimal value = propose(setting);
 			if (initial != null && initial.dataset().name().equals(dataset.name())) {
 				JSONObject last = initial.settings();
 				if (last.contains(setting.name())) {
@@ -286,6 +324,113 @@ public final class TrainingDialog {
 			}
 			String text = value.toPlainString();
 			return text;
+		}
+
+		/**
+		 * Returns the value proposed for a setting: by the period of the average
+		 * written, never less than its window, if the setting depends on it, and the
+		 * average is valid; otherwise the one of the scheme.
+		 *
+		 * @param setting A setting.
+		 * @return The value.
+		 */
+		private BigDecimal propose(Setting setting) {
+			if (setting.periods() == 0) {
+				return setting.value();
+			}
+			TrainingAverage average = readAverage();
+			if (average == null || average.validate() != null) {
+				return setting.value();
+			}
+			long byPeriod = (long) setting.periods() * average.period();
+			long proposed = Math.max(byPeriod, average.getWindow());
+			BigDecimal value = BigDecimal.valueOf(proposed);
+			return value;
+		}
+
+		/**
+		 * Proposes again the values that depend on the average, once it changes.
+		 */
+		void proposeByAverage() {
+			Dataset dataset = datasets.getValue();
+			TrainingAverage average = readAverage();
+			if (dataset == null || !dataset.average() || average == null) {
+				return;
+			}
+			List<Setting> settings = dataset.settings();
+			for (int i = 0; i < settings.size(); i++) {
+				Setting setting = settings.get(i);
+				if (setting.periods() == 0) {
+					continue;
+				}
+				BigDecimal value = propose(setting);
+				TextField field = texts.get(i);
+				field.setText(value.toPlainString());
+			}
+		}
+
+		/**
+		 * @param field A field.
+		 * @return The number written, or -1 if it is not a whole number.
+		 */
+		private static int read(TextField field) {
+			String text = field.getText().trim();
+			try {
+				int value = Integer.parseInt(text);
+				return value;
+			} catch (NumberFormatException exc) {
+				return -1;
+			}
+		}
+
+		/**
+		 * @return The average written, maybe not valid for its kind, or null if the
+		 *         period or the smoothing is not a whole number.
+		 */
+		private TrainingAverage readAverage() {
+			IndicatorKind kind = kinds.getValue();
+			int periodValue = read(period);
+			int smoothingValue = read(smoothing);
+			if (periodValue < 0 || smoothingValue < 0) {
+				return null;
+			}
+			TrainingAverage average = new TrainingAverage(kind, periodValue, smoothingValue);
+			return average;
+		}
+
+		/**
+		 * @return The problem of the average written, localized, or null.
+		 */
+		private String getAverageProblem() {
+			Session session = Session.getMaster();
+			TrainingAverage average = readAverage();
+			if (average == null) {
+				Text label = read(period) < 0 ? TRXTexts.Training.PERIOD : TRXTexts.Training.SMOOTHING;
+				String labelText = session.getString(label);
+				String message = requires(labelText, TRXTexts.Training.WHOLE_NUMBER);
+				return message;
+			}
+			Text problemText = average.validate();
+			if (problemText == null) {
+				return null;
+			}
+			String message = session.getString(problemText);
+			return message;
+		}
+
+		/**
+		 * @param label    The label of a field.
+		 * @param required What its value must be.
+		 * @return The message of the problem of the field.
+		 */
+		private static String requires(String label, Text required) {
+			Session session = Session.getMaster();
+			String requiredText = session.getString(required);
+			StringBuilder message = new StringBuilder();
+			message.append(label);
+			message.append(": ");
+			message.append(requiredText);
+			return message.toString();
 		}
 
 		/**
@@ -301,6 +446,15 @@ public final class TrainingDialog {
 			Dataset dataset = datasets.getValue();
 			if (dataset == null || dataset.scheme() == null) {
 				return;
+			}
+			TrainingAverage average = null;
+			if (dataset.average()) {
+				String averageProblem = getAverageProblem();
+				if (averageProblem != null) {
+					showProblem(averageProblem);
+					return;
+				}
+				average = readAverage();
 			}
 			List<Setting> settings = dataset.settings();
 			JSONObject values = new JSONObject();
@@ -320,12 +474,8 @@ public final class TrainingDialog {
 					}
 				} catch (NumberFormatException | ArithmeticException exc) {
 					Text requiredText = whole ? TRXTexts.Training.WHOLE_NUMBER : TRXTexts.Training.NUMBER;
-					String required = session.getString(requiredText);
-					StringBuilder message = new StringBuilder();
-					message.append(setting.label());
-					message.append(": ");
-					message.append(required);
-					showProblem(message.toString());
+					String message = requires(setting.label(), requiredText);
+					showProblem(message);
 					return;
 				}
 				values.put(setting.name(), value);
@@ -334,7 +484,8 @@ public final class TrainingDialog {
 			problem.setText(validating);
 			problem.setTextFill(MUTED);
 			setButtonsDisabled(true);
-			Runnable validation = () -> validate(dataset, values);
+			TrainingAverage chosen = average;
+			Runnable validation = () -> validate(dataset, chosen, values);
 			Thread thread = new Thread(validation, VALIDATION_THREAD);
 			thread.setDaemon(true);
 			thread.start();
@@ -345,19 +496,21 @@ public final class TrainingDialog {
 		 * validation, and shows the outcome in the JavaFX thread.
 		 *
 		 * @param dataset The dataset.
+		 * @param average The average, or null.
 		 * @param values  The values of the settings by name.
 		 */
-		private void validate(Dataset dataset, JSONObject values) {
+		private void validate(Dataset dataset, TrainingAverage average, JSONObject values) {
 			JSONObject validation = null;
 			IOException failure = null;
 			try {
-				validation = launcher.validate(dataset.kind(), dataset.name(), values);
+				JSONObject averageJSON = (average != null ? average.toJSON() : null);
+				validation = launcher.validate(dataset.kind(), dataset.name(), averageJSON, values);
 			} catch (IOException exc) {
 				failure = exc;
 			}
 			JSONObject answer = validation;
 			IOException error = failure;
-			Runnable show = () -> showValidation(dataset, values, answer, error);
+			Runnable show = () -> showValidation(dataset, average, values, answer, error);
 			Platform.runLater(show);
 		}
 
@@ -366,11 +519,13 @@ public final class TrainingDialog {
 		 * prepared if the settings are valid, otherwise shows the problems.
 		 *
 		 * @param dataset    The dataset.
+		 * @param average    The average, or null.
 		 * @param values     The values of the settings by name.
 		 * @param validation The validation, or null if it failed.
 		 * @param failure    The failure of the launcher, or null.
 		 */
-		private void showValidation(Dataset dataset, JSONObject values, JSONObject validation, IOException failure) {
+		private void showValidation(Dataset dataset, TrainingAverage average, JSONObject values, JSONObject validation,
+				IOException failure) {
 			if (!dialog.isShowing()) {
 				return;
 			}
@@ -392,7 +547,7 @@ public final class TrainingDialog {
 				return;
 			}
 			long work = validation.get("work").getNumber().longValue();
-			choice = new Choice(dataset, values, work);
+			choice = new Choice(dataset, average, values, work);
 			dialog.setResult(ButtonType.OK);
 		}
 
@@ -459,6 +614,38 @@ public final class TrainingDialog {
 		form.problem.setMaxWidth(MESSAGE_WIDTH);
 		form.fields.setHgap(10);
 		form.fields.setVgap(8);
+		StringConverter<IndicatorKind> kindNames = new StringConverter<>() {
+			@Override
+			public String toString(IndicatorKind kind) {
+				if (kind == null) {
+					return "";
+				}
+				String text = session.getString(kind.getName());
+				return text;
+			}
+
+			@Override
+			public IndicatorKind fromString(String text) {
+				throw new UnsupportedOperationException("The combo box is not editable");
+			}
+		};
+		TrainingAverage average = DEFAULT_AVERAGE;
+		if (initial != null && initial.average() != null) {
+			average = initial.average();
+		}
+		IndicatorKind[] averages = TrainingCurves.getAverages();
+		form.kinds.setConverter(kindNames);
+		form.kinds.getItems().setAll(averages);
+		form.kinds.setValue(average.kind());
+		form.period.setPrefWidth(FIELD_WIDTH);
+		form.period.setText(String.valueOf(average.period()));
+		form.smoothing.setPrefWidth(FIELD_WIDTH);
+		form.smoothing.setText(String.valueOf(average.smoothing()));
+		ChangeListener<IndicatorKind> kindChanged = (observable, oldKind, newKind) -> form.proposeByAverage();
+		form.kinds.valueProperty().addListener(kindChanged);
+		ChangeListener<String> numberChanged = (observable, oldText, newText) -> form.proposeByAverage();
+		form.period.textProperty().addListener(numberChanged);
+		form.smoothing.textProperty().addListener(numberChanged);
 		ChangeListener<Dataset> changed = (observable, oldDataset, newDataset) -> form.showDataset();
 		form.datasets.valueProperty().addListener(changed);
 		Dataset first = findInitial(datasets, initial);
@@ -480,7 +667,9 @@ public final class TrainingDialog {
 		Button ok = (Button) pane.lookupButton(ButtonType.OK);
 		EventHandler<ActionEvent> check = event -> form.check(event);
 		ok.addEventFilter(ActionEvent.ACTION, check);
-		if (!form.texts.isEmpty()) {
+		if (first.average()) {
+			Forms.focusFirst(dialog, form.period);
+		} else if (!form.texts.isEmpty()) {
 			TextField firstField = form.texts.get(0);
 			Forms.focusFirst(dialog, firstField);
 		} else {
@@ -504,7 +693,8 @@ public final class TrainingDialog {
 	private static Dataset findInitial(List<Dataset> datasets, Choice initial) {
 		if (initial != null) {
 			for (Dataset dataset : datasets) {
-				if (dataset.name().equals(initial.dataset().name()) && dataset.kind().equals(initial.dataset().kind())) {
+				Dataset last = initial.dataset();
+				if (dataset.name().equals(last.name()) && dataset.kind().equals(last.kind())) {
 					return dataset;
 				}
 			}

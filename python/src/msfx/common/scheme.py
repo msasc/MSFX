@@ -44,12 +44,16 @@ class Setting:
         type: The type, ``INTEGER`` or ``NUMBER``.
         label: The label of its field.
         description: What it means, the tip of its field.
+        periods: The periods of the average that the value proposed takes, for
+            TRX to propose it by the average chosen, or None if the value
+            proposed does not depend on it.
     """
 
     name: str
     type: str
     label: str
     description: str
+    periods: int | None = None
 
     def describe(self, value: Any) -> dict[str, Any]:
         """Describes the setting with a value, for TRX.
@@ -58,7 +62,7 @@ class Setting:
             value: The value proposed.
 
         Returns:
-            The name, type, label, description and value.
+            The name, type, label, description, value and periods.
         """
         content = {
             "name": self.name,
@@ -66,8 +70,60 @@ class Setting:
             "label": self.label,
             "description": self.description,
             "value": value,
+            "periods": self.periods,
         }
         return content
+
+
+def check_values(
+    settings: tuple[Setting, ...], lowest: dict[str, float], excluded: tuple[str, ...], values: dict[str, Any]
+) -> list[str]:
+    """Checks the type and the range of the value of each setting.
+
+    Args:
+        settings: The settings.
+        lowest: The lowest value of each setting, by name.
+        excluded: The settings whose lowest value is excluded, numbers.
+        values: The values, by name.
+
+    Returns:
+        The problems, in plain words.
+    """
+    problems = []
+    for setting in settings:
+        value = values.get(setting.name)
+        least = lowest[setting.name]
+        if setting.type == INTEGER:
+            right = isinstance(value, int) and not isinstance(value, bool) and value >= least
+            if not right:
+                problems.append(f"{setting.label}: a whole number of at least {least}")
+            continue
+        number = isinstance(value, int | float) and not isinstance(value, bool)
+        if setting.name in excluded:
+            right = number and value > least
+            if not right:
+                problems.append(f"{setting.label}: a number greater than {least}")
+            continue
+        right = number and value >= least
+        if not right:
+            problems.append(f"{setting.label}: a number of at least {least}")
+    return problems
+
+
+@dataclass(frozen=True)
+class Request:
+    """What TRX asks to validate or to run.
+
+    Attributes:
+        dataset: The name of the dataset, of a kind of the scheme.
+        values: The values of the settings by name.
+        average: The average to forecast with its weights, as TRX gives it, for
+            the schemes that need one; None otherwise.
+    """
+
+    dataset: str
+    values: dict[str, Any]
+    average: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -104,14 +160,15 @@ class Scheme:
         name: The name, the folder of its runs.
         kinds: The kinds of the datasets it trains on.
         propose: Gives the settings proposed for a dataset, from its manifest.
-        validate: Validates the settings of a run: the root, the dataset and the
-            values by name.
-        run: Runs: the root, the dataset, the values by name and the progress;
-            returns the folder of the run.
+        validate: Validates a run: the root of the data and the request.
+        run: Runs: the root of the data, the request and the progress; returns
+            the folder of the run.
+        average: Whether its runs need an average, chosen in TRX.
     """
 
     name: str
     kinds: tuple[str, ...]
     propose: Callable[[dict[str, Any]], list[dict[str, Any]]]
-    validate: Callable[[Path, str, dict[str, Any]], Validation]
-    run: Callable[[Path, str, dict[str, Any], Progress], Path]
+    validate: Callable[[Path, Request], Validation]
+    run: Callable[[Path, Request, Progress], Path]
+    average: bool = False

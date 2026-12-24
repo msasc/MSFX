@@ -126,3 +126,14 @@ several training scenarios show them.
 - With a horizon of 1.5 widths the far bars of the forecast lie past
   everything known at t: their skill is expected near zero, and the skill per
   bar shows where it ends for each curve.
+
+## Note, 2026-12-24: the average in the request
+
+- The request of `validate` and `run` has a fourth entry, `average`: the
+  average to train with its weights, computed by the library, or null for a
+  scheme that needs none ([0040](0040-one-dataset-of-prices.md)). `datasets`
+  tells for each dataset whether it needs one.
+- `datasets` lists in the order of the schemes, the datasets that nothing
+  trains on at the end.
+- A setting can be proposed as a number of periods of the average (`periods`),
+  so the dialog proposes it again when the average changes.

@@ -44,3 +44,5 @@ its file with the status "Superseded by NNNN".
 | [0036](0036-training-launched-from-trx.md) | Training launched from TRX, Python as the engine | 2026-12-22 |
 | [0037](0037-forecast-on-the-chart.md) | The forecast on the chart, models back from Python as ONNX | 2026-12-22 |
 | [0038](0038-drawings-on-the-chart.md) | Drawings on the chart | 2026-12-23 |
+| [0039](0039-forecast-of-an-average-from-the-closes.md) | The forecast of an average from the closes, a line and a range | 2026-12-24 |
+| [0040](0040-one-dataset-of-prices.md) | One dataset of prices per series, the average given with the training | 2026-12-24 |

@@ -23,13 +23,16 @@ import ai.onnxruntime.OnnxValue;
 import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OrtSession;
+import msfx.lib.ui.chart.forecast.ForecastInput;
+import msfx.lib.ui.chart.forecast.ForecastValues;
 import msfx.lib.ui.chart.forecast.Forecaster;
 
 /**
- * A model trained in Python, run with ONNX Runtime on the CPU (ADR 0037): the
- * file of the model, its weights beside it, opened once in a session that is
- * kept, since a session can run from any thread. The same version of ONNX
- * Runtime as the Python module checks the file when it is exported.
+ * A model of the forecast scheme, trained in Python on the points of a curve
+ * (ADR 0032), run with ONNX Runtime on the CPU (ADR 0037): the file of the
+ * model, its weights beside it, opened once in a session that is kept, since a
+ * session can run from any thread. The same version of ONNX Runtime as the
+ * Python module checks the file when it is exported.
  *
  * @author Miquel Sas
  */
@@ -44,7 +47,7 @@ public class OnnxForecaster implements Forecaster {
 	 */
 	private final OrtSession session;
 	/**
-	 * The name of the input, the curves known.
+	 * The name of the input, the curve known.
 	 */
 	private final String input;
 
@@ -63,19 +66,29 @@ public class OnnxForecaster implements Forecaster {
 	}
 
 	/**
-	 * Runs the model on a batch of curves.
+	 * Runs the model on the curve known.
 	 *
-	 * @param curves The curves as known at their bars, one row each.
-	 * @return The forecasts, one row each, as prices.
+	 * @param known What is known at the bar.
+	 * @return The forecast, without a range.
 	 * @throws OrtException If the model can not be run.
 	 */
 	@Override
-	public float[][] forecast(float[][] curves) throws OrtException {
+	public ForecastValues forecast(ForecastInput known) throws OrtException {
+		double[] curve = known.curve();
+		float[][] curves = new float[1][curve.length];
+		for (int k = 0; k < curve.length; k++) {
+			curves[0][k] = (float) curve[k];
+		}
 		try (OnnxTensor tensor = OnnxTensor.createTensor(environment, curves);
 				OrtSession.Result result = session.run(Map.of(input, tensor))) {
 			OnnxValue output = result.get(0);
 			float[][] forecasts = (float[][]) output.getValue();
-			return forecasts;
+			double[] values = new double[forecasts[0].length];
+			for (int k = 0; k < values.length; k++) {
+				values[k] = forecasts[0][k];
+			}
+			ForecastValues answer = ForecastValues.withoutRange(values);
+			return answer;
 		}
 	}
 }

@@ -66,3 +66,10 @@ for them without designing them ahead.
 - A new scheme adds a package beside `forecast`, and a new kind of data a
   reader in `data`; a second scheme that needs the same thing as the first
   takes it into `common` when it comes.
+
+## Note, 2026-12-24: a second scheme
+
+`msfx.averages` is the second scheme
+([0039](0039-forecast-of-an-average-from-the-closes.md)), with the reader
+`msfx.data.prices` ([0040](0040-one-dataset-of-prices.md)). What both need went to `common`: `schedule`, that was in
+`forecast`, and `factors`, the factors of the width turned into bars.
