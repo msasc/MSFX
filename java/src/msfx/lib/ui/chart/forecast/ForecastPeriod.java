@@ -15,10 +15,8 @@
  */
 package msfx.lib.ui.chart.forecast;
 
-import javafx.scene.paint.Color;
 import msfx.lib.app.LibTexts;
 import msfx.lib.app.Text;
-import msfx.lib.ui.chart.ChartStyle;
 
 /**
  * The periods of the calendar cut of the data a model was trained on, by their
@@ -56,20 +54,5 @@ public enum ForecastPeriod {
 				yield LibTexts.Chart.PERIOD_TEST;
 		};
 		return name;
-	}
-
-	/**
-	 * @return The color of the shading of the period, opaque.
-	 */
-	public Color getColor() {
-		Color color = switch (this) {
-			case TRAINING:
-				yield ChartStyle.PERIOD_TRAINING;
-			case VALIDATION:
-				yield ChartStyle.PERIOD_VALIDATION;
-			case TEST:
-				yield ChartStyle.PERIOD_TEST;
-		};
-		return color;
 	}
 }

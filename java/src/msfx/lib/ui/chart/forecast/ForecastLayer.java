@@ -15,10 +15,8 @@
  */
 package msfx.lib.ui.chart.forecast;
 
-import javafx.geometry.VPos;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
-import javafx.scene.text.TextAlignment;
 import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
@@ -35,9 +33,6 @@ import msfx.lib.ui.chart.TimeScale;
  * The layer of the forecast of a model at a bar t, chosen with a click, over
  * the bars of the chart (see {@link Forecast}):
  * <ul>
- * <li>the periods of the data the model was trained on, if wanted, shaded
- * across the height of the pane in the color of their role, with their names
- * at the top: at a glance, which bars the model learned;</li>
  * <li>the context, the bars the model is given, lightly shaded, and a line at
  * t;</li>
  * <li>the curve as known at t, dashed;</li>
@@ -50,7 +45,7 @@ import msfx.lib.ui.chart.TimeScale;
  * </ul>
  * The forecast is computed when the bar changes, on the next read, and kept:
  * the bars of the history do not change. Its visible values take part in
- * fitting the price scale. Without a bar, only the periods are drawn.
+ * fitting the price scale. Without a bar, nothing is drawn.
  *
  * @author Miquel Sas
  */
@@ -68,11 +63,6 @@ public class ForecastLayer extends ChartLayer {
 	 * The dashes of the curve known at t, in pixels.
 	 */
 	private static final double[] DASHES = { 4, 4 };
-	/**
-	 * The space of the names of the periods from the top and the left of their
-	 * band, in pixels.
-	 */
-	private static final double LABEL_MARGIN = 4;
 
 	/**
 	 * The source of the bars.
@@ -86,10 +76,6 @@ public class ForecastLayer extends ChartLayer {
 	 * The forecaster of the model.
 	 */
 	private final Forecaster forecaster;
-	/**
-	 * Whether the periods of the training are shaded.
-	 */
-	private final boolean shadePeriods;
 	/**
 	 * The slot of the first bar of the series, read once, or null before the
 	 * first read.
@@ -127,16 +113,14 @@ public class ForecastLayer extends ChartLayer {
 	/**
 	 * Creates the layer of a model, without a bar yet.
 	 *
-	 * @param source       The source of the bars.
-	 * @param model        The model.
-	 * @param forecaster   The forecaster of the model.
-	 * @param shadePeriods Whether the periods of the training are shaded.
+	 * @param source     The source of the bars.
+	 * @param model      The model.
+	 * @param forecaster The forecaster of the model.
 	 */
-	public ForecastLayer(BarSource source, ForecastModel model, Forecaster forecaster, boolean shadePeriods) {
+	public ForecastLayer(BarSource source, ForecastModel model, Forecaster forecaster) {
 		this.source = source;
 		this.model = model;
 		this.forecaster = forecaster;
-		this.shadePeriods = shadePeriods;
 	}
 
 	/**
@@ -289,7 +273,7 @@ public class ForecastLayer extends ChartLayer {
 	}
 
 	/**
-	 * Draws the periods, if shaded, and the forecast at the bar chosen.
+	 * Draws the forecast at the bar chosen.
 	 *
 	 * @param gc         The graphics context of the canvas.
 	 * @param timeScale  The time scale.
@@ -297,9 +281,6 @@ public class ForecastLayer extends ChartLayer {
 	 */
 	@Override
 	protected void draw(GraphicsContext gc, TimeScale timeScale, PriceScale priceScale) {
-		if (shadePeriods && seriesFirstSlot != null) {
-			drawPeriods(gc, timeScale);
-		}
 		if (forecast == null) {
 			return;
 		}
@@ -365,41 +346,6 @@ public class ForecastLayer extends ChartLayer {
 		Color ends = ChartStyle.FORECAST.deriveColor(0, 1, 1, ChartStyle.FAINT_OPACITY);
 		drawCurve(gc, timeScale, priceScale, slots, highs, columns, ends);
 		drawCurve(gc, timeScale, priceScale, slots, lows, columns, ends);
-	}
-
-	/**
-	 * Shades each period of the training across the height of the pane, in the
-	 * color of its role, with its name at the top left of its band, or of the
-	 * plot band if it starts before.
-	 *
-	 * @param gc        The graphics context of the canvas.
-	 * @param timeScale The time scale.
-	 */
-	private void drawPeriods(GraphicsContext gc, TimeScale timeScale) {
-		Session session = Session.getMaster();
-		long period = source.getPeriod().toMillis();
-		double height = gc.getCanvas().getHeight();
-		double half = timeScale.getSlotWidth() / 2;
-		double plotLeft = timeScale.getPlotLeft();
-		gc.setFont(ChartStyle.FONT);
-		gc.setTextAlign(TextAlignment.LEFT);
-		gc.setTextBaseline(VPos.TOP);
-		for (ForecastModel.Period range : model.periods()) {
-			long firstSlot = Slots.slotOf(range.firstTime(), period);
-			long lastSlot = Slots.slotOf(range.lastTime(), period);
-			double left = timeScale.slotX(firstSlot) - half;
-			double right = timeScale.slotX(lastSlot) + half;
-			Color color = range.period().getColor();
-			Color fill = color.deriveColor(0, 1, 1, ChartStyle.PERIOD_OPACITY);
-			gc.setFill(fill);
-			gc.fillRect(left, 0, right - left, height);
-			String name = session.getString(range.period().getName());
-			double labelX = Math.max(left, plotLeft) + LABEL_MARGIN;
-			if (labelX < right - LABEL_MARGIN) {
-				gc.setFill(color);
-				gc.fillText(name, labelX, LABEL_MARGIN);
-			}
-		}
 	}
 
 	/**

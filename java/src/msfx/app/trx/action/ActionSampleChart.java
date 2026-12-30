@@ -33,13 +33,12 @@ import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 import msfx.lib.ui.chart.BarSource;
 import msfx.lib.ui.chart.ChartView;
-import msfx.lib.ui.chart.forecast.ForecastModels;
 
 /**
  * Opens the chart of a series of quotes chosen in a dialog: the server, the
  * instrument and one of its time frames with quotes, and whether the time
  * axis removes the empty slots. The dialog opens on the choice made last. The
- * chart gets the models trained on its series, for the forecast of its menu.
+ * chart gets all the models trained, for the forecast of its menu.
  * First stage, a sample, until there are utilities to select from tables.
  *
  * @author Miquel Sas
@@ -102,11 +101,7 @@ public class ActionSampleChart extends Action {
 		title.append(chosen.instrumentId());
 		title.append(" ");
 		title.append(chosen.timeFrameId());
-		String serverId = chosen.serverId();
-		String instrumentId = chosen.instrumentId();
-		String timeFrameId = chosen.timeFrameId();
-		ForecastModels models = catalog.forSeries(serverId, instrumentId, timeFrameId);
-		ChartView view = new ChartView(desktop, title.toString(), source, choice.mode(), models);
+		ChartView view = new ChartView(desktop, title.toString(), source, choice.mode(), catalog);
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 	}

@@ -25,7 +25,6 @@ import java.util.Optional;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.scene.control.ButtonType;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
@@ -39,11 +38,11 @@ import msfx.lib.ui.Forms;
 import msfx.lib.ui.chart.ChartStyle;
 
 /**
- * The dialog that chooses the model of a forecast among those trained on the
- * series of the chart: a drop-down of the models, the newest first, and under
- * it what the chosen one is: its context and horizon, the dates of its
- * periods, and its measures on the test period, a dash for those it does not
- * have. A check box shades the periods on the chart, on by default.
+ * The dialog that chooses the model of a forecast: a drop-down of the models,
+ * of any series, the newest first, and under it what the chosen one is: its
+ * context and horizon, the dates of its periods, and its measures on the test
+ * period, a dash for those it does not have. The periods and the measures are
+ * those of the series it was trained on.
  *
  * @author Miquel Sas
  */
@@ -56,22 +55,13 @@ public final class ForecastDialog {
 	private static final double COMBO_WIDTH = 360;
 
 	/**
-	 * What the dialog chooses.
-	 *
-	 * @param model        The model.
-	 * @param shadePeriods Whether the periods of the training are shaded.
-	 */
-	public record Choice(ForecastModel model, boolean shadePeriods) {
-	}
-
-	/**
 	 * Shows the dialog and waits until it is closed.
 	 *
 	 * @param owner  The window that owns the dialog.
 	 * @param models The models, not empty, the newest first.
-	 * @return The choice, or null if the dialog was cancelled.
+	 * @return The model chosen, or null if the dialog was cancelled.
 	 */
-	public static Choice ask(Window owner, List<ForecastModel> models) {
+	public static ForecastModel ask(Window owner, List<ForecastModel> models) {
 		Session session = Session.getMaster();
 		ComboBox<ForecastModel> combo = new ComboBox<>();
 		StringConverter<ForecastModel> names = new StringConverter<>() {
@@ -108,10 +98,6 @@ public final class ForecastDialog {
 		ForecastModel first = models.get(0);
 		combo.setValue(first);
 
-		String shadeText = session.getString(LibTexts.Chart.FORECAST_SHADE);
-		CheckBox shade = new CheckBox(shadeText);
-		shade.setSelected(true);
-
 		GridPane grid = new GridPane();
 		grid.setHgap(10);
 		grid.setVgap(10);
@@ -127,7 +113,6 @@ public final class ForecastDialog {
 		grid.addRow(4, new Label(priceHeldText), priceHeld);
 		String rangeText = session.getString(LibTexts.Chart.FORECAST_RANGE);
 		grid.addRow(5, new Label(rangeText), range);
-		grid.add(shade, 1, 6);
 
 		String title = session.getString(LibTexts.Chart.TOOL_FORECAST);
 		Dialog<ButtonType> dialog = new Dialog<>();
@@ -145,9 +130,7 @@ public final class ForecastDialog {
 			return null;
 		}
 		ForecastModel model = combo.getValue();
-		boolean shadePeriods = shade.isSelected();
-		Choice choice = new Choice(model, shadePeriods);
-		return choice;
+		return model;
 	}
 
 	/**

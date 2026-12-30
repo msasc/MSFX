@@ -18,16 +18,16 @@ package msfx.lib.ui.chart.forecast;
 import java.util.List;
 
 /**
- * The models that forecast the series of a chart, given to the chart by the
+ * The models that forecast on a chart, of any series, given to the chart by the
  * application, which knows where the models are and how they run: the narrow
- * interface between the chart and the training (ADR 0037).
+ * interface between the chart and the training (ADR 0037, 0043).
  *
  * @author Miquel Sas
  */
 public interface ForecastModels {
 
 	/**
-	 * Lists the models trained on the series of the chart.
+	 * Lists the models, whatever series they were trained on.
 	 *
 	 * @return The models, the newest first, empty if there are none.
 	 * @throws Exception If the models can not be read.

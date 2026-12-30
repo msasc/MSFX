@@ -205,7 +205,7 @@ public class ChartView extends View {
 	 * @param title   The title.
 	 * @param source  The source of the bars.
 	 * @param mode    The slots of the time axis, all or only those with a bar.
-	 * @param models  The models that forecast the series, given by the
+	 * @param models  The models to forecast with, given by the
 	 *                application, or {@link ForecastModels#none()}.
 	 */
 	public ChartView(Desktop desktop, String title, BarSource source, TimeAxisMode mode, ForecastModels models) {
@@ -221,7 +221,7 @@ public class ChartView extends View {
 	 * @param desktop The desktop, to report the exceptions of the menu.
 	 * @param pane    The pane.
 	 * @param title   The title of the view, the name of the series.
-	 * @param models  The models that forecast the series.
+	 * @param models  The models to forecast with.
 	 * @return The layout, the content of the view.
 	 */
 	private static BorderPane layout(Desktop desktop, ChartPane pane, String title, ForecastModels models) {
@@ -351,7 +351,7 @@ public class ChartView extends View {
 	 * @param pane    The pane where the objects are installed.
 	 * @param chart   The node of the image, the pane with its axes.
 	 * @param title   The title of the view, the name of the series.
-	 * @param models  The models that forecast the series.
+	 * @param models  The models to forecast with.
 	 * @return The menu.
 	 */
 	private static ContextMenu createMenu(Desktop desktop, ChartPane pane, Node chart, String title,
@@ -419,13 +419,13 @@ public class ChartView extends View {
 	}
 
 	/**
-	 * Lists the models trained on the series, asks for one and installs its
-	 * forecast, whose tool waits for the click of a bar. Without models, says
-	 * so. An exception listing or opening the models is reported.
+	 * Lists the models, asks for one and installs its forecast, whose tool waits
+	 * for the click of a bar. Without models, says so. An exception listing or
+	 * opening the models is reported.
 	 *
 	 * @param desktop The desktop, to report an exception.
 	 * @param pane    The pane where the forecast is installed.
-	 * @param models  The models that forecast the series.
+	 * @param models  The models.
 	 */
 	private static void chooseForecast(Desktop desktop, ChartPane pane, ForecastModels models) {
 		Session session = Session.getMaster();
@@ -449,11 +449,10 @@ public class ChartView extends View {
 			alert.showAndWait();
 			return;
 		}
-		ForecastDialog.Choice choice = ForecastDialog.ask(owner, listed);
-		if (choice == null) {
+		ForecastModel model = ForecastDialog.ask(owner, listed);
+		if (model == null) {
 			return;
 		}
-		ForecastModel model = choice.model();
 		Forecaster forecaster;
 		try {
 			forecaster = models.open(model);
@@ -461,7 +460,7 @@ public class ChartView extends View {
 			desktop.report(source, exc);
 			return;
 		}
-		pane.installForecast(model, forecaster, choice.shadePeriods());
+		pane.installForecast(model, forecaster);
 	}
 
 	/**

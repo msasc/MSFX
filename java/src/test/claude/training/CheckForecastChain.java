@@ -16,6 +16,7 @@
 
 package test.claude.training;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -29,7 +30,6 @@ import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.ui.chart.Slots;
 import msfx.lib.ui.chart.forecast.Forecast;
 import msfx.lib.ui.chart.forecast.ForecastModel;
-import msfx.lib.ui.chart.forecast.ForecastModels;
 import msfx.lib.ui.chart.forecast.Forecaster;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONEntry;
@@ -104,8 +104,16 @@ public class CheckForecastChain {
 		String serverId = series.serverId();
 		String instrumentId = series.instrumentId();
 		String timeFrameId = series.timeFrameId();
-		ForecastModels models = catalog.forSeries(serverId, instrumentId, timeFrameId);
-		List<ForecastModel> listed = models.list();
+		List<ForecastModel> listed = new ArrayList<>();
+		for (ForecastModel model : catalog.list()) {
+			JSONObject trained = ModelCatalog.readContract(model.name()).get("series").getObject();
+			boolean same = serverId.equals(trained.get("server").getString())
+					&& instrumentId.equals(trained.get("instrument").getString())
+					&& timeFrameId.equals(trained.get("timeFrame").getString());
+			if (same) {
+				listed.add(model);
+			}
+		}
 		if (listed.isEmpty()) {
 			return 0;
 		}
@@ -115,7 +123,7 @@ public class CheckForecastChain {
 		long seriesLastSlot = Slots.slotOf(source.getLastTime(), period);
 		boolean passed = true;
 		for (ForecastModel model : listed) {
-			Forecaster forecaster = models.open(model);
+			Forecaster forecaster = catalog.open(model);
 			JSONObject contract = ModelCatalog.readContract(model.name());
 			JSONArray checks = contract.get("checks").getArray();
 			for (JSONEntry entry : checks) {

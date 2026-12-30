@@ -453,15 +453,10 @@ public final class LibTexts {
 		 */
 		public static final Text FORECAST_MODEL = new Text("lib.chart.forecast.model", "Model");
 		/**
-		 * The check box that shades the periods of the training.
-		 */
-		public static final Text FORECAST_SHADE = new Text("lib.chart.forecast.shade",
-				"Shade the training, validation and test periods");
-		/**
-		 * The message when no model was trained on the series of the chart.
+		 * The message when there are no models to forecast with.
 		 */
 		public static final Text FORECAST_NO_MODELS = new Text("lib.chart.forecast.no_models",
-				"There are no models trained on this series.");
+				"There are no trained models.");
 		/**
 		 * The context and the horizon of a model, in the dialog.
 		 */

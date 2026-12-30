@@ -70,13 +70,13 @@ desktop and task concurrency packages) must be as well defined as possible.
   chart menu also saves the chart as a PNG (`util.Images`, no AWT);
   `ui.chart.forecast` (ADR 0037): the forecast of a model at a bar chosen
   with a click, Tools > Forecast...: `ForecastModels` and `Forecaster`, the
-  narrow interfaces the application implements (the models of the series of
-  the chart, running one), `ForecastModel` and `ForecastPeriod`,
+  narrow interfaces the application implements (the models, of any series,
+  running one), `ForecastModel` and `ForecastPeriod`,
   `ForecastInput` (the closes known at t and the time) and
   `ForecastValues` (the line, and its range if the model has one),
   `ForecastDialog` (the choice of the model), `Forecast` (the curve up to t,
-  the forecast and the curve that came later, without JavaFX), `ForecastLayer` (the periods of the training shaded, the
-  context, the curve, the forecast and its range);
+  the forecast and the curve that came later, without JavaFX),
+  `ForecastLayer` (the context, the curve, the forecast and its range);
   `ui.chart.drawings` (ADR 0038): the drawings of the menu of the chart,
   `DrawingKind` (the closed list: vertical and horizontal lines and segments,
   horizontal line from bar, trend line, vertical and horizontal rules,
@@ -120,7 +120,7 @@ desktop and task concurrency packages) must be as well defined as possible.
   `TaskTrainModel` (a run, its progress and its stop), launched by
   `app.trx.action.ActionTrainModel` (Training > Train a model, a pool of
   two); the models back on the chart (ADR 0037): `ModelCatalog` (the models
-  of a series from the contracts of the runs, one session per model) and
+  of any series from the contracts of the runs, one session per model) and
   `OnnxAverageForecaster` (ONNX Runtime), given to the charts by
   `ActionSampleChart`.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
@@ -162,9 +162,16 @@ desktop and task concurrency packages) must be as well defined as possible.
   `model` (`AverageForecaster`: the line by arithmetic, its optional
   correction, the range), `measures` (against the average held, the price
   held, and a range of fixed width, with intervals by blocks), `train`,
-  `scheme`. Experiments, trading
-  and portfolio schemes come as packages beside it when their work
-  starts. The tests share small synthetic datasets of prices, with averages
+  `scheme`; `experiments` (ADR 0042), questions answered once, never launched
+  from TRX, one package each: `direction`, the search for the direction of the
+  price, stage 1, from the closes of other currencies (discarded on
+  2026-12-24: no gain), its rules and results in
+  [docs/direction-search.md](docs/direction-search.md): `quotes` (the mid prices
+  from the files of Dukascopy, the closed period dropped as it is read),
+  `samples`, `linear`, `network`, `judge` (the gain and the rules), `planted`
+  (prices with a direction planted, to check the method), `stage`, `run`
+  (`planted` and `real`). Trading and portfolio schemes come as packages beside
+  them when their work starts. The tests share small synthetic datasets of prices, with averages
   and their weights (`tests/small_averages.py`). How the whole forecast system
   works, for a reader new to it: [docs/forecast-system.md](docs/forecast-system.md).
   Tests in `python/tests`, run with `uv run pytest`, and with
@@ -230,7 +237,10 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   end revised at each validation, a closed list of schemes by the kind of
   the dataset, the root of the data and the module found in the class path
   and passed to Python, two runs at a time
-  ([0036](docs/adr/0036-training-launched-from-trx.md)).
+  ([0036](docs/adr/0036-training-launched-from-trx.md)). Experiments apart from
+  the schemes: never launched from TRX, their data may stay out of the
+  database, their rules written before any result
+  ([0042](docs/adr/0042-experiments-apart-from-the-schemes.md)).
 - **Sessions.** Self-contained, nothing shared between them; a static
   registry by identifier, the desktop session as `MASTER`
   ([0012](docs/adr/0012-sessions-self-contained.md)). Desktop code uses
@@ -314,11 +324,11 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   at a bar chosen with a click: the models come back from Python as ONNX
   files run with ONNX Runtime in Java, the same version as Python's, their
   contract standing alone with check samples; the chart reaches them
-  through narrow interfaces the application implements, the models of its
-  own series (server, instrument, time frame); the periods of the training
-  shaded with their names; the pan goes past the last bar into empty space,
-  the margin at the right the minimum
-  ([0037](docs/adr/0037-forecast-on-the-chart.md)). Drawings from a menu of
+  through narrow interfaces the application implements; the pan goes past the
+  last bar into empty space, the margin at the right the minimum
+  ([0037](docs/adr/0037-forecast-on-the-chart.md)); every model of an average
+  on the chart of any series, run on the bars of the chart, the periods of the
+  training not shaded ([0043](docs/adr/0043-models-on-any-series.md)). Drawings from a menu of
   the chart, anchored to bars and prices: a click places one of one point, a
   drag one of two, with the bar or the price of the first point kept by the
   vertical and horizontal kinds; the tool ends once placed; one layer on top
@@ -356,8 +366,11 @@ the fixed rows of `TIME_FRAMES` are inserted; exiting the application with
 an execution running; pause and the two-level progress of the execution
 view; the gain of two training runs at a time, to measure on longer runs;
 forecasts along a range of bars and several models at a time on a chart;
+one model of an average trained on several instruments and time frames, a
+possible enhancement of the range (docs/forecast-system.md, section 14);
 the forecast of the waves, the spread of two averages; what could foresee the
-direction of the price, since the closes of the series alone did not;
+direction of the price, since neither the closes of the series alone nor
+those of other currencies did;
 the dates of the future bars across weekends and nights; the calendar cut
 when models of several instruments are combined (per series by shares for
 now); the daily bars of the test server rebuilt from the hourly ones, before

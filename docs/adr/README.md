@@ -47,3 +47,5 @@ its file with the status "Superseded by NNNN".
 | [0039](0039-forecast-of-an-average-from-the-closes.md) | The forecast of an average from the closes, a line and a range | 2026-12-24 |
 | [0040](0040-one-dataset-of-prices.md) | One dataset of prices per series, the average given with the training | 2026-12-24 |
 | [0041](0041-no-training-of-the-trend-spine.md) | The trend spine is not trained: one scheme, the averages | 2026-12-24 |
+| [0042](0042-experiments-apart-from-the-schemes.md) | Experiments apart from the schemes, their rules fixed beforehand | 2026-12-24 |
+| [0043](0043-models-on-any-series.md) | A model forecasts on the chart of any series, no shaded periods | 2026-12-24 |

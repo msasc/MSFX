@@ -2,7 +2,9 @@
 
 - Date: 2026-12-22
 - Status: Accepted; contracts of format 3, the curve of any indicator of the
-  chart, see the note of 2026-12-23 at the end
+  chart, see the note of 2026-12-23 at the end; amended by
+  [0043](0043-models-on-any-series.md): every model on any series, the periods
+  of the training not shaded
 
 ## Context
 

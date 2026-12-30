@@ -24,16 +24,18 @@ import msfx.lib.ui.chart.indicators.Indicator;
  * The curve is the first line of an indicator that looks only back, an average
  * of the closes (ADR 0039). The model is given the closes known at a bar t over
  * its context, and answers the curve from t + 1 to the horizon, with a range if
- * it gives one.
+ * it gives one. It counts in bars and works in units of the volatility, so it
+ * forecasts any series, not only the one it was trained on (ADR 0043).
  *
- * @param name    The name of the model, unique among those of a series, like
- *                the name of its training run.
+ * @param name    The name of the model, unique, like the name of its training
+ *                run.
  * @param curve   The indicator whose first line is the curve; it looks only
  *                back.
  * @param context The bars the model is given, up to t included.
  * @param horizon The bars after t forecast.
  * @param periods The periods of the data the model was trained on.
- * @param test    How the model did on the test period.
+ * @param test    How the model did on the test period of the series it was
+ *                trained on.
  * @author Miquel Sas
  */
 public record ForecastModel(String name, Indicator curve, int context, int horizon, List<Period> periods,

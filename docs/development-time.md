@@ -45,8 +45,9 @@ away from the computer, which earlier developments needed too.
 | 2026-12-23, from 12:17 | 1.25 h | the least-squares strategies of curve fitting analysed (the WMA as the regression line read a third of its window back, zero lag paid with overshoot); the exponential, weighted and least-squares moving averages on the chart, in a package of the averages; a smoothing of the moving averages, a weighted average of their values |
 | 2026-12-24, from 09:25 | 2 h | the forecast of an average that looks only back (ADR 0039), a second training scheme: measured first that the price held can not be beaten from the closes alone; the line by arithmetic with the weights of the average, a learned range that holds it 8 times out of 10, an optional correction with its guard, the range drawn on the chart; the bars back and the horizon as a fraction of them; one dataset of prices per series, the average chosen when training and its weights given by the library (ADR 0040); the long search for the direction of the price explained |
 | 2026-12-24, from 15:48 | 0.5 h | the trend spine taken out of the datasets and the training, with the whole first scheme (ADR 0041), only an indicator of the chart now; the guide of the forecast system rewritten around the averages |
+| 2026-12-24, from 16:14 | 2.75 h | the search for the direction of the price, stage 1, from the closes of other currencies, as an experiment apart from the schemes (ADR 0042): its rules written first, the method checked on planted prices, discarded for no gain; every model of an average on the chart of any series, the periods of the training not shaded any more (ADR 0043) |
 
-**Total: 90.5 h.**
+**Total: 93.25 h.**
 
 ## Size of the code
 

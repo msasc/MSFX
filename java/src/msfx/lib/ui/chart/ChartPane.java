@@ -1231,15 +1231,14 @@ class ChartPane extends Pane {
 	 * replacing the forecast installed before, and activates its tool, so the
 	 * next click chooses its bar.
 	 *
-	 * @param model        The model.
-	 * @param forecaster   The forecaster of the model.
-	 * @param shadePeriods Whether the periods of the training are shaded.
+	 * @param model      The model.
+	 * @param forecaster The forecaster of the model.
 	 */
-	void installForecast(ForecastModel model, Forecaster forecaster, boolean shadePeriods) {
+	void installForecast(ForecastModel model, Forecaster forecaster) {
 		if (forecastLayer != null) {
 			removeForecast();
 		}
-		ForecastLayer layer = new ForecastLayer(source, model, forecaster, shadePeriods);
+		ForecastLayer layer = new ForecastLayer(source, model, forecaster);
 		forecastLayer = layer;
 		addLayer(layer);
 		activateForecast();

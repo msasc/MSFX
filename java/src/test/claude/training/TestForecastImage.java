@@ -68,7 +68,6 @@ import msfx.lib.ui.DockManager;
 import msfx.lib.ui.chart.ChartView;
 import msfx.lib.ui.chart.TimeAxisMode;
 import msfx.lib.ui.chart.forecast.ForecastModel;
-import msfx.lib.ui.chart.forecast.ForecastModels;
 import msfx.lib.util.Images;
 
 /**
@@ -77,11 +76,12 @@ import msfx.lib.util.Images;
  * the forecast, chosen from the tools of the menu of the chart; a click on the
  * last bar and a pan into the space after it, where the forecast goes on; a
  * click on a bar of the test period; a click too close to the start, with its
- * hint; and the periods of the training, zoomed out. The class path holds the
- * root of the training data with a model of EURUSD H01 of the test server.
- * Launched from the module path of JavaFX, with the file of the image as
- * argument: each step adds its name to it; a second argument, optional, a part
- * of the name of the model to choose, the newest otherwise.
+ * hint; and the forecast zoomed out. The class path holds the root of the
+ * training data with some model. Launched from the module path of JavaFX, with
+ * the file of the image as argument: each step adds its name to it; optional, a
+ * part of the name of the model to choose, the newest otherwise, and the
+ * instrument and the time frame of the chart, of the test server, EURUSD H01
+ * otherwise, of the series of the model or not.
  *
  * @author Miquel Sas
  */
@@ -116,23 +116,29 @@ public class TestForecastImage extends Application {
 		List<String> arguments = getParameters().getRaw();
 		path = arguments.get(0);
 		modelName = arguments.size() > 1 ? arguments.get(1) : null;
+		String instrumentId = arguments.size() > 2 ? arguments.get(2) : "EURUSD";
+		String timeFrameId = arguments.size() > 3 ? arguments.get(3) : "H01";
 		db = new DBEngineSQLServer();
 		db.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
 		db.addSchema(CatalogProviderTRX.SCHEMA_DAT);
 		db.getCatalog().addProvider(new CatalogProviderTRX());
 		QuotesBarSource source;
 		try {
-			source = new QuotesBarSource(db, "TD", "EURUSD", "H01");
+			source = new QuotesBarSource(db, "TD", instrumentId, timeFrameId);
 		} catch (SQLException exc) {
 			exc.printStackTrace();
 			Platform.exit();
 			return;
 		}
 		ModelCatalog catalog = new ModelCatalog();
-		ForecastModels models = catalog.forSeries("TD", "EURUSD", "H01");
+		StringBuilder title = new StringBuilder();
+		title.append("TD ");
+		title.append(instrumentId);
+		title.append(" ");
+		title.append(timeFrameId);
 
 		Desktop desktop = new Desktop(stage, 1200, 700);
-		view = new ChartView(desktop, "TD EURUSD H01", source, TimeAxisMode.BAR_SLOTS, models);
+		view = new ChartView(desktop, title.toString(), source, TimeAxisMode.BAR_SLOTS, catalog);
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 		stage.setX(-3000);
@@ -165,7 +171,7 @@ public class TestForecastImage extends Application {
 			}
 		}));
 		steps.add(step(1500, () -> {
-			save(view.getContent(), "periods");
+			save(view.getContent(), "zoomed-out");
 			db.close();
 			Platform.exit();
 		}));

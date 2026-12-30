@@ -193,14 +193,17 @@ the skill, and some test positions with their forecasts for Java to check.
      is measured and exported as at a normal end.
    - Two runs at a time share the GPU; a third waits for a free place.
 3. **Look at it** (the chart's Tools > Forecast..., ADR
-   [0037](adr/0037-forecast-on-the-chart.md)): the chart lists the models
-   trained on its series. A click on a bar *t* draws the bars the model sees,
+   [0037](adr/0037-forecast-on-the-chart.md)): the chart lists all the models,
+   whatever series they were trained on (ADR
+   [0043](adr/0043-models-on-any-series.md)). A click on a bar *t* draws the bars the model sees,
    lightly shaded; the average up to *t*, dashed; the line and its range; and
    the average that came later, faint, to compare. At the last bars the
    forecast goes into the empty space after them.
 
-The periods of the training are shaded with their names: a forecast in the
-training period proves nothing, only the test period is honest. A check
+A model runs on the bars of the chart: its bars back, its average and its bars
+ahead count bars of the chart, not of the series it was trained on. The dialog
+shows the dates of its periods: a forecast in the training period proves
+nothing, only the test period is honest. A check
 (`CheckForecastChain`) runs the whole chain: for the positions of the
 contract, Java reads the closes from QUOTES and finds the forecasts of Python.
 
@@ -373,19 +376,30 @@ with the price held.
   forecasts than larger ones. More values to be tested by the author, and then
   the values proposed in the dialog decided (0.0625 and 1024 today; 0.2 and 64
   suggested, waiting for the author's answer).
+- **The average and its smoothing**: more smoothing gives a better line of a
+  later average, and the gradients, the velocity and the acceleration do not
+  help (section 15). To try first, LSMA 377 smoothed by 89 to 144.
 - **How the runs are identified**, so the author tells them apart: to be
   solved later.
 - **The direction of the price**, from other information than the closes of
-  the same series: the long search explained in section 13, to come back to.
-- **Then the waves**, section 11.
+  the same series: section 13. The first source, other currencies, is
+  discarded; whether to go on is the author's decision.
+- **One model for several series**, a possible enhancement: section 14.
+- **Next sessions: the first proposals of the trading algorithm** by
+  reinforcement learning (plan [4.2](project-plan.md)). What the forecast can
+  give to it, and what to keep in mind, at the end of section 15.
+- **The waves**, section 11, as part of its state.
 - Later: forecasts along a range of bars, and several models at a time on a
   chart.
 - Open: the rebuild of the daily bars from H01.
 
 ## 13. The long search for the direction of the price (proposal)
 
-Explained to the author on 2026-12-24 and noted to come back to it. Nothing
-of it is designed in detail, agreed or built.
+Explained to the author on 2026-12-24. Its design, its rules and its results
+are in [direction-search.md](direction-search.md); this section keeps the idea
+as it was explained. The first stage uses other currencies instead of any
+other instrument, because their prices start in 2003. It is done: the other
+currencies do not tell the direction.
 
 ### The problem it tries to solve
 
@@ -449,3 +463,240 @@ The rules to accept or discard a source are written before starting.
 First a short document to review, without code: the sources in order, the
 instruments, the periods, the rules, and a small first stage. Proposed first
 stage: other instruments on H01, its result deciding whether to go on.
+
+## 14. One model for several series (possible enhancement)
+
+Noted on 2026-12-24 to come back to it. Nothing of it is designed in detail or
+built.
+
+### Where it comes from
+
+The author trained LSMA 377 smoothed by 34 on EURUSD of one hour, and it
+forecasts very similarly on EURUSD of 30 and 5 minutes and on the DAX of 30
+minutes. The idea: a model of one average that trains on several instruments
+and time frames may forecast even better.
+
+### What it can improve, and what not
+
+- **Not the line.** It is arithmetic, the same for every model of the same
+  average, bars back and bars ahead, whatever it was trained on. That is why
+  the forecasts look so similar.
+- **The range**, which is learned. This is how much worse the range of a model
+  is (its pinball loss) than the best one, on the test bars of each series, with
+  WMA 55 smoothed by 5, 220 bars back and 14 ahead:
+
+| Applied to | Model of EURUSD H01 | Model of EURJPY H01 | Model of SP500 M30 |
+|---|---|---|---|
+| EURUSD H01 | best | 0.5 % | 10.5 % |
+| EURJPY H01 | 2.8 % | best | 11.1 % |
+| DAX H01 | 1.2 % | best | 9.0 % |
+| SP500 M30 | 12.8 % | 12 % | best |
+
+Changing the instrument costs little. Changing the time frame seems to cost
+more, probably because of the daily rhythm: 14 bars are 14 hours in one case
+and 7 in the other. There is only one model of 30 minutes in the table, so it
+is not proved, and with a longer horizon the difference may be smaller.
+
+A model of several series is expected to **equal** the one trained on each
+series, not to beat it by much. It would still be useful: each average trained
+once and used on every chart, new instruments and short series included.
+
+### How it would be done
+
+- **All the series mixed**, not one after another: a model that trains on one
+  and then on the next tends to forget the first.
+- **The time frame given to the model**, which today sees only the hour and the
+  day of the week.
+- **The same dates for all the series**: today each one is cut by its own
+  shares, and the model would learn from years that judge it on another series.
+- **The same weight for each series**, or the bars of 5 minutes, 12 for each
+  hour, would dominate.
+- Several time frames of one instrument are the same history seen several
+  times: other instruments add more.
+
+### How it would be judged
+
+| Model | Trained on |
+|---|---|
+| A | only the series it is applied to, as now |
+| B | all the instruments, the same time frame |
+| C | all the instruments and time frames |
+| D | like C, without the instrument it is applied to |
+
+All on the same test bars, with several seeds, by the loss of the range and the
+share of the bars it holds. The question: is the range of B or C as good as
+that of A? If it is, one model per average is enough. If D is close to A, it
+also serves instruments it never saw.
+
+### When it is taken up
+
+First a short design to review, without code. With it comes how the dialog of
+the chart tells the models apart, left open in ADR
+[0043](adr/0043-models-on-any-series.md).
+
+## 15. Tests and conclusions: the overshoot, the gradients and the smoothing
+
+Made on 2026-12-24, from seven forecasts of the author on consecutive bars of
+EURUSD of 5 minutes, LSMA 377 smoothed by 34, 94 bars ahead.
+
+### What was seen
+
+The line goes on along the slope of the average, and fits a swing only once the
+change of gradient is visible. Bar by bar:
+
+| Bar | What the price did after it | The line |
+|---|---|---|
+| 1 | little overall | fits |
+| 2 | kept falling | too high |
+| 3 | turned up | too low |
+| 4 and 5 | kept rising | too low |
+| 6 | fell sharply | too high |
+| 7 | the fall was already in the closes | fits |
+
+When the gradient of the average changes, the turn of the price is already in
+the closes. The line misses in both directions: it goes too far or falls short.
+
+### Test 1: do the gradients help?
+
+The author's idea: compute also the series of the increases of the average
+(its gradients) and train with it. The gradients come from the same closes, so
+they add no data, but they could make a pattern easier to learn.
+
+A linear model and a small network (the mean of three seeds) had to foresee the
+error of the line from the gradients over 5, 21 and 94 bars, their changes, the
+distance from the price to the average and the move of the line. They learned
+on the first 70 % of the bars, the best version of the network was chosen on
+the next 15 %, and this is how much they reduced the squared error on the last
+15 %:
+
+| Series | Linear model | Network |
+|---|---|---|
+| EURUSD M05 | −0.06 % | 0 % (its best version is the untrained one) |
+| EURUSD H01 | +0.01 % | 0 % (its best version is the untrained one) |
+| EURJPY M30 | −0.09 % | −0.37 % |
+| DAX M30 | −0.21 % | −1.42 % |
+
+Below zero the line gets worse. The network gained on the training bars of
+EURJPY and the DAX (0.9 and 1.4 %), and lost on the test: it memorized.
+
+Counted too: when the average has a clear slope and the line goes on along it,
+it goes too far 50 to 52 % of the times, and falls short the rest. The
+overshoots stand out on the chart because the turns are seen afterwards.
+
+**Conclusion: the gradients are not added to the training.** They do not tell
+when the line is going to miss.
+
+### Test 2: another average, more smoothing
+
+The author trained a WMA: the behaviour is similar, and the result improves when
+the smoothing increases. It can be calculated, supposing a price without
+direction. At 94 bars ahead, with the typical move of the price in those bars
+as 100:
+
+| Average | Error of the line | Goes the way of the line | Delay, bars | Overshoot of the average |
+|---|---|---|---|---|
+| LSMA 377, 34 | 42 | 84 % | 11 | 33 % |
+| LSMA 377, 55 | 37 | 86 % | 18 | 33 % |
+| LSMA 377, 89 | 30 | 89 % | 29 | 32 % |
+| LSMA 377, 144 | 22 | 92 % | 48 | 31 % |
+| LSMA 377, 233 | 15 | 94 % | 77 | 27 % |
+| WMA 377, 34 | 22 | 87 % | 136 | 0 % |
+| WMA 377, 89 | 16 | 90 % | 155 | 0 % |
+| WMA 144, 34 | 49 | 78 % | 59 | 0 % |
+
+The delay is the mean age of the closes by their weights. The overshoot is how
+far the average goes beyond a sudden move of the price before coming back: an
+LSMA extends the trend, and its line is right to draw it, because the average
+does it too. A WMA never goes beyond the prices it averages.
+
+**Conclusions:**
+
+- **More smoothing, a better line and a later average.** The closes known weigh
+  more, those to come less. The turns of the price are not foreseen any better:
+  they move the average less.
+- **Smoothing an LSMA is better than changing to a WMA.** LSMA 377, 144 has the
+  error of WMA 377, 34 with about a third of its delay. The price is the
+  overshoot.
+- **A line can be accurate and tell nothing of the future.** The bars ahead less
+  the delay say what is left: 94 − 48 = 46 bars with LSMA 377, 144; with WMA
+  377, 34, 94 − 136, below zero: its line describes a trend that has mostly
+  happened.
+- **To try first:** LSMA 377 with a smoothing from 89 to 144. The delay stays
+  well below the bars ahead and the error falls by a third to a half against 34.
+  Whether the average still turns early enough is for the author to judge.
+
+### Test 3: velocity and acceleration as additional information
+
+The author's idea: compute the velocity of the average (its gradients) and its
+acceleration (the gradients of the gradients), and give both to the network,
+not to be forecast, but to put the emphasis on what changes the curve. In test
+1 it had a few of these values at the bar; here, their whole history over the
+last 512 bars, 64 points of each. LSMA 377 smoothed by 34, 94 bars ahead, the
+bars split 70/15/15, the mean of three seeds.
+
+**Velocity and acceleration do describe the curve**, but the line knows more.
+The skill against the average held, on the test bars, extending the curve
+with the best use of each:
+
+| Series | Velocity | Velocity and acceleration | The line |
+|---|---|---|---|
+| EURUSD M05 | 0.57 | 0.65 | 0.71 |
+| EURJPY M30 | 0.57 | 0.64 | 0.70 |
+| DAX M30 | 0.58 | 0.67 | 0.72 |
+
+The line knows which closes leave the average and their exact weights; velocity
+and acceleration are a summary of that.
+
+**As additional inputs they do not improve the line.** The squared error
+reduced on the test bars; with emphasis, the 30 % of the bars with the most
+acceleration weigh six times more in the training:
+
+| Series | Closes only | With velocity and acceleration | With emphasis |
+|---|---|---|---|
+| EURUSD M05 | 0 % | 0 % | 0 % |
+| EURJPY M30 | +0.07 % | 0 % | 0 % |
+| DAX M30 | −1.05 % | +0.16 % | +0.24 % |
+
+Zero: no trained version was better than the line alone. The gains of EURJPY
+and the DAX are within luck.
+
+**How far it can be trusted.** An effect that depends on velocity and
+acceleration was planted, to see whether the network finds it. In EURUSD M05,
+with 1.7 million bars, it found one of 1 %: if there is something there, it is
+smaller. In the two series of 30 minutes it did not find even one of 2 %: they
+have too few bars, and prove nothing by themselves.
+
+**Conclusion: they are not added to the training of the forecast.** They come
+from closes already seen, and what the line lacks is the closes to come. They
+may serve in another role, below.
+
+### For the trading algorithm
+
+Noted for the first proposals of the reinforcement learning (plan
+[4.2](project-plan.md)), in the next sessions. Nothing of it is decided.
+
+What the forecast can give to the state of the agent:
+
+- the line of the average and its range, how sure it is;
+- the velocity and the acceleration of the average, at the bar and along the
+  line: rising but slowing down is a good description of a situation, though
+  it does not foresee the price;
+- the distance from the price to the average;
+- the spread of two averages, the waves (section 11).
+
+What must be kept in mind:
+
+- **None of it foresees the direction of the price.** Neither the closes of the
+  series, nor those of other currencies, nor the gradients did. The first
+  question for the agent is where a profit could come from then: from how long
+  to stay, when to leave, how much to risk, or from nothing.
+- **A line of the average is not a line of the price.** That the average goes
+  the way of the line 9 times out of 10 does not make a trade win 9 times out
+  of 10: the average was going to move even with the price still.
+- **The costs decide.** The spread almost doubles around 17:00 in New York
+  ([direction-search.md](direction-search.md), section 4), and the prices of
+  the database are only bid.
+- **The same care with luck**: rules written before any result, a trial on
+  prices with nothing to gain and on others with something planted, several
+  periods, and a closed one. In the five currencies of the direction search,
+  2025 and 2026 are not used by that experiment.

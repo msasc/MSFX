@@ -41,9 +41,8 @@ import msfx.lib.util.json.JSONObject;
 /**
  * The models that forecast an average, as the charts of TRX use them: the runs
  * of the scheme of the averages (ADR 0039) in the root of the training data,
- * each with its contract, <code>model.json</code>, and its ONNX file. A chart
- * gets the models of its series, {@link #forSeries(String, String, String)}:
- * the runs whose contract names the same server, instrument and time frame, the
+ * each with its contract, <code>model.json</code>, and its ONNX file. Every
+ * chart gets all of them, whatever series they were trained on (ADR 0043), the
  * newest first. Only contracts of the current format, which carry the series,
  * the periods, the skill and the checks, and name the average by the kind of its
  * indicator, are listed.
@@ -53,7 +52,7 @@ import msfx.lib.util.json.JSONObject;
  *
  * @author Miquel Sas
  */
-public class ModelCatalog {
+public class ModelCatalog implements ForecastModels {
 
 	/**
 	 * The folder of the runs in the root of the training data.
@@ -117,43 +116,15 @@ public class ModelCatalog {
 	}
 
 	/**
-	 * Returns the models of a series, for its charts.
-	 *
-	 * @param serverId     The code of the server.
-	 * @param instrumentId The code of the instrument.
-	 * @param timeFrameId  The code of the time frame.
-	 * @return The models of the series.
-	 */
-	public ForecastModels forSeries(String serverId, String instrumentId, String timeFrameId) {
-		ForecastModels models = new ForecastModels() {
-			@Override
-			public List<ForecastModel> list() throws IOException {
-				List<ForecastModel> listed = listSeries(serverId, instrumentId, timeFrameId);
-				return listed;
-			}
-
-			@Override
-			public Forecaster open(ForecastModel model) throws Exception {
-				Forecaster forecaster = openModel(model);
-				return forecaster;
-			}
-		};
-		return models;
-	}
-
-	/**
-	 * Lists the models of a series, the newest first: the runs are named after
+	 * Lists the models of any series, the newest first: the runs are named after
 	 * the moment they started.
 	 *
-	 * @param serverId     The code of the server.
-	 * @param instrumentId The code of the instrument.
-	 * @param timeFrameId  The code of the time frame.
 	 * @return The models.
 	 * @throws IOException If the root of the training data is not in the class
 	 *                     path, or a contract can not be read.
 	 */
-	private static List<ForecastModel> listSeries(String serverId, String instrumentId, String timeFrameId)
-			throws IOException {
+	@Override
+	public List<ForecastModel> list() throws IOException {
 		List<ForecastModel> models = new ArrayList<>();
 		File runs = getRunsFolder();
 		File[] folders = runs.listFiles(File::isDirectory);
@@ -171,13 +142,6 @@ public class ModelCatalog {
 			}
 			int format = contract.get("format").getNumber().intValue();
 			if (format != FORMAT) {
-				continue;
-			}
-			JSONObject series = contract.get("series").getObject();
-			boolean ofSeries = serverId.equals(series.get("server").getString())
-					&& instrumentId.equals(series.get("instrument").getString())
-					&& timeFrameId.equals(series.get("timeFrame").getString());
-			if (!ofSeries) {
 				continue;
 			}
 			Indicator curve = createCurve(contract.get("curve").getObject());
@@ -286,7 +250,8 @@ public class ModelCatalog {
 	 * @return Its forecaster.
 	 * @throws Exception If the model can not be opened.
 	 */
-	private synchronized Forecaster openModel(ForecastModel model) throws Exception {
+	@Override
+	public synchronized Forecaster open(ForecastModel model) throws Exception {
 		String name = model.name();
 		Forecaster forecaster = opened.get(name);
 		if (forecaster != null) {

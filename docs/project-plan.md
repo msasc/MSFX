@@ -205,6 +205,12 @@ Stated (2026-12-06):
   be the most appropriate approach, at least in a first step.
 - Once this is achieved, more sophisticated AI strategies may be applied.
 
+Its first proposals are for the next sessions (2026-12-24). What the forecast can
+give to the agent today, and what the tests showed that it can not, is at the
+end of section 15 of [forecast-system.md](forecast-system.md). On point 4
+below: the line of the averages learns nothing, so it leaks nothing; its range
+is learned, and needs that care.
+
 Points to review when the agent is designed (2026-12-06), deferred like those
 of 4.1:
 
@@ -495,7 +501,8 @@ parameters and the instruments.
   the chart with their names, which also shows at a glance how much of the
   history the model learned; a model shown only on the charts of its own
   **series**, server, instrument and time frame (models per instrument and
-  server foreseen, see above); a forecast also at the last bars, the **pan
+  server foreseen, see above); these two changed on 2026-12-24, ADR 0043: no
+  shading, and every model on any series; a forecast also at the last bars, the **pan
   going past the last bar** into empty space, until the last bar reaches the
   left edge of the band, the margin at the right the minimum, the scroll bar
   keeping the series as its range; ONNX Runtime 1.32.0, the version of

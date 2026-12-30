@@ -68,7 +68,6 @@ import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 import msfx.lib.ui.chart.ChartView;
 import msfx.lib.ui.chart.TimeAxisMode;
-import msfx.lib.ui.chart.forecast.ForecastModels;
 import msfx.lib.util.Images;
 
 /**
@@ -132,9 +131,8 @@ public class TestDrawingsImage extends Application {
 			return;
 		}
 		ModelCatalog catalog = new ModelCatalog();
-		ForecastModels models = catalog.forSeries("TD", "EURUSD", "H01");
 		Desktop desktop = new Desktop(stage, 1200, 700);
-		view = new ChartView(desktop, "TD EURUSD H01", source, TimeAxisMode.BAR_SLOTS, models);
+		view = new ChartView(desktop, "TD EURUSD H01", source, TimeAxisMode.BAR_SLOTS, catalog);
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 		stage.setX(-3000);

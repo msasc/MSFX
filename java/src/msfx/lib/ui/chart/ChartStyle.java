@@ -162,22 +162,6 @@ public class ChartStyle {
 	 */
 	public static final Color FORECAST_CONTEXT = Color.rgb(110, 150, 210, 0.08);
 	/**
-	 * The color of the period whose bars trained a model.
-	 */
-	public static final Color PERIOD_TRAINING = Color.rgb(200, 110, 100);
-	/**
-	 * The color of the period that chose the version of a model.
-	 */
-	public static final Color PERIOD_VALIDATION = Color.rgb(200, 180, 90);
-	/**
-	 * The color of the period never seen by a model.
-	 */
-	public static final Color PERIOD_TEST = Color.rgb(100, 180, 120);
-	/**
-	 * The opacity of the shading of a period, light so the bars stay readable.
-	 */
-	public static final double PERIOD_OPACITY = 0.07;
-	/**
 	 * The opacity of the shading of the range of a forecast.
 	 */
 	public static final double RANGE_OPACITY = 0.14;
