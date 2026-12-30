@@ -61,7 +61,9 @@ import msfx.lib.util.Images;
  * given, and saves an image of the view to compare how they fit the bars.
  * Launched from the module path of JavaFX, with the file of the image and the
  * averages as arguments, each as its kind, period and smoothing, like
- * WMA:377:13.
+ * WMA:377:13, and for the shifted average its shift period and its factor too,
+ * like SHIFTED_WMA:377:1:89:0.5, or before them the period and the smoothing of
+ * its fast average, like SMOOTH_SHIFTED_WMA:377:1:89:55:89:1.0.
  *
  * @author Miquel Sas
  */
@@ -113,6 +115,20 @@ public class TestAveragesImage extends Application {
 					int period = Integer.parseInt(parts[1]);
 					int smoothing = Integer.parseInt(parts[2]);
 					Value[] values = { new Value(period), new Value(smoothing), new Value(false), new Value(2.0) };
+					if (kind == IndicatorKind.SHIFTED_WMA) {
+						int shiftPeriod = Integer.parseInt(parts[3]);
+						double factor = Double.parseDouble(parts[4]);
+						values[2] = new Value(shiftPeriod);
+						values[3] = new Value(factor);
+					}
+					if (kind == IndicatorKind.SMOOTH_SHIFTED_WMA) {
+						int fastPeriod = Integer.parseInt(parts[3]);
+						int fastSmoothing = Integer.parseInt(parts[4]);
+						int shiftPeriod = Integer.parseInt(parts[5]);
+						double factor = Double.parseDouble(parts[6]);
+						values = new Value[] { new Value(period), new Value(smoothing), new Value(fastPeriod),
+								new Value(fastSmoothing), new Value(shiftPeriod), new Value(factor) };
+					}
 					Record parameters = new Record(kind.getParameters(), values);
 					installIndicator(pane, kind, parameters);
 				}

@@ -49,11 +49,13 @@ import msfx.lib.ui.chart.forecast.ForecastValues;
 import msfx.lib.ui.chart.forecast.Forecaster;
 import msfx.lib.ui.chart.indicators.BarSequence;
 import msfx.lib.ui.chart.indicators.BarsAround;
+import msfx.lib.ui.chart.indicators.Indicator;
 import msfx.lib.ui.chart.indicators.IndicatorData;
 import msfx.lib.ui.chart.indicators.IndicatorKind;
 import msfx.lib.ui.chart.indicators.averages.AverageIndicator;
 import msfx.lib.ui.chart.indicators.averages.ExponentialMovingAverage;
 import msfx.lib.ui.chart.indicators.averages.LeastSquaresMovingAverage;
+import msfx.lib.ui.chart.indicators.averages.ShiftedWeightedMovingAverage;
 import msfx.lib.ui.chart.indicators.averages.SimpleMovingAverage;
 import msfx.lib.ui.chart.indicators.averages.TrendSpine;
 import msfx.lib.ui.chart.indicators.averages.WeightedMovingAverage;
@@ -957,8 +959,192 @@ public class TestChart {
 		equal("A period of 0 is a problem for each", problems.toString(),
 				"The period must be at least 1 | The period must be at least 1 | The period must be at least 1 | ");
 		smoothing(wavySequence, lineSequence);
+		shifted(wavySequence, lineSequence);
+		smoothShifted(wavySequence, lineSequence);
 		weights(wavySequence);
 		forecast();
+	}
+
+	/**
+	 * Checks the shifted average: its first line against the weighted average,
+	 * the second against the direct formula, their first values, the lag removed
+	 * by the factor, the values as known at a bar, its parameters and its name.
+	 *
+	 * @param wavy The wavy sequence of the closes.
+	 * @param line The closes on a straight line, the slot.
+	 */
+	private static void shifted(BarSequence wavy, BarSequence line) {
+		section("Shifted weighted moving average");
+		int n = 7;
+		int m = 4;
+		int p = 5;
+		double factor = 0.5;
+		int size = wavy.size();
+		WeightedMovingAverage plain = new WeightedMovingAverage(n, m, false, 2.0);
+		ShiftedWeightedMovingAverage shifted = new ShiftedWeightedMovingAverage(n, m, p, factor);
+		IndicatorData plainData = compute(plain, wavy);
+		IndicatorData data = compute(shifted, wavy);
+		int back = shifted.getBarsBack();
+		equal("Bars back: those of the average and of the shift", String.valueOf(back), "13");
+		double averageError = 0;
+		double shiftedError = 0;
+		for (int i = back; i < size; i++) {
+			double sum = 0;
+			for (int k = 0; k < p; k++) {
+				sum += wavy.getClose(i - k) - plainData.get(0, i - k);
+			}
+			double direct = plainData.get(0, i) + factor * sum / p;
+			averageError = Math.max(averageError, Math.abs(data.get(0, i) - plainData.get(0, i)));
+			shiftedError = Math.max(shiftedError, Math.abs(data.get(1, i) - direct));
+		}
+		equal("The first line is the weighted average", String.valueOf(averageError == 0), "true");
+		equal("The second, the average plus the factor of the mean difference", String.valueOf(shiftedError < 1e-9),
+				"true");
+		StringBuilder first = new StringBuilder();
+		first.append(Double.isNaN(data.get(1, back - 1)) ? "NaN" : "value");
+		first.append(" ");
+		first.append(Double.isNaN(data.get(1, back)) ? "NaN" : "value");
+		equal("No shifted value before a full shift period", first.toString(), "NaN value");
+		IndicatorData half = compute(shifted, line);
+		IndicatorData whole = compute(new ShiftedWeightedMovingAverage(n, m, p, 1), line);
+		StringBuilder lags = new StringBuilder();
+		lags.append(rounded(100 - half.get(0, 100)));
+		lags.append(" ");
+		lags.append(rounded(100 - half.get(1, 100)));
+		lags.append(" ");
+		lags.append(rounded(100 - whole.get(1, 100)));
+		equal("On a straight line, the lag: the average, half of it removed, all of it", lags.toString(),
+				"3.0 1.5 0.0");
+		int t = 350;
+		BarSequence window = wavy.range(t - back, t + 1);
+		double known = compute(shifted, window).get(1, back);
+		equal("Known at a bar with its bars back: the same value",
+				String.valueOf(Math.abs(known - data.get(1, t)) < 1e-9), "true");
+
+		error("A shift period of 0", IllegalArgumentException.class,
+				() -> new ShiftedWeightedMovingAverage(n, m, 0, factor));
+		error("A factor of 0", IllegalArgumentException.class, () -> new ShiftedWeightedMovingAverage(n, m, p, 0));
+		IndicatorKind kind = IndicatorKind.SHIFTED_WMA;
+		ColumnList parameters = kind.getParameters();
+		StringBuilder defaults = new StringBuilder();
+		for (int i = 0; i < parameters.size(); i++) {
+			Column column = parameters.get(i);
+			defaults.append(column.getLabel());
+			defaults.append(" ");
+			defaults.append(column.getDefaultValue());
+			defaults.append(" | ");
+		}
+		equal("The parameters and their defaults", defaults.toString(),
+				"Period 377 | Smoothing 1 | Shift period 89 | Factor 0.5 | ");
+		Record noShift = new Record(parameters,
+				new Value[] { new Value(377), new Value(1), new Value(0), new Value(0.5) });
+		Record noFactor = new Record(parameters,
+				new Value[] { new Value(377), new Value(1), new Value(89), new Value(0.0) });
+		Record values = new Record(parameters,
+				new Value[] { new Value(377), new Value(1), new Value(89), new Value(0.5) });
+		Text shiftProblem = kind.validate(noShift);
+		Text factorProblem = kind.validate(noFactor);
+		StringBuilder problems = new StringBuilder();
+		problems.append(shiftProblem == null ? "none" : shiftProblem.english());
+		problems.append(" | ");
+		problems.append(factorProblem == null ? "none" : factorProblem.english());
+		problems.append(" | ");
+		problems.append(kind.validate(values));
+		equal("A shift period and a factor of 0 are problems, the defaults are valid", problems.toString(),
+				"The shift period must be at least 1 | The factor must be greater than 0 | null");
+		Indicator created = kind.create(values);
+		equal("Bars back of the one created by the kind", String.valueOf(created.getBarsBack()), "464");
+		String name = IndicatorKind.displayName(kind.getName().english(), values);
+		equal("Its name", name, "Shifted weighted moving average 377, 89 × 0.5");
+	}
+
+	/**
+	 * Checks the shifted average with the differences taken from a fast average:
+	 * against the direct formula, the fast average itself with a shift period
+	 * and a factor of one, the lag left, the values as known at a bar, its
+	 * parameters and its name.
+	 *
+	 * @param wavy The wavy sequence of the closes.
+	 * @param line The closes on a straight line, the slot.
+	 */
+	private static void smoothShifted(BarSequence wavy, BarSequence line) {
+		section("Shifted weighted moving average from a fast one");
+		int n = 19;
+		int fastN = 7;
+		int fastM = 4;
+		int p = 5;
+		double factor = 0.5;
+		int size = wavy.size();
+		ShiftedWeightedMovingAverage shifted = new ShiftedWeightedMovingAverage(n, 1, fastN, fastM, p, factor);
+		WeightedMovingAverage slow = new WeightedMovingAverage(n, 1, false, 2.0);
+		WeightedMovingAverage fast = new WeightedMovingAverage(fastN, fastM, false, 2.0);
+		IndicatorData slowData = compute(slow, wavy);
+		IndicatorData fastData = compute(fast, wavy);
+		IndicatorData data = compute(shifted, wavy);
+		IndicatorData itself = compute(new ShiftedWeightedMovingAverage(n, 1, fastN, fastM, 1, 1), wavy);
+		int back = shifted.getBarsBack();
+		double error = 0;
+		double itselfError = 0;
+		for (int i = back; i < size; i++) {
+			double sum = 0;
+			for (int k = 0; k < p; k++) {
+				sum += fastData.get(0, i - k) - slowData.get(0, i - k);
+			}
+			double direct = slowData.get(0, i) + factor * sum / p;
+			error = Math.max(error, Math.abs(data.get(1, i) - direct));
+			itselfError = Math.max(itselfError, Math.abs(itself.get(1, i) - fastData.get(0, i)));
+		}
+		equal("The average plus the factor of the mean difference with the fast one", String.valueOf(error < 1e-9),
+				"true");
+		equal("A shift period and a factor of one: the fast average", String.valueOf(itselfError < 1e-9), "true");
+		StringBuilder backs = new StringBuilder();
+		backs.append(back);
+		backs.append(" ");
+		backs.append(new ShiftedWeightedMovingAverage(5, 1, fastN, fastM, p, factor).getBarsBack());
+		equal("Bars back: those of the longer average and of the shift", backs.toString(), "22 13");
+		StringBuilder first = new StringBuilder();
+		first.append(Double.isNaN(data.get(1, back - 1)) ? "NaN" : "value");
+		first.append(" ");
+		first.append(Double.isNaN(data.get(1, back)) ? "NaN" : "value");
+		equal("No shifted value before a full shift period", first.toString(), "NaN value");
+		IndicatorData whole = compute(new ShiftedWeightedMovingAverage(n, 1, fastN, fastM, p, 1), line);
+		equal("On a straight line, with a factor of one, the lag of the fast average", rounded(100 - whole.get(1, 100)),
+				"3.0");
+		int t = 350;
+		BarSequence window = wavy.range(t - back, t + 1);
+		double known = compute(shifted, window).get(1, back);
+		equal("Known at a bar with its bars back: the same value",
+				String.valueOf(Math.abs(known - data.get(1, t)) < 1e-9), "true");
+
+		IndicatorKind kind = IndicatorKind.SMOOTH_SHIFTED_WMA;
+		ColumnList parameters = kind.getParameters();
+		StringBuilder defaults = new StringBuilder();
+		for (int i = 0; i < parameters.size(); i++) {
+			Column column = parameters.get(i);
+			defaults.append(column.getLabel());
+			defaults.append(" ");
+			defaults.append(column.getDefaultValue());
+			defaults.append(" | ");
+		}
+		equal("The parameters and their defaults", defaults.toString(),
+				"Period 377 | Smoothing 1 | Fast period 89 | Fast smoothing 55 | Shift period 89 | Factor 1.0 | ");
+		int[][] fasts = { { 0, 55 }, { 89, 0 }, { 89, 55 } };
+		StringBuilder problems = new StringBuilder();
+		for (int[] pair : fasts) {
+			Record values = new Record(parameters, new Value[] { new Value(377), new Value(1), new Value(pair[0]),
+					new Value(pair[1]), new Value(89), new Value(1.0) });
+			Text problem = kind.validate(values);
+			problems.append(problem == null ? "none" : problem.english());
+			problems.append(" | ");
+		}
+		equal("A fast period and a fast smoothing of 0 are problems, the defaults are valid", problems.toString(),
+				"The fast period must be at least 1 | The fast smoothing must be at least 1 | none | ");
+		Record values = new Record(parameters, new Value[] { new Value(377), new Value(1), new Value(89), new Value(55),
+				new Value(89), new Value(1.0) });
+		Indicator created = kind.create(values);
+		equal("Bars back of the one created by the kind", String.valueOf(created.getBarsBack()), "464");
+		String name = IndicatorKind.displayName(kind.getName().english(), values);
+		equal("Its name", name, "Smooth shifted weighted moving average 377, WMA89S55, 89 × 1.0");
 	}
 
 	/**
@@ -1186,7 +1372,7 @@ public class TestChart {
 	 * @param sequence  The sequence of bars.
 	 * @return The values of the indicator over the sequence.
 	 */
-	private static IndicatorData compute(AverageIndicator indicator, BarSequence sequence) {
+	private static IndicatorData compute(Indicator indicator, BarSequence sequence) {
 		IndicatorData data = new IndicatorData(indicator.getLineCount(), sequence.size());
 		indicator.compute(sequence, data);
 		return data;

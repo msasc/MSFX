@@ -46,18 +46,19 @@ away from the computer, which earlier developments needed too.
 | 2026-12-24, from 09:25 | 2 h | the forecast of an average that looks only back (ADR 0039), a second training scheme: measured first that the price held can not be beaten from the closes alone; the line by arithmetic with the weights of the average, a learned range that holds it 8 times out of 10, an optional correction with its guard, the range drawn on the chart; the bars back and the horizon as a fraction of them; one dataset of prices per series, the average chosen when training and its weights given by the library (ADR 0040); the long search for the direction of the price explained |
 | 2026-12-24, from 15:48 | 0.5 h | the trend spine taken out of the datasets and the training, with the whole first scheme (ADR 0041), only an indicator of the chart now; the guide of the forecast system rewritten around the averages |
 | 2026-12-24, from 16:14 | 2.75 h | the search for the direction of the price, stage 1, from the closes of other currencies, as an experiment apart from the schemes (ADR 0042): its rules written first, the method checked on planted prices, discarded for no gain; every model of an average on the chart of any series, the periods of the training not shaded any more (ADR 0043) |
+| 2026-12-27 | 1 h | two indicators on trial, a WMA shifted towards the price by its mean difference with the closes or with a faster WMA; the averages measured by noise, distance to the big swings and delay, against a centered curve; the gradients of two WMAs as weights of the shift: almost no gain over a plain WMA with its smoothing |
 
-**Total: 93.25 h.**
+**Total: 94.25 h.**
 
 ## Size of the code
 
-At the last update, 2026-12-24:
+At the last update, 2026-12-30:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 201 | 50,800 |
-| Tests, `java/src/test/claude` | 30 | 13,800 |
-| Training module, `python/src` and `python/tests` | 33 | 4,500 |
+| Library and application, `java/src/msfx` | 202 | 51,200 |
+| Tests, `java/src/test/claude` | 30 | 14,100 |
+| Training module, `python/src` and `python/tests` | 44 | 5,900 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is
 generated and not counted, neither in the tests nor in its copy in the

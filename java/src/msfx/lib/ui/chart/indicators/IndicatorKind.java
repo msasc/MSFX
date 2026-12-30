@@ -24,6 +24,7 @@ import msfx.lib.md.Types;
 import msfx.lib.md.Value;
 import msfx.lib.ui.chart.indicators.averages.ExponentialMovingAverage;
 import msfx.lib.ui.chart.indicators.averages.LeastSquaresMovingAverage;
+import msfx.lib.ui.chart.indicators.averages.ShiftedWeightedMovingAverage;
 import msfx.lib.ui.chart.indicators.averages.SimpleMovingAverage;
 import msfx.lib.ui.chart.indicators.averages.TrendSpine;
 import msfx.lib.ui.chart.indicators.averages.WeightedMovingAverage;
@@ -61,6 +62,17 @@ public enum IndicatorKind {
 	 */
 	LSMA,
 	/**
+	 * The weighted moving average of the closes and the same average moved
+	 * towards the price by a factor of their mean difference over the last bars.
+	 */
+	SHIFTED_WMA,
+	/**
+	 * The weighted moving average of the closes and the same average moved by a
+	 * factor of its mean difference with a fast weighted average, instead of
+	 * with the closes.
+	 */
+	SMOOTH_SHIFTED_WMA,
+	/**
 	 * The trend spine, a centered Gaussian fit of the mean of the open, high,
 	 * low and close.
 	 */
@@ -94,6 +106,49 @@ public enum IndicatorKind {
 	 * The default number of deviations of the band.
 	 */
 	private static final double DEFAULT_DEVIATIONS = 2.0;
+	/**
+	 * The default period of the shifted average.
+	 */
+	private static final int DEFAULT_SHIFTED_PERIOD = 377;
+	/**
+	 * The name of the parameter of the shift period of the shifted average, the
+	 * bars whose differences from the average are averaged.
+	 */
+	public static final String SHIFT_PERIOD = "SHIFT_PERIOD";
+	/**
+	 * The default shift period of the shifted average.
+	 */
+	private static final int DEFAULT_SHIFT_PERIOD = 89;
+	/**
+	 * The name of the parameter of the factor of the shift.
+	 */
+	public static final String FACTOR = "FACTOR";
+	/**
+	 * The default factor of the shift.
+	 */
+	private static final double DEFAULT_FACTOR = 0.5;
+	/**
+	 * The default factor of the shift from a fast average.
+	 */
+	private static final double DEFAULT_SMOOTH_FACTOR = 1.0;
+	/**
+	 * The name of the parameter of the period of the fast average the shift is
+	 * taken from.
+	 */
+	public static final String FAST_PERIOD = "FAST_PERIOD";
+	/**
+	 * The default period of the fast average.
+	 */
+	private static final int DEFAULT_FAST_PERIOD = 89;
+	/**
+	 * The name of the parameter of the smoothing of the fast average, one for
+	 * no smoothing.
+	 */
+	public static final String FAST_SMOOTHING = "FAST_SMOOTHING";
+	/**
+	 * The default smoothing of the fast average.
+	 */
+	private static final int DEFAULT_FAST_SMOOTHING = 55;
 
 	/**
 	 * @return The name of the kind, a localized text.
@@ -108,6 +163,10 @@ public enum IndicatorKind {
 				yield LibTexts.Chart.INDICATOR_WMA;
 			case LSMA:
 				yield LibTexts.Chart.INDICATOR_LSMA;
+			case SHIFTED_WMA:
+				yield LibTexts.Chart.INDICATOR_SHIFTED_WMA;
+			case SMOOTH_SHIFTED_WMA:
+				yield LibTexts.Chart.INDICATOR_SMOOTH_SHIFTED_WMA;
 			case TREND_SPINE:
 				yield LibTexts.Chart.INDICATOR_TREND_SPINE;
 		};
@@ -117,8 +176,11 @@ public enum IndicatorKind {
 	/**
 	 * Returns the name of an installed average, the name of its kind followed by
 	 * its period, its smoothing if there is one and, with the band, its
-	 * deviations, like "Simple moving average 34", "Weighted moving average 377,
-	 * 13" or "Trend spine 34 ± 2.0σ".
+	 * deviations, or of the shifted averages the fast average if there is one,
+	 * the shift period and the factor, like "Simple moving average 34", "Weighted
+	 * moving average 377, 13", "Trend spine 34 ± 2.0σ", "Shifted weighted moving
+	 * average 377, 89 × 0.5" or "Smooth shifted weighted moving average 377,
+	 * WMA89S55, 89 × 1.0".
 	 *
 	 * @param name   The name of the kind, in the language of the session.
 	 * @param values The values of the parameters.
@@ -126,8 +188,6 @@ public enum IndicatorKind {
 	 */
 	public static String displayName(String name, Record values) {
 		Value periodValue = values.getValue(PERIOD);
-		Value bandValue = values.getValue(BAND);
-		Value deviationsValue = values.getValue(DEVIATIONS);
 		int smoothing = smoothingOf(values);
 		StringBuilder text = new StringBuilder();
 		text.append(name);
@@ -137,10 +197,33 @@ public enum IndicatorKind {
 			text.append(", ");
 			text.append(smoothing);
 		}
-		if (bandValue.getBoolean()) {
-			text.append(" ± ");
-			text.append(deviationsValue.getDouble());
-			text.append("σ");
+		if (hasParameter(values, BAND)) {
+			Value bandValue = values.getValue(BAND);
+			if (bandValue.getBoolean()) {
+				Value deviationsValue = values.getValue(DEVIATIONS);
+				text.append(" ± ");
+				text.append(deviationsValue.getDouble());
+				text.append("σ");
+			}
+		}
+		if (hasParameter(values, FAST_PERIOD)) {
+			Value fastPeriodValue = values.getValue(FAST_PERIOD);
+			Value fastSmoothingValue = values.getValue(FAST_SMOOTHING);
+			int fastSmoothing = fastSmoothingValue.getInteger();
+			text.append(", WMA");
+			text.append(fastPeriodValue.getInteger());
+			if (fastSmoothing > 1) {
+				text.append("S");
+				text.append(fastSmoothing);
+			}
+		}
+		if (hasParameter(values, SHIFT_PERIOD)) {
+			Value shiftPeriodValue = values.getValue(SHIFT_PERIOD);
+			Value factorValue = values.getValue(FACTOR);
+			text.append(", ");
+			text.append(shiftPeriodValue.getInteger());
+			text.append(" × ");
+			text.append(factorValue.getDouble());
 		}
 		return text.toString();
 	}
@@ -161,6 +244,10 @@ public enum IndicatorKind {
 				yield movingAverageParameters();
 			case LSMA:
 				yield movingAverageParameters();
+			case SHIFTED_WMA:
+				yield shiftedAverageParameters(false);
+			case SMOOTH_SHIFTED_WMA:
+				yield shiftedAverageParameters(true);
 			case TREND_SPINE:
 				yield averageParameters(false);
 		};
@@ -210,6 +297,46 @@ public enum IndicatorKind {
 	}
 
 	/**
+	 * Returns the parameters of a shifted average: the period and the smoothing
+	 * of the average, those of the fast average if the differences are taken
+	 * from one, the bars whose differences are averaged and the factor of their
+	 * mean.
+	 *
+	 * @param fast Whether the differences are taken from a fast average.
+	 * @return The columns.
+	 */
+	private static ColumnList shiftedAverageParameters(boolean fast) {
+		Column period = new Column(PERIOD, Types.INTEGER, -1, -1);
+		period.setLabelDefault("Period");
+		period.setDefaultValue(new Value(DEFAULT_SHIFTED_PERIOD));
+		Column smoothing = new Column(SMOOTHING, Types.INTEGER, -1, -1);
+		smoothing.setLabelDefault("Smoothing");
+		smoothing.setDefaultValue(new Value(1));
+		Column fastPeriod = new Column(FAST_PERIOD, Types.INTEGER, -1, -1);
+		fastPeriod.setLabelDefault("Fast period");
+		fastPeriod.setDefaultValue(new Value(DEFAULT_FAST_PERIOD));
+		Column fastSmoothing = new Column(FAST_SMOOTHING, Types.INTEGER, -1, -1);
+		fastSmoothing.setLabelDefault("Fast smoothing");
+		fastSmoothing.setDefaultValue(new Value(DEFAULT_FAST_SMOOTHING));
+		Column shiftPeriod = new Column(SHIFT_PERIOD, Types.INTEGER, -1, -1);
+		shiftPeriod.setLabelDefault("Shift period");
+		shiftPeriod.setDefaultValue(new Value(DEFAULT_SHIFT_PERIOD));
+		Column factor = new Column(FACTOR, Types.DOUBLE, -1, -1);
+		factor.setLabelDefault("Factor");
+		factor.setDefaultValue(new Value(fast ? DEFAULT_SMOOTH_FACTOR : DEFAULT_FACTOR));
+		ColumnList columns = new ColumnList();
+		columns.add(period);
+		columns.add(smoothing);
+		if (fast) {
+			columns.add(fastPeriod);
+			columns.add(fastSmoothing);
+		}
+		columns.add(shiftPeriod);
+		columns.add(factor);
+		return columns;
+	}
+
+	/**
 	 * @param values The values of the parameters of a moving average.
 	 * @return The problem of its period or its smoothing, or null if both are
 	 *         valid.
@@ -224,6 +351,40 @@ public enum IndicatorKind {
 		int smoothing = smoothingValue.getInteger();
 		if (smoothing < 1) {
 			return LibTexts.Chart.SMOOTHING_AT_LEAST_ONE;
+		}
+		return null;
+	}
+
+	/**
+	 * @param values The values of the parameters of a shifted average.
+	 * @return The first problem of its parameters, or null if all are valid.
+	 */
+	private static Text shiftedAverageProblem(Record values) {
+		Text averageProblem = movingAverageProblem(values);
+		if (averageProblem != null) {
+			return averageProblem;
+		}
+		if (hasParameter(values, FAST_PERIOD)) {
+			Value fastPeriodValue = values.getValue(FAST_PERIOD);
+			int fastPeriod = fastPeriodValue.getInteger();
+			if (fastPeriod < 1) {
+				return LibTexts.Chart.FAST_PERIOD_AT_LEAST_ONE;
+			}
+			Value fastSmoothingValue = values.getValue(FAST_SMOOTHING);
+			int fastSmoothing = fastSmoothingValue.getInteger();
+			if (fastSmoothing < 1) {
+				return LibTexts.Chart.FAST_SMOOTHING_AT_LEAST_ONE;
+			}
+		}
+		Value shiftPeriodValue = values.getValue(SHIFT_PERIOD);
+		int shiftPeriod = shiftPeriodValue.getInteger();
+		if (shiftPeriod < 1) {
+			return LibTexts.Chart.SHIFT_PERIOD_AT_LEAST_ONE;
+		}
+		Value factorValue = values.getValue(FACTOR);
+		double factor = factorValue.getDouble();
+		if (!(factor > 0)) {
+			return LibTexts.Chart.FACTOR_POSITIVE;
 		}
 		return null;
 	}
@@ -246,11 +407,18 @@ public enum IndicatorKind {
 				yield movingAverageProblem(values);
 			case LSMA:
 				yield movingAverageProblem(values);
+			case SHIFTED_WMA:
+				yield shiftedAverageProblem(values);
+			case SMOOTH_SHIFTED_WMA:
+				yield shiftedAverageProblem(values);
 			case TREND_SPINE:
 				yield period < 3 ? LibTexts.Chart.PERIOD_AT_LEAST_THREE : null;
 		};
 		if (problem != null) {
 			return problem;
+		}
+		if (!hasParameter(values, DEVIATIONS)) {
+			return null;
 		}
 		Value deviationsValue = values.getValue(DEVIATIONS);
 		double deviations = deviationsValue.getDouble();
@@ -270,11 +438,15 @@ public enum IndicatorKind {
 	public Indicator create(Record values) {
 		Value periodValue = values.getValue(PERIOD);
 		int period = periodValue.getInteger();
-		Value bandValue = values.getValue(BAND);
-		boolean band = bandValue.getBoolean();
-		Value deviationsValue = values.getValue(DEVIATIONS);
-		double deviations = deviationsValue.getDouble();
 		int smoothing = smoothingOf(values);
+		boolean band = false;
+		double deviations = DEFAULT_DEVIATIONS;
+		if (hasParameter(values, BAND)) {
+			Value bandValue = values.getValue(BAND);
+			band = bandValue.getBoolean();
+			Value deviationsValue = values.getValue(DEVIATIONS);
+			deviations = deviationsValue.getDouble();
+		}
 		Indicator indicator = switch (this) {
 			case SMA:
 				yield new SimpleMovingAverage(period, smoothing, band, deviations);
@@ -284,10 +456,51 @@ public enum IndicatorKind {
 				yield new WeightedMovingAverage(period, smoothing, band, deviations);
 			case LSMA:
 				yield new LeastSquaresMovingAverage(period, smoothing, band, deviations);
+			case SHIFTED_WMA:
+				yield createShiftedAverage(values);
+			case SMOOTH_SHIFTED_WMA:
+				yield createShiftedAverage(values);
 			case TREND_SPINE:
 				yield new TrendSpine(period, band, deviations);
 		};
 		return indicator;
+	}
+
+	/**
+	 * @param values The values of the parameters of a shifted average.
+	 * @return A new shifted average, its differences taken from the closes, the
+	 *         fast average of one bar, if it has no fast average.
+	 */
+	private static Indicator createShiftedAverage(Record values) {
+		Value periodValue = values.getValue(PERIOD);
+		int period = periodValue.getInteger();
+		int smoothing = smoothingOf(values);
+		Value shiftPeriodValue = values.getValue(SHIFT_PERIOD);
+		int shiftPeriod = shiftPeriodValue.getInteger();
+		Value factorValue = values.getValue(FACTOR);
+		double factor = factorValue.getDouble();
+		int fastPeriod = 1;
+		int fastSmoothing = 1;
+		if (hasParameter(values, FAST_PERIOD)) {
+			Value fastPeriodValue = values.getValue(FAST_PERIOD);
+			fastPeriod = fastPeriodValue.getInteger();
+			Value fastSmoothingValue = values.getValue(FAST_SMOOTHING);
+			fastSmoothing = fastSmoothingValue.getInteger();
+		}
+		Indicator indicator = new ShiftedWeightedMovingAverage(period, smoothing, fastPeriod, fastSmoothing,
+				shiftPeriod, factor);
+		return indicator;
+	}
+
+	/**
+	 * @param values The values of the parameters of an indicator.
+	 * @param name   The name of a parameter.
+	 * @return Whether the indicator has the parameter.
+	 */
+	private static boolean hasParameter(Record values, String name) {
+		ColumnList columns = values.columns();
+		int index = columns.indexOf(name);
+		return index >= 0;
 	}
 
 	/**

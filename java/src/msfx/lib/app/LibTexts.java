@@ -344,6 +344,10 @@ public final class LibTexts {
 		 */
 		public static final Text LINE_LOWER = new Text("lib.chart.line.lower", "Lower");
 		/**
+		 * The name of the line of an average moved towards the price.
+		 */
+		public static final Text LINE_SHIFTED = new Text("lib.chart.line.shifted", "Shifted");
+		/**
 		 * The short unit of the weeks in the measure of the ruler.
 		 */
 		public static final Text UNIT_WEEK = new Text("lib.chart.unit.week", "w");
@@ -406,6 +410,16 @@ public final class LibTexts {
 		 */
 		public static final Text INDICATOR_LSMA = new Text("lib.chart.indicator.lsma", "Least-squares moving average");
 		/**
+		 * The name of the weighted moving average with its shifted line.
+		 */
+		public static final Text INDICATOR_SHIFTED_WMA = new Text("lib.chart.indicator.shifted_wma",
+				"Shifted weighted moving average");
+		/**
+		 * The name of the weighted moving average shifted towards a faster one.
+		 */
+		public static final Text INDICATOR_SMOOTH_SHIFTED_WMA = new Text("lib.chart.indicator.smooth_shifted_wma",
+				"Smooth shifted weighted moving average");
+		/**
 		 * The name of the trend spine.
 		 */
 		public static final Text INDICATOR_TREND_SPINE = new Text("lib.chart.indicator.trend_spine", "Trend spine");
@@ -438,6 +452,26 @@ public final class LibTexts {
 		 */
 		public static final Text SMOOTHING_AT_LEAST_ONE = new Text("lib.chart.indicator.smoothing_at_least_one",
 				"The smoothing must be at least 1");
+		/**
+		 * The problem of the period of the fast average less than one.
+		 */
+		public static final Text FAST_PERIOD_AT_LEAST_ONE = new Text("lib.chart.indicator.fast_period_at_least_one",
+				"The fast period must be at least 1");
+		/**
+		 * The problem of the smoothing of the fast average less than one.
+		 */
+		public static final Text FAST_SMOOTHING_AT_LEAST_ONE = new Text(
+				"lib.chart.indicator.fast_smoothing_at_least_one", "The fast smoothing must be at least 1");
+		/**
+		 * The problem of a shift period less than one.
+		 */
+		public static final Text SHIFT_PERIOD_AT_LEAST_ONE = new Text("lib.chart.indicator.shift_period_at_least_one",
+				"The shift period must be at least 1");
+		/**
+		 * The problem of a factor of the shift not greater than zero.
+		 */
+		public static final Text FACTOR_POSITIVE = new Text("lib.chart.indicator.factor_positive",
+				"The factor must be greater than 0");
 		/**
 		 * The forecast, the tool that shows the forecast of a model from a bar,
 		 * and the title of its dialog.
