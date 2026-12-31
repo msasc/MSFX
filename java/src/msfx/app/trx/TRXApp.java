@@ -34,9 +34,11 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import msfx.app.trx.action.ActionGenerateForecastData;
+import msfx.app.trx.action.ActionPlayImages;
 import msfx.app.trx.action.ActionSampleChart;
 import msfx.app.trx.action.ActionSampleMessage;
 import msfx.app.trx.action.ActionSampleTask;
+import msfx.app.trx.action.ActionSimulateRules;
 import msfx.app.trx.action.ActionTrainModel;
 import msfx.app.trx.action.tmp.ActionUploadTestServer;
 import msfx.app.trx.md.CatalogProviderCMA;
@@ -213,6 +215,12 @@ public class TRXApp extends Application {
 		Action trainAction = new ActionTrainModel(desktop);
 		MenuOption train = new MenuOption(TRXTexts.Menu.TRAIN_MODEL, trainAction);
 		training.add(train);
+		Action simulateAction = new ActionSimulateRules(desktop);
+		MenuOption simulate = new MenuOption(TRXTexts.Menu.SIMULATE_RULES, simulateAction);
+		training.add(simulate);
+		Action playAction = new ActionPlayImages(desktop);
+		MenuOption play = new MenuOption(TRXTexts.Menu.PLAY_IMAGES, playAction);
+		training.add(play);
 		root.add(training);
 
 		MenuOption system = new MenuOption(TRXTexts.Menu.SYSTEM);

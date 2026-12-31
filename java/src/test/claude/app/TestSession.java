@@ -149,7 +149,7 @@ public class TestSession {
 		Catalog trx = new Catalog();
 		trx.addProvider(new CatalogProviderTRX());
 		equal("Tables of the data schema", trx.getAllTableNames("TRX_DAT").toString(),
-				"[SERVERS, INSTRUMENTS, TIME_FRAMES, QUOTES]");
+				"[SERVERS, INSTRUMENTS, TIME_FRAMES, QUOTES, TRADING_PARAMETERS]");
 		equal("None in the system schema", trx.getAllTableNames("TRX_SYS").toString(), "[]");
 		Table quotes = trx.getTable("TRX_DAT", CatalogProviderTRX.QUOTES);
 		QCreateTable quotesSQLServer = new QCreateTable(Fixture.SQLSERVER, quotes);
@@ -176,6 +176,24 @@ public class TestSession {
 		quotesOracleDDL.append("ALTER TABLE \"TRX_DAT\".\"QUOTES\" ADD CONSTRAINT \"QUOTES_PK\" PRIMARY KEY ");
 		quotesOracleDDL.append("(\"SERVER_ID\", \"INSTRUMENT_ID\", \"TIME_FRAME_ID\", \"BAR_TIME\");\n");
 		equal("Quotes table, Oracle", quotesOracle.toString(), quotesOracleDDL.toString());
+		Table parameters = trx.getTable("TRX_DAT", CatalogProviderTRX.TRADING_PARAMETERS);
+		QCreateTable parametersSQLServer = new QCreateTable(Fixture.SQLSERVER, parameters);
+		StringBuilder parametersDDL = new StringBuilder();
+		parametersDDL.append("CREATE TABLE [TRX_DAT].[TRADING_PARAMETERS] (");
+		parametersDDL.append("[SERVER_ID] NVARCHAR(20) CONSTRAINT [DF_TRADING_PARAMETERS_SERVER_ID] ");
+		parametersDDL.append("DEFAULT N'' NOT NULL, ");
+		parametersDDL.append("[INSTRUMENT_ID] NVARCHAR(40) CONSTRAINT [DF_TRADING_PARAMETERS_INSTRUMENT_ID] ");
+		parametersDDL.append("DEFAULT N'' NOT NULL, ");
+		parametersDDL.append("[SPREAD] FLOAT(53) CONSTRAINT [DF_TRADING_PARAMETERS_SPREAD] DEFAULT 0.0 NOT NULL, ");
+		parametersDDL.append("[SLIPPAGE] FLOAT(53) CONSTRAINT [DF_TRADING_PARAMETERS_SLIPPAGE] ");
+		parametersDDL.append("DEFAULT 0.0 NOT NULL, ");
+		parametersDDL.append("[SWAP_LONG] FLOAT(53) CONSTRAINT [DF_TRADING_PARAMETERS_SWAP_LONG] ");
+		parametersDDL.append("DEFAULT 0.0 NOT NULL, ");
+		parametersDDL.append("[SWAP_SHORT] FLOAT(53) CONSTRAINT [DF_TRADING_PARAMETERS_SWAP_SHORT] ");
+		parametersDDL.append("DEFAULT 0.0 NOT NULL);\n");
+		parametersDDL.append("ALTER TABLE [TRX_DAT].[TRADING_PARAMETERS] ADD CONSTRAINT [TRADING_PARAMETERS_PK] ");
+		parametersDDL.append("PRIMARY KEY CLUSTERED ([SERVER_ID], [INSTRUMENT_ID]);\n");
+		equal("Trading parameters table, SQL Server", parametersSQLServer.toString(), parametersDDL.toString());
 		Table timeFrames = trx.getTable("TRX_DAT", CatalogProviderTRX.TIME_FRAMES);
 		Column unit = timeFrames.columns().get(CatalogProviderTRX.TIME_FRAMES_UNIT);
 		equal("Units of the time frames", unit.getPossibleValues().keySet().toString(), "[M, H, D, W]");

@@ -35,6 +35,8 @@ import msfx.lib.md.Types;
 import msfx.lib.md.Value;
 import msfx.lib.ui.chart.BarSource;
 import msfx.lib.ui.chart.Bars;
+import msfx.lib.ui.chart.Slots;
+import msfx.lib.ui.chart.indicators.BarSequence;
 import msfx.lib.util.Dates;
 
 /**
@@ -286,6 +288,35 @@ public class QuotesBarSource implements BarSource {
 		LongStream stream = times.build();
 		long[] array = stream.toArray();
 		return array;
+	}
+
+	/**
+	 * Reads all the bars of the series, without the empty slots.
+	 *
+	 * @return The sequence of the bars.
+	 * @throws SQLException If the quotes can not be read, or there are none.
+	 */
+	public BarSequence readSequence() throws SQLException {
+		long firstTime = getFirstTime();
+		long lastTime = getLastTime();
+		if (firstTime < 0 || lastTime < 0) {
+			StringBuilder msg = new StringBuilder();
+			msg.append("There are no quotes of ");
+			msg.append(instrumentId.getString());
+			msg.append(" ");
+			msg.append(timeFrameId.getString());
+			msg.append(" in server ");
+			msg.append(serverId.getString());
+			throw new SQLException(msg.toString());
+		}
+		long periodMillis = period.toMillis();
+		long firstSlot = Slots.slotOf(firstTime, periodMillis);
+		long lastSlot = Slots.slotOf(lastTime, periodMillis);
+		int slots = (int) (lastSlot - firstSlot + 1);
+		Bars all = new Bars(periodMillis, firstSlot, slots);
+		readBars(all);
+		BarSequence sequence = new BarSequence(all);
+		return sequence;
 	}
 
 	/**

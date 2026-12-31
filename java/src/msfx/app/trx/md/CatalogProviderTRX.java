@@ -27,13 +27,18 @@ import msfx.lib.md.Value;
 
 /**
  * Catalog provider of the domains and tables of the TRX application, in its
- * data schema TRX_DAT. First the tables of the charting data:
+ * data schema TRX_DAT. The tables of the charting data:
  * <ul>
  * <li>{@link #SERVERS}: the servers (brokers) the quotes come from.</li>
  * <li>{@link #INSTRUMENTS}: the instruments of each server.</li>
  * <li>{@link #TIME_FRAMES}: the periods of the bars, a closed list.</li>
  * <li>{@link #QUOTES}: the closed bars of an instrument of a server in a time
  * frame.</li>
+ * </ul>
+ * And that of the trading:
+ * <ul>
+ * <li>{@link #TRADING_PARAMETERS}: the costs of trading an instrument of a
+ * server.</li>
  * </ul>
  * The key columns shared by the tables are defined by domains, so their texts
  * are translated once.
@@ -183,6 +188,30 @@ public class CatalogProviderTRX implements CatalogProvider {
 	public static final String QUOTES_CLOSE = "CLOSE";
 
 	/**
+	 * Table of the trading parameters: the costs of trading an instrument of a
+	 * server, in points, a pip in forex and a unit of the price in the rest.
+	 */
+	public static final String TRADING_PARAMETERS = "TRADING_PARAMETERS";
+	/**
+	 * Column of {@link #TRADING_PARAMETERS}: the spread, in points.
+	 */
+	public static final String TRADING_PARAMETERS_SPREAD = "SPREAD";
+	/**
+	 * Column of {@link #TRADING_PARAMETERS}: the slippage, in points.
+	 */
+	public static final String TRADING_PARAMETERS_SLIPPAGE = "SLIPPAGE";
+	/**
+	 * Column of {@link #TRADING_PARAMETERS}: the swap of a long position, in
+	 * points a night.
+	 */
+	public static final String TRADING_PARAMETERS_SWAP_LONG = "SWAP_LONG";
+	/**
+	 * Column of {@link #TRADING_PARAMETERS}: the swap of a short position, in
+	 * points a night.
+	 */
+	public static final String TRADING_PARAMETERS_SWAP_SHORT = "SWAP_SHORT";
+
+	/**
 	 * Length of the code of a server.
 	 */
 	private static final int SERVER_ID_LENGTH = 20;
@@ -227,6 +256,10 @@ public class CatalogProviderTRX implements CatalogProvider {
 	 * The design of the table of the quotes.
 	 */
 	private final Table quotes;
+	/**
+	 * The design of the table of the trading parameters.
+	 */
+	private final Table tradingParameters;
 
 	/**
 	 * Creates the provider.
@@ -239,6 +272,7 @@ public class CatalogProviderTRX implements CatalogProvider {
 		instruments = createInstruments(serverId, instrumentId);
 		timeFrames = createTimeFrames(timeFrameId);
 		quotes = createQuotes(serverId, instrumentId, timeFrameId);
+		tradingParameters = createTradingParameters(serverId, instrumentId);
 	}
 
 	/**
@@ -447,6 +481,53 @@ public class CatalogProviderTRX implements CatalogProvider {
 	}
 
 	/**
+	 * @param serverId     The domain of the code of a server.
+	 * @param instrumentId The domain of the code of an instrument.
+	 * @return The design of the table of the trading parameters, keyed by server
+	 *         and instrument.
+	 */
+	private static Table createTradingParameters(Domain serverId, Domain instrumentId) {
+		Table table = new Table(TRADING_PARAMETERS);
+		table.setTitleDefault("Trading parameters");
+		table.setDescriptionDefault("Costs of trading an instrument of a server, in points (a pip in forex)");
+
+		Column server = new Column(serverId);
+		table.columns().add(server);
+
+		Column instrument = new Column(instrumentId);
+		table.columns().add(instrument);
+
+		Column spread = new Column(TRADING_PARAMETERS_SPREAD, Types.DOUBLE, -1, -1);
+		spread.setHeaderDefault("Spread");
+		spread.setLabelDefault("Spread");
+		spread.setDescriptionDefault("Difference between the ask and the bid, in points, charged once at the entry");
+		table.columns().add(spread);
+
+		Column slippage = new Column(TRADING_PARAMETERS_SLIPPAGE, Types.DOUBLE, -1, -1);
+		slippage.setHeaderDefault("Slippage");
+		slippage.setLabelDefault("Slippage");
+		slippage.setDescriptionDefault("Points lost each time an order is executed at the price of the market");
+		table.columns().add(slippage);
+
+		Column swapLong = new Column(TRADING_PARAMETERS_SWAP_LONG, Types.DOUBLE, -1, -1);
+		swapLong.setHeaderDefault("Swap long");
+		swapLong.setLabelDefault("Swap of a long position");
+		swapLong.setDescriptionDefault("Points charged for each night a long position stays open, zero for none");
+		table.columns().add(swapLong);
+
+		Column swapShort = new Column(TRADING_PARAMETERS_SWAP_SHORT, Types.DOUBLE, -1, -1);
+		swapShort.setHeaderDefault("Swap short");
+		swapShort.setLabelDefault("Swap of a short position");
+		swapShort.setDescriptionDefault("Points charged for each night a short position stays open, zero for none");
+		table.columns().add(swapShort);
+
+		Index primaryKey = new Index(table);
+		primaryKey.addColumns(SERVER_ID, INSTRUMENT_ID);
+		table.setPrimaryKey(primaryKey);
+		return table;
+	}
+
+	/**
 	 * @return The namespace of the TRX tables in the keys of their texts, trx.
 	 */
 	@Override
@@ -495,6 +576,9 @@ public class CatalogProviderTRX implements CatalogProvider {
 		if (QUOTES.equalsIgnoreCase(name)) {
 			return quotes;
 		}
+		if (TRADING_PARAMETERS.equalsIgnoreCase(name)) {
+			return tradingParameters;
+		}
 		return null;
 	}
 
@@ -516,6 +600,6 @@ public class CatalogProviderTRX implements CatalogProvider {
 		if (!SCHEMA_DAT.equalsIgnoreCase(schema)) {
 			return List.of();
 		}
-		return List.of(SERVERS, INSTRUMENTS, TIME_FRAMES, QUOTES);
+		return List.of(SERVERS, INSTRUMENTS, TIME_FRAMES, QUOTES, TRADING_PARAMETERS);
 	}
 }

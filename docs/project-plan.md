@@ -205,7 +205,8 @@ Stated (2026-12-06):
   be the most appropriate approach, at least in a first step.
 - Once this is achieved, more sophisticated AI strategies may be applied.
 
-Its first proposals are for the next sessions (2026-12-24). What the forecast can
+Its design started on 2026-12-30: the conclusions, what is proposed and what is
+still open are recorded in [trading-agent.md](trading-agent.md). What the forecast can
 give to the agent today, and what the tests showed that it can not, is at the
 end of section 15 of [forecast-system.md](forecast-system.md). On point 4
 below: the line of the averages learns nothing, so it leaks nothing; its range

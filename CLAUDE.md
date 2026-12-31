@@ -117,17 +117,31 @@ desktop and task concurrency packages) must be as well defined as possible.
   `PythonLauncher` (the commands and the protocol of `msfx.launcher`),
   `TrainingDialog` (the dataset, the average if it needs one, and the
   settings, validated by Python),
-  `TaskTrainModel` (a run, its progress and its stop), launched by
+  `TaskPythonRun` (a process of the launcher followed to its end, its progress
+  and its stop, the parent of) `TaskTrainModel` (a training run), launched by
   `app.trx.action.ActionTrainModel` (Training > Train a model, a pool of
   two); the models back on the chart (ADR 0037): `ModelCatalog` (the models
   of any series from the contracts of the runs, one session per model) and
   `OnnxAverageForecaster` (ONNX Runtime), given to the charts by
-  `ActionSampleChart`.
+  `ActionSampleChart`. `app.trx.trading` (ADR 0044): the trading agent, for now
+  the simulation of the simple rules, its rivals: `TradingParameters` (the costs
+  of an instrument, from `TRADING_PARAMETERS`), `SimulationDialog` and
+  `TaskSimulateRules`, launched by `app.trx.action.ActionSimulateRules`
+  (Training > Simulate trading rules...), with `PriceDataset`; and the player of the
+  images the agent sees, `ImagePlayerView`, over all the bars of a series of the
+  database, opened by `PlayerDialog` and `app.trx.action.ActionPlayImages`
+  (Training > Player of images...); `TradingImages`, the list of the objects of the
+  images, the only place where one is added; `TradingAverages`, shared by both.
+  `app.trx.trading.image`, without JavaFX, the images for the player and the
+  training: `ImageObject` (the root of the objects, each on its own sheet:
+  `LineObject`, the closes or an average of the chart, `RangesObject`,
+  `GridObject`), `ImagePainter` (the image of a bar), `ImageScale`, `Sheet` and
+  `RangeUnit` (the unit, also in Python for the orders, `trading.market`).
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
   the library. The library never imports from `msfx.app`. Its catalog
   providers are in `app.trx.md`: `CatalogProviderTRX` defines the charting
-  data in `TRX_DAT` (`SERVERS`, `INSTRUMENTS`, `TIME_FRAMES`, `QUOTES`); its
-  connection file is
+  data in `TRX_DAT` (`SERVERS`, `INSTRUMENTS`, `TIME_FRAMES`, `QUOTES`) and the
+  costs of trading (`TRADING_PARAMETERS`); its connection file is
   `java/res/trx/cn/connections.json` (local databases only).
 - Files the code reads are never named by a path relative to the working
   directory: their folder is added to the class path at startup, and they are
@@ -141,8 +155,8 @@ desktop and task concurrency packages) must be as well defined as possible.
   in Git, `.venv` built by `uv sync`), Python 3.13 and PyTorch for CUDA 13.2.
   The package `msfx` in `src/msfx`, organized by training scheme (ADR 0033):
   `check` (the environment and the GPU, `uv run python -m msfx.check`);
-  `launcher` (the commands TRX runs, `datasets`, `validate` and `run`, ADR
-  0036) and `schemes` (the closed list of the schemes, by the kinds of
+  `launcher` (the commands TRX runs, `datasets`, `validate`, `run`,
+  and `simulate`, ADR 0036) and `schemes` (the closed list of the schemes, by the kinds of
   datasets they train on); `common`, what every scheme uses: `paths` (the
   folders under the root of the training data, given with `--root`, never
   written in the code), `runs` (the run folder, its settings and report),
@@ -162,7 +176,12 @@ desktop and task concurrency packages) must be as well defined as possible.
   `model` (`AverageForecaster`: the line by arithmetic, its optional
   correction, the range), `measures` (against the average held, the price
   held, and a range of fixed width, with intervals by blocks), `train`,
-  `scheme`; `experiments` (ADR 0042), questions answered once, never launched
+  `scheme`; `trading` (ADR 0044), the trading agent, for now its simulator:
+  `costs`, `position` (the actions, the reasons of an end and the record of a
+  trade), `market` (the bars, the unit of the orders, the nights), `simulator`
+  (many episodes at once), `policy` (who decides, a rule or the agent), `rules`
+  (the rivals), `results`, `run` (the folder in `runs/trading`, with the trades of
+  each rule); its images are built in Java; `experiments` (ADR 0042), questions answered once, never launched
   from TRX, one package each: `direction`, the search for the direction of the
   price, stage 1, from the closes of other currencies (discarded on
   2026-12-24: no gain), its rules and results in
@@ -170,10 +189,12 @@ desktop and task concurrency packages) must be as well defined as possible.
   from the files of Dukascopy, the closed period dropped as it is read),
   `samples`, `linear`, `network`, `judge` (the gain and the rules), `planted`
   (prices with a direction planted, to check the method), `stage`, `run`
-  (`planted` and `real`). Trading and portfolio schemes come as packages beside
-  them when their work starts. The tests share small synthetic datasets of prices, with averages
+  (`planted` and `real`). The portfolio comes as a package beside
+  them when its work starts. The tests share small synthetic datasets of prices, with averages
   and their weights (`tests/small_averages.py`). How the whole forecast system
-  works, for a reader new to it: [docs/forecast-system.md](docs/forecast-system.md).
+  works, for a reader new to it: [docs/forecast-system.md](docs/forecast-system.md);
+  the design of the trading agent, with what is agreed, proposed and open:
+  [docs/trading-agent.md](docs/trading-agent.md).
   Tests in `python/tests`, run with `uv run pytest`, and with
   `--root=<root>` (with the equals sign) for the real datasets. The data of
   the training lives outside the repository, in `F:\TRX_TRAIN` on this
@@ -240,7 +261,15 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   ([0036](docs/adr/0036-training-launched-from-trx.md)). Experiments apart from
   the schemes: never launched from TRX, their data may stay out of the
   database, their rules written before any result
-  ([0042](docs/adr/0042-experiments-apart-from-the-schemes.md)).
+  ([0042](docs/adr/0042-experiments-apart-from-the-schemes.md)). The trading
+  agent, by reinforcement learning, sees only an image of the chart, built in
+  Java, a class for each of its objects, and shown in a player; its
+  simulator in Python, launched from TRX: out, long or short, always with a stop
+  loss and a stop profit, a decision at each closed bar executed at the next
+  open, the costs in points by server and instrument in a table and a multiplier
+  per run, the simple rules as rivals judged by the same simulator, every trade
+  recorded to be shown on a chart, built a step at a time
+  ([0044](docs/adr/0044-trading-agent-and-its-simulator.md)).
 - **Sessions.** Self-contained, nothing shared between them; a static
   registry by identifier, the desktop session as `MASTER`
   ([0012](docs/adr/0012-sessions-self-contained.md)). Desktop code uses
@@ -371,6 +400,8 @@ possible enhancement of the range (docs/forecast-system.md, section 14);
 the forecast of the waves, the spread of two averages; what could foresee the
 direction of the price, since neither the closes of the series alone nor
 those of other currencies did;
+the open points of the trading agent, in docs/trading-agent.md, and the costs of
+the instruments other than EURUSD;
 the dates of the future bars across weekends and nights; the calendar cut
 when models of several instruments are combined (per series by shares for
 now); the daily bars of the test server rebuilt from the hourly ones, before

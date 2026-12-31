@@ -670,6 +670,44 @@ have too few bars, and prove nothing by themselves.
 from closes already seen, and what the line lacks is the closes to come. They
 may serve in another role, below.
 
+### Test 4: a smooth average that fits the big swings
+
+Made on 2026-12-27, not for the forecast but to read the chart. The author looks
+for a curve that follows the big swings with the least noise, without bars of
+the future. The ideas tried, with S the WMA of 377 bars and F the WMA of 89
+smoothed by 55:
+
+- **The shifted average**: S plus a factor of the mean of the last 89
+  differences between the close and S.
+- **The smooth shifted average**: the same with F instead of the close.
+- **The gradients of S and F as weights** of the difference, or as a push of an
+  average along its own slope.
+
+On 147,487 bars of EURUSD H01, the settings chosen on the first half and judged
+on the second. The noise is the standard deviation of the curve over 21 bars
+around its own straight line; the distance is to a centered Gaussian curve of
+377 bars, which does see the future; both in about pips:
+
+| Curve | Noise | Distance | Delay, bars |
+|---|---|---|---|
+| Shifted from the close, factor 1 | 0.93 | 41.6 | 39 |
+| Smooth shifted, factor 1 | 0.32 | 52.6 | 77 |
+| WMA 89, 55 | 0.50 | 40.0 | 47 |
+| S plus F − S, weighted by the gradient of S | 0.50 | 39.3 | 46 |
+| WMA 120, 55 plus 10 times its gradient | 0.48 | 38.2 | 46 |
+
+**Conclusions:**
+
+- **A WMA with its smoothing is enough**, 89 and 55 or near. Nothing tried is
+  better by an amount seen on the chart.
+- **Without the future, less noise always costs delay.** The LSMA and the EMA,
+  smoothed, do not escape it either.
+- **The gradients help as a push, hardly as weights**: about 4 % closer against
+  2 %, at the same noise.
+- The author left the research here on 2026-12-30. The two shifted averages
+  stay in the menu of the chart, on trial. Only EURUSD was measured, on H01,
+  and the last formulas on M30 too, with the same result.
+
 ### For the trading algorithm
 
 Noted for the first proposals of the reinforcement learning (plan

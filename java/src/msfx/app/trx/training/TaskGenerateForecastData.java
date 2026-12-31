@@ -33,7 +33,6 @@ import msfx.app.trx.chart.QuotesBarSource;
 import msfx.app.trx.chart.Series;
 import msfx.lib.db.DBEngine;
 import msfx.lib.task.Task;
-import msfx.lib.ui.chart.Bars;
 import msfx.lib.ui.chart.Slots;
 import msfx.lib.ui.chart.indicators.BarSequence;
 import msfx.lib.util.Dates;
@@ -163,7 +162,7 @@ public class TaskGenerateForecastData extends Task {
 		String instrumentId = series.instrumentId();
 		String timeFrameId = series.timeFrameId();
 		QuotesBarSource source = new QuotesBarSource(db, serverId, instrumentId, timeFrameId);
-		BarSequence sequence = readBars(source);
+		BarSequence sequence = source.readSequence();
 		int size = sequence.size();
 		long periodMillis = source.getPeriod().toMillis();
 		StringBuilder read = new StringBuilder();
@@ -200,36 +199,6 @@ public class TaskGenerateForecastData extends Task {
 	}
 
 	/**
-	 * Reads all the bars of the series, without the empty slots.
-	 *
-	 * @param source The source of the quotes.
-	 * @return The sequence of the bars.
-	 * @throws SQLException If the quotes can not be read, or there are none.
-	 */
-	private BarSequence readBars(QuotesBarSource source) throws SQLException {
-		long firstTime = source.getFirstTime();
-		long lastTime = source.getLastTime();
-		if (firstTime < 0 || lastTime < 0) {
-			StringBuilder msg = new StringBuilder();
-			msg.append("There are no quotes of ");
-			msg.append(series.instrumentId());
-			msg.append(" ");
-			msg.append(series.timeFrameId());
-			msg.append(" in server ");
-			msg.append(series.serverId());
-			throw new SQLException(msg.toString());
-		}
-		long periodMillis = source.getPeriod().toMillis();
-		long firstSlot = Slots.slotOf(firstTime, periodMillis);
-		long lastSlot = Slots.slotOf(lastTime, periodMillis);
-		int slots = (int) (lastSlot - firstSlot + 1);
-		Bars all = new Bars(periodMillis, firstSlot, slots);
-		source.readBars(all);
-		BarSequence sequence = new BarSequence(all);
-		return sequence;
-	}
-
-	/**
 	 * Creates the manifest of the dataset.
 	 *
 	 * @param source The source of the quotes.
@@ -250,7 +219,6 @@ public class TaskGenerateForecastData extends Task {
 		described.put("timeFrame", series.timeFrameId());
 		described.put("periodMillis", source.getPeriod().toMillis());
 		described.put("priceDecimals", source.getPriceDecimals());
-		described.put("prices", "mid");
 		described.put("blanks", "removed: the bars that exist, one after another");
 		described.put("bars", size);
 		described.put("firstBar", timeText(times[0]));
