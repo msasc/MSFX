@@ -47,6 +47,7 @@ import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -55,6 +56,8 @@ import msfx.app.trx.chart.QuotesBarSource;
 import msfx.app.trx.chart.Series;
 import msfx.app.trx.trading.image.ImageObject;
 import msfx.app.trx.trading.image.ImagePainter;
+import msfx.app.trx.trading.image.ImageScale;
+import msfx.app.trx.trading.image.Level;
 import msfx.app.trx.trading.image.Sheet;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
@@ -76,7 +79,9 @@ import msfx.lib.util.Dates;
  * the agent does not see; below, the sheets, each one shown or hidden.</li>
  * <li>In the middle, the image, drawn at the size of its space in pixels of the
  * screen, like a chart, and drawn again when the size changes. Never enlarged, so
- * its lines are one pixel wide.</li>
+ * its lines are one pixel wide. At its right, out of it, the change of each line of
+ * the grid from the last close (see {@link LevelStrip}), which the agent does not
+ * see.</li>
  * <li>At the bottom, a slider over all the bars.</li>
  * </ul>
  * The quotes are read once, in the background, when the view opens; then each
@@ -89,7 +94,7 @@ public class ImagePlayerView extends View {
 	/**
 	 * The delays offered, in milliseconds.
 	 */
-	private static final List<Integer> DELAYS = List.of(40, 100, 200, 500, 1000, 2000);
+	private static final List<Integer> DELAYS = List.of(10, 20, 50, 100, 200, 500);
 	/**
 	 * The delay at the start, in milliseconds.
 	 */
@@ -202,6 +207,10 @@ public class ImagePlayerView extends View {
 	 */
 	private final ImageView imageView = new ImageView();
 	/**
+	 * The numbers of the grid, at the right of the image.
+	 */
+	private final LevelStrip strip;
+	/**
 	 * The slider over all the bars.
 	 */
 	private final Slider slider = new Slider();
@@ -240,19 +249,23 @@ public class ImagePlayerView extends View {
 	 *
 	 * @param desktop The desktop.
 	 * @param db      The engine of the application database.
-	 * @param choice  The series and the bars back of an image.
+	 * @param choice  What the dialog prepared.
 	 */
 	public ImagePlayerView(Desktop desktop, DBEngine db, PlayerDialog.Choice choice) {
 		super(createTitle(choice), new BorderPane());
 		this.desktop = desktop;
 		Session session = Session.getMaster();
 		numberFormat = NumberFormat.getIntegerInstance(session.getLocale());
+		strip = new LevelStrip(session.getLocale());
 
 		BorderPane layout = (BorderPane) getContent();
 		VBox top = createTop();
 		layout.setTop(top);
 		createArea();
-		layout.setCenter(area);
+		HBox.setHgrow(area, Priority.ALWAYS);
+		HBox middle = new HBox(area, strip);
+		middle.setMinSize(0, 0);
+		layout.setCenter(middle);
 		slider.setPadding(new Insets(GAP));
 		slider.setStyle(BAR_STYLE);
 		// The arrows of the keyboard move the slider a bar.
@@ -272,7 +285,7 @@ public class ImagePlayerView extends View {
 	}
 
 	/**
-	 * @param choice The series and the bars back of an image.
+	 * @param choice What the dialog prepared.
 	 * @return The title of the view.
 	 */
 	private static String createTitle(PlayerDialog.Choice choice) {
@@ -377,7 +390,7 @@ public class ImagePlayerView extends View {
 	 * to the view.
 	 *
 	 * @param db     The engine of the application database.
-	 * @param choice The series and the bars back of an image.
+	 * @param choice What the dialog prepared.
 	 */
 	private void read(DBEngine db, PlayerDialog.Choice choice) {
 		Series series = choice.series();
@@ -397,7 +410,8 @@ public class ImagePlayerView extends View {
 			Platform.runLater(report);
 			return;
 		}
-		ImagePainter created = TradingImages.createPainter(sequence, choice.bars());
+		double interval = choice.interval().doubleValue() / 100;
+		ImagePainter created = TradingImages.createPainter(sequence, choice.bars(), interval);
 		Runnable ready = () -> open(sequence, millis, created);
 		Platform.runLater(ready);
 	}
@@ -597,7 +611,8 @@ public class ImagePlayerView extends View {
 
 	/**
 	 * Draws the image of the bar at the size of its space, in pixels of the screen,
-	 * the sheets chosen put together: a pixel with a stroke in any of them.
+	 * the sheets chosen put together: a pixel with a stroke in any of them. And the
+	 * numbers of their levels.
 	 */
 	private void drawImage() {
 		marked = false;
@@ -614,11 +629,16 @@ public class ImagePlayerView extends View {
 		int[] pixels = new int[width * height];
 		Arrays.fill(pixels, EMPTY);
 		List<Sheet> sheets = painter.draw(current, width, height);
+		ImageScale scale = painter.createScale(current, width, height);
+		List<ImageObject> objects = painter.getObjects();
+		List<Level> levels = new ArrayList<>();
 		for (int i = 0; i < sheets.size(); i++) {
 			CheckBox box = sheetBoxes.get(i);
 			if (box.isSelected()) {
 				Sheet sheet = sheets.get(i);
 				sheet.paint(pixels, STROKE);
+				ImageObject object = objects.get(i);
+				levels.addAll(object.getLevels(scale));
 			}
 		}
 		if (image == null || image.getWidth() != width || image.getHeight() != height) {
@@ -629,5 +649,6 @@ public class ImagePlayerView extends View {
 		imageView.setFitWidth(width / screen);
 		imageView.setFitHeight(height / screen);
 		image.getPixelWriter().setPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
+		strip.draw(levels, screen);
 	}
 }

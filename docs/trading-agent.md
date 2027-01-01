@@ -7,18 +7,42 @@ from what was concluded and not from memory. Built so far: the simulator and
 the player of the images, steps 1 and 2 of section 9
 ([ADR 0044](adr/0044-trading-agent-and-its-simulator.md)).
 
-**Where we are (2026-12-31)**
+**Where we are (2027-01-01)**
 
 - **Step 1**, the simulator of the simple rules, is built, and the opinion of the
   author on its results is pending.
 - **Step 2**, the images in Java and their player, is built and accepted by the author.
-- **Next, step 3**: the trades on the normal chart and their list. Its exact plan is to
-  be prepared, then comes the go of the author.
-- **Proposed after it**: the position in the player, with the trades of the simple
-  rules, the beginning of the tool to watch the agent (section 9), before the
-  network of step 4.
-- **Open for the author**: that order; and whether the reader of the averages moves
-  from `averages` to `common` in Python (end of step 1, section 9).
+- **Step 3 has changed** (author, 2027-01-01): instead of looking at the trades of the
+  simple rules, a person trades in the player, in the place of the agent, and then
+  sees their trades on the normal chart (section 9, "A person in the place of the
+  agent"). Nothing of it is built.
+
+**Agreed on 2027-01-01, for step 3**
+
+- **The action rules** of the two orders, the same for the person and the agent
+  (section 4): suggested at the entry, changed there or later, the stop loss only
+  towards the price, and no other restriction.
+- **The entry and the close always at the next open**, less or plus the costs. If that open
+  is beyond one of the two orders, the position is not opened.
+- **A commission** added to `TRADING_PARAMETERS`, and the values of the costs of EURUSD
+  (section 9). Neither is done yet.
+- **How a person plays** (section 9): the player runs, the person stops it, and every
+  decision pauses it by itself.
+
+**What comes next**
+
+1. **The author settles two points**: the order of the steps 3.1 to 3.5, and then the
+   agent, as proposed in section 9; and the call at a level, proposed for later.
+2. **The exact plan of 3.1 and 3.2 together**: the commission and the values in the table,
+   in Java and in Python, and the rules of the position in Java, checked trade by
+   trade against Python. Then a yes, and the go of the author.
+3. Then 3.3, trading in the player, with its own plan.
+
+**Open**
+
+- Whether the reader of the averages moves from `averages` to `common` in Python (end
+  of step 1, section 9).
+- How the agent points at a level for its two orders, before step 6.
 - **Open, for step 4**: the size of the images of the training.
 
 Each conclusion says how firm it is:
@@ -42,9 +66,9 @@ section 8 with its reason, so what was discarded, and why, is not lost.
 | Approach | Agreed, with its stages | Incremental: a simple agent first, more only when it passes (section 6) | The rules to pass from a stage to the next | |
 | Source of profit | Open | Nothing; no direction to count on (section 7) | Where a profit could come from | |
 | Transition | Agreed; time frame and episode, first version | A frame at every closed bar; the market is read, the account calculated; the order within a step (section 4); bars of H01, episodes of 2,500 bars (section 9) | | Reward, for the episode |
-| Position and its prices | Agreed | Out, long or short, always with a stop loss and a stop profit; who ends it, the fills, the worst case; the initial rule of the two orders; spread, slippage and swap as parameters, with a multiplier (section 4) | | Transition |
+| Position and its prices | Agreed | Out, long or short, always with a stop loss and a stop profit; who ends it, the fills, the worst case; the initial rule of the two orders, and the action rules to change them: the stop loss only towards the price; spread, slippage and swap as parameters, with a multiplier (section 4) | | Transition |
 | Observation | Agreed; its details, first version | Only an image of the chart, monochrome, a sheet for each object; the vertical scale logarithmic, relative to the last close, always at the middle of the height, with the highest and the lowest seen and a margin; the price as a line and as high to low (section 5); drawn like our charts at any size, with lines of one pixel; 610 bars, the grid (section 9); the sheets of the market built, in Java, with their player, and their look accepted by the author | The size of the images of the training; the sheets of the position; supports, trend lines and the forecast, later | Transition, position, actions, reward, source of profit |
-| Actions | Agreed for stage 1 | Out: stay out, open long, open short. In a position: hold, close (section 6) | The distances to choose from, when the agent sets the two orders | Position, source of profit |
+| Actions | Agreed for stage 1; to review with the action rules | Out: stay out, open long, open short. In a position: hold, close (section 6), and move the two orders (section 4) | The distances to choose from, when the agent sets the two orders, and the moves it is offered | Position, source of profit |
 | Reward | Agreed for stage 1 | A percentage of the position, the change of each bar, less the costs (section 6) | | Actions, transition |
 | Policy and algorithm | First version | A small convolutional network, its eye trained first, then PPO (section 9) | | All the others |
 | Training and evaluation | First version | The periods, the rivals, the rules to accept a result (section 9) | The numbers of the acceptance, before the first run | All the others |
@@ -180,8 +204,8 @@ Defined by the author on 2026-12-31:
 | Long | A contract bought at a time and price | A sell order below the entry | A sell order above the entry |
 | Short | A contract sold at a time and price | A buy order above the entry | A buy order below the entry |
 
-- **The entry**, only from out, is filled at the open of the next bar, against us
-  by the costs. It is the close of the bar of the decision, or nearly, when the
+- **The entry**, only from out, is **always** filled at the open of the next bar, against
+  us by the costs (confirmed by the author on 2027-01-01, for the person too). It is the close of the bar of the decision, or nearly, when the
   next bar follows at once, and the real price when a weekend comes between.
 - **Who ends a position**: the stop loss, the stop profit, or the agent, which
   sees in the observation that the position is still open and can close it at
@@ -204,7 +228,8 @@ training as in reality.
 
 1. **The two orders are measured from the price of the entry**, the one filled,
    and work from that same moment: the bar of the entry can already end the
-   trade. They stay until the position ends, and disappear with it.
+   trade. They stay until the position ends, and disappear with it. Since
+   2027-01-01 they can be changed in between, by the action rules below.
 2. **When the agent closes**, the position ends at the open of the next bar, and
    the rest of that bar no longer counts for its two orders.
 3. **When an order ends the trade within a bar**, the agent is out at the close of
@@ -218,6 +243,66 @@ training as in reality.
    evaluation does.
 
 An episode that ends with a position open does not close it (section 9).
+
+### The action rules (agreed)
+
+Settled by the author on 2027-01-01. **They are the same for the person and for the
+agent.**
+
+1. **At the entry, the two orders are suggested and can be changed.** They are
+   validated by their side: in a long the stop loss below and the stop profit
+   above, in a short the other way.
+2. **During the position, the two orders can be changed**, with the same validation.
+3. **The stop profit moves freely**, normally to increase the profit, but not only:
+   "let the profit run".
+4. **The stop loss only moves towards the price**, following it, and never increases its
+   distance: "cut the loss, never let it increase".
+
+| | Stop loss | Stop profit |
+|---|---|---|
+| Long, at the entry | Anywhere below | Anywhere above |
+| Long, during the position | Only up, below the price | Up or down, above the price |
+| Short, at the entry | Anywhere above | Anywhere below |
+| Short, during the position | Only down, above the price | Up or down, below the price |
+
+**No other restriction, by decision of the author** (2027-01-01). The orders come from a
+scenario, as technical analysis teaches, and not from a distance:
+
+- **The scenario** is what is expected of the price, normally suggested by a pattern: a
+  support, a resistance, a head and shoulders.
+- **The stop loss goes at the price where the scenario is discarded.** Near or far, it is
+  the pattern that says it.
+- **The stop profit goes at the price the scenario is expected to reach.** What comes
+  later may suggest that it will not be confirmed, so to bring the stop profit
+  nearer is as valid as to move it away.
+- **Any limit would take the freedom** from a person to decide with these patterns in mind,
+  and from an agent to discover them.
+
+So a widest stop loss, a warning about the stop profit brought nearer, a rival that
+trails its stop loss and an order in which the agent learns the rules, all proposed
+by Claude, are set aside. They come back only if the tests show a need.
+
+What follows from it (agreed on 2027-01-01):
+
+- **The orders are placed at a price, seen on the image**, and not as a number of units.
+  The 2 and 4 units are only where they appear at first: they know nothing of the
+  pattern.
+- **The agent needs to be able to point at a level too.** A short list of distances, as
+  proposed below, would be a restriction like the others. To settle with its
+  actions, before step 6.
+
+How the rules are read and completed (proposed):
+
+- **The distance grows by itself when the price moves in our favour**, and that is not a
+  change. What is forbidden is to move the order away: once moved, there is no
+  way back.
+- **During the position the side is that of the last close, not of the entry.** So the
+  stop loss of a long can go above its entry, and then it protects a profit.
+- **A change is decided at the close of a bar and works from the open of the next one**,
+  as any other action. If that bar opens beyond the order, it is executed there.
+- **Closing by hand stays**, as until now.
+- **Every change is kept in the record of the trade**, with its bar, for the chart and to
+  compare the result with that of the orders never moved.
 
 ### The costs (agreed)
 
@@ -250,6 +335,11 @@ An episode that ends with a position open does not close it (section 9).
   together on one day of the week, a triple swap. The real values changed with
   the interest rates over the years of the history, even from a charge to a
   payment, so the agent must not learn to live on a payment that may not come.
+- **The commission is one more parameter** (agreed on 2027-01-01, not built yet): some
+  instruments have it. In points, charged at every execution, the stop profit
+  too, and zero where there is none.
+- **The values are estimates taken from what real brokers publish**, where possible
+  (author, 2027-01-01).
 - **A multiplier of the costs, a parameter**, to test how the agent reacts when
   they increase or decrease: 1 the estimates, 2 the double, 0 no costs.
 
@@ -270,8 +360,8 @@ An episode that ends with a position open does not close it (section 9).
 
 The author expects the agent to learn to separate the orders correctly, with the
 worst case as its guide. That needs B. Agreed: A first, as the rival to beat,
-then B within stage 1, and C only if something shows it is needed. In all of
-them:
+then B within stage 1. C was left for when something showed it was needed; since
+2027-01-01 it is part of the action rules. In all of them:
 
 - **The distances are multiples of the recent volatility**, not points, so they
   mean the same in calm and in moved periods, and in every instrument.
@@ -279,14 +369,16 @@ them:
   2 points, a stop loss at 20 pays 10 % of its risk, and one at 100 pays 2 %.
 - **The widest stop loss has a limit set by us.** A reward in points does not
   see the risk, so the agent may learn to put it as far as it can, winning often
-  and losing much from time to time.
+  and losing much from time to time. Set aside on 2027-01-01: no limits at this
+  point (the action rules). The danger stays noted, to be watched in the tests.
 
 **The distances are to be trained and optimized** (author, 2026-12-31); the
 initial rule serves only the first time. The only rule that always holds is the
 side: in a long the stop loss is below and the stop profit above, in a short the
 other way. Proposed by Claude: the agent chooses from a list of distances, which
 sets by itself a nearest and a furthest one, since without a furthest one the
-agent could put the stop loss so far that it is as if there were none.
+agent could put the stop loss so far that it is as if there were none. To review
+since 2027-01-01: a list of distances limits where the agent can put its orders.
 
 **The initial rule (agreed).** The unit is the range of a day, high less low,
 averaged over the last 20 complete days before the entry. The stop loss goes at
@@ -413,8 +505,13 @@ Suggestions of Claude (proposed):
    - **The grid.** The factors are not visible to the network, and with limits that
      follow the prices a calm month and a moved one fill the image the same. A
      sheet with horizontal lines shows the size: a continuous one through the last
-     close and dotted ones every average daily range (author; the distance, first
-     version), close together in a moved image, far apart in a calm one.
+     close and dotted ones at round percentages, the same above and below (author),
+     close together in a moved image, far apart in a calm one.
+   - **The interval of the grid is the same in all the images of a training.** If it
+     changed from one to another, the agent could not know which one it sees, as
+     it does not see the numbers. It is 1 % in EURUSD H01 (agreed): 9 lines in a
+     typical image, from 3 to 17 in 9 of 10. Other instruments and time frames
+     need another one.
 3. **The bars back: a factor of the longest period of the indicators** (agreed),
    like 2 × 377 = 754, or 610 in the scale of Fibonacci.
    - **H01 with 610 bars (first version)**: some 25 trading days, a bit more than a
@@ -562,6 +659,8 @@ is asked before closing it.
   | Out | Stay out, open long, open short |
   | Long or short | Hold, close |
 
+  To review: with the action rules of section 4, moving the two orders is an
+  action of a position too.
 - **The reward is a percentage of the position**, less the costs (agreed on
   2026-12-31, before in points). In points, the same move weighs more when the
   price is higher: in an index that has multiplied by five, the last years would
@@ -620,12 +719,16 @@ What was agreed and later changed, with its reason, the newest last.
 | 2026-12-31 | Observation, vertical scale | Fitted from the lowest to the highest, the last close at any height (Claude's choice) | The last close always at the middle; the highest and the lowest only have to be seen | The author expected it at the middle; the price now is always in the same place, and up and down are alike |
 | 2026-12-31 | Observation, size | One pixel wide for each bar, 610 by 200, enlarged by the player (Claude's proposal) | Drawn like our charts, at any size, every line one pixel wide; the player fits its window | Enlarged, the lines were too thick compared with our charts (author) |
 | 2026-12-31 | Observation, grid | Continuous lines every 2 average daily ranges (Claude's proposal) | The last close continuous, the others dotted, one every average daily range | The last close is told apart from the others, and there can be more of them (author) |
+| 2027-01-01 | Observation, grid | A dotted line every average daily range | At round percentages, the same up and down, 1 % in EURUSD H01 | Round values, easier to read (author); and the same interval in all the images shows how moved the market is |
 | 2026-12-31 | Observation, bars back | 120 bars of H04 (Claude's proposal) | A factor of the longest period of the indicators | The image has to be in accordance with its indicators (author) |
 | 2026-12-31 | Episode | A position open at the end is closed at the last close (Claude's proposal) | It is not closed, the episode is only cut | The end is artificial, and closing would teach something false (question of the author) |
 | 2026-12-31 | Reward | In points | A percentage of the position | The scale is in percentage, more generic (author) |
 | 2026-12-31 | Steps | The trades on the chart second, the images third | The player of the images second, the trades on the chart third | The author expected to see first the sequence of images; it does not depend on the trades, and their opinion of the images may change the network |
 | 2026-12-31 | Images | Drawn in Python, on the graphics card (Claude's proposal) | All built in Java; the agent passes its position to be added | An object defined in the Java program is not programmed again in Python (author) |
 | 2026-12-31 | Position and its prices | A bar that opens beyond the stop profit fills it at its price (Claude's reading) | At that open, better than its price | A limit order is executed at its price or better (author) |
+| 2027-01-01 | Position, its two orders | Fixed during the trade; moved only if something showed it was needed | Suggested at the entry and changed there or later, the stop loss only towards the price | "Let the profit run" and "cut the loss, never let it increase", for the person and the agent (author) |
+| 2027-01-01 | Position, its two orders | A widest stop loss set by us | No limit but the side, and the stop loss only towards the price | The orders come from a scenario and its pattern; a limit would take the freedom to decide with it, or to discover it (author) |
+| 2027-01-01 | Costs | Spread, slippage and swap | And a commission at each execution | Certain instruments have it (author) |
 
 ## 9. The first version
 
@@ -646,6 +749,11 @@ and time frame, to analyze the result by eye.** This is not negotiable.
   one color if it won and another if it lost, and the levels of the stop loss
   and the stop profit while it was open. The run and its period are chosen from
   a dialog, and a list of the trades takes the chart to any of them.
+- **Details (proposed on 2027-01-01, for step 3.4)**: the list under the chart, in the same
+  view, with a divider; a row takes the chart to its trade with the zoom that fits
+  it whole, since half of them last more than 300 bars; the two averages of the
+  image on the chart from the start; the price scale fitted to the orders of the
+  selected trade only; the lines of the orders with a step where they were moved.
 
 ### The choices
 
@@ -654,6 +762,7 @@ and time frame, to analyze the result by eye.** This is not negotiable.
 | Instrument and time frame | EURUSD, H01 |
 | Image | 610 bars, a size to be decided in step 4 (610 by 200 pixels proposed before, a pixel a bar), the eight sheets of section 5 |
 | Averages | WMA of 89 smoothed by 55, WMA of 377 |
+| Grid | A line every 1 % from the last close |
 | Unit | The average range of 24 bars over the last 480, in percentage: in H01 the daily range of 20 days; it replaces the day so it serves any time frame |
 | Orders | 2 and 4 units, fixed; then the agent chooses the stop loss among 1, 2, 3 and 4, and the stop profit among 2, 4, 6 and 8 |
 | Episode, training | 2,500 bars, some 100 days, from a bar at random, out at the start; a position open at the end is not closed, the episode is only cut |
@@ -805,6 +914,101 @@ what happens inside. Not planned yet. How it could be (proposed):
 - **The same tool for a finished run and for the simple rules**, whose positions allow it to
   be tried before there is any network.
 
+### A person in the place of the agent (idea of the author, 2027-01-01)
+
+The trades of the simple rules have no reasoning behind them, so looking at them
+teaches little (author). Instead, a person plays in the player: buys, sells,
+closes or waits, with the same image, rules and costs as the agent. The author
+sees three uses:
+
+- **To look at trades that were thought**, on the normal chart.
+- **To train people.** In production the bars arrive so slowly that there is time to
+  change a decision, and to end with the wrong one.
+- **To compare a person with the agent.**
+
+How it could be (proposed):
+
+- **In the player, not in a dialog at each bar**: buttons and keys, the position
+  drawn on the image, the result beside it. Nothing pressed is to wait.
+- **A suggestion that can be hidden**: the crossing of the averages now, the agent
+  later, and a pause when it changes, if wanted.
+- **Neither the date nor the price shown until the end**, and the start at random, since
+  a person may remember the history.
+- **Every decision is kept**, not only the trades. So each close made by hand can be
+  compared with what the two orders would have done alone: what it cost, or saved,
+  to change the decision. This measures what the speed of the player alone does not
+  train: with the bars fast there is no time to doubt.
+- **The result beside that of random traders over the same bars**, since with few trades
+  luck is large (step 1).
+- **Compared with the agent only over bars it was not trained with**, the same for both.
+  The closed period stays closed for people too.
+
+#### How a person plays (agreed on 2027-01-01)
+
+**The player does not wait for a decision at each bar.** It runs, and the person stops it
+when there is something to decide: in H01 nearly all the bars ask for nothing, a
+trade lasts some 300, and to confirm each one would tire and teach nothing.
+Three ways to advance, changed at any moment:
+
+- **Running**, at the delay chosen, which can be changed while it runs.
+- **Paused**, with the space bar, for as long as wanted.
+- **Bar by bar**, with the right arrow, for the moments that need attention.
+
+**Every decision pauses by itself**, so nobody is late because of the speed:
+
+1. **Buy or Sell** pauses, and the two orders appear on the image at their suggested
+   places, over the last close.
+2. **The lines are dragged** to the levels seen. Beside them, what would be lost and won,
+   in percentage.
+3. **Accept or cancel.** Accepted, the next bar arrives and the entry is filled at its
+   open. Cancelled, nothing happened.
+4. **In the position**, to press on a line pauses, and it is dragged within the action
+   rules. Close is filled at the next open.
+5. **When an order ends the trade it pauses**, and shows how it ended and the result.
+
+- **Until the next bar arrives, a decision can be undone.** Once it arrives there is no
+  going back, neither to the bar nor to the decision.
+- **A call at a level** (proposed, in the first version or later): the person puts a line where the scenario would begin, and the
+  player runs fast and pauses when a bar reaches it. In production it is the
+  alert of a platform.
+- **The orders are prices, not distances from the entry.** If the next bar opens beyond
+  one of them, after a weekend, the position is not opened, and it is told: the
+  scenario was discarded, or fulfilled, before entering. The automatic rules are
+  not affected: their orders are measured from the entry.
+- **In real trading that needs the program to wait for the first price** of the new bar,
+  compare it with the two orders, and only then send the entry. If the entry were
+  sent before, with the market closed, it would be executed first, since the two
+  orders only exist once there is a position, and the one already passed would
+  close it at once: a loss of the costs, some 2 points, and nothing more.
+- **On the screen**: the image with the strip of percentages; under it the buttons, the
+  state, the result of the position, and the trades and the total of the session. All
+  in percentage, no dates and no prices until the end.
+- **The session** starts out, at a bar at random, and ends when the person wants. A
+  position still open is valued at the last close, and marked as open. Then the
+  dates are told, and the trades are seen on the normal chart.
+
+The steps, each one seen by the author before the next (proposed, their order left
+for later by the author; 3.1 to 3.5, then the agent, then 3.6):
+
+| Step | What it builds | What the author sees |
+|---|---|---|
+| 3.1 | The commission and the values of the costs, in the table, in Java and in Python | The table with its values |
+| 3.2 | The rules of the position in Java, for one position | The trades of the rules equal, one by one, to those of Python |
+| 3.3 | Trading in the player | The author trades |
+| 3.4 | The trades on the normal chart, with their list | Their trades, as required above |
+| 3.5 | The report: the decisions changed, the random traders | How good the session was |
+| 3.6 | The training of people: exercises, the progress over the sessions | After the first agent, when it can be compared too |
+
+**To take into account in the plan of 3.1 and 3.2**:
+
+- **The startup creates tables but does not change them**, so the new column needs its own
+  change of `TRADING_PARAMETERS`, which has one row.
+- **With the new costs the results of step 1 change**, and its table is made again with a
+  new run. The trades to compare are those of always long, always short and the
+  crossing, some 1,230; the trades at random are not compared, since the random
+  numbers of Java and Python are different.
+- **The rules in two languages** is a decision of architecture: it goes to an ADR.
+
 ### How a result is judged
 
 - **The rivals**, with the same costs and orders: not trading, always long, always
@@ -901,6 +1105,21 @@ are the cash indices, only in the hours of their market:
 - They are indices, not something that is traded: the costs would be those of a
   CFD or a future.
 
+**The DAX of Dukascopy, in H01** (looked at on 2027-01-01, after the author saw many
+horizontal sections in the player). What was found (Claude):
+
+- **They are not empty bars**: 244 of 70,115 have the high equal to the low, nearly all
+  alone.
+- **The price hardly moves at night**, from 1:00 to 7:00 in Germany, with its market
+  closed: half the range of the bars of the day, as in EURUSD, but only a quarter
+  in 2014.
+- **Its hours changed**: some 21 bars a day in 2014, 14 in 2016 and 2017, without the
+  night, and 19 since the middle of 2018. So 610 bars, and the 24 of the unit, do
+  not hold the same time in all the years.
+- **The grid of 1 % is too close for it**: the highest and lowest of a typical image are
+  6 % away, against 3 % in EURUSD.
+- **To decide before training with it**: all its hours, or only those of its market.
+
 **2. A generator of quotes.** It defines waves at random, and over them, also at
 random, the deviations of the price, to make as many series as wanted. What it
 can and cannot give (Claude):
@@ -935,10 +1154,12 @@ and its costs as parameters from step 1.
    to trade in it, and the record of the trades.
 2. **The images**, drawn, and looked at in sequence with their player.
 3. **The trades on the chart**, with those of the rivals. The rules of the position
-   are checked by eye before there is any network.
+   are checked by eye before there is any network. To review: a person trading in
+   the player comes into this step ("A person in the place of the agent").
 4. **The eye**, on the two trials and on the real prices.
 5. **The agent with fixed orders.**
-6. **The agent that chooses its orders.**
+6. **The agent that chooses its orders.** To review: and that moves them, by the action
+   rules of section 4.
 
 The author accepted this scheme on 2026-12-31. Each step waits for the author to
 see the result of the one before.
@@ -961,6 +1182,24 @@ sides, estimates for the test server. They are kept as parameters of the server
 and instrument, and changed when there is a production broker. A point is a pip
 in forex and one unit of the price in the rest: 10 to the power of minus the
 `PIP_DECIMALS` of the instrument, which is zero out of forex.
+
+**From real brokers** (looked up on 2027-01-01, mostly in reviews, to be checked with the
+broker chosen). Values agreed on 2027-01-01, not in the table yet:
+
+| Cost, in points | Published | Before | Agreed |
+|---|---|---|---|
+| Spread | Dukascopy some 0.4 on average, up to 1.2 in Asian hours; 0.5 is the median of our own history | 1 | 0.5 |
+| Commission, each execution | Dukascopy 35 dollars a million, some 0.35; Interactive Brokers 0.2 basis points, some 0.23, with a minimum of 2 dollars an order | None | 0.35 |
+| Slippage | Not published | 0.5 | 0.5 |
+| Swap of a long | A charge from 0.55 to 1.06 a night | 0.5 | 0.5 |
+| Swap of a short | A payment of up to 0.3 in most | 0.5 | 0.5 |
+
+- **The spread and two commissions add up to 1.2**, near the 1 of now, which already had
+  them in it.
+- **The swap of today is not put over the whole history.** It comes from the interest rates of
+  today, the dollar above the euro, and in other years it was the other way. With
+  a charge for the long and none for the short, the agent would learn to prefer
+  the short because of it. The same value for both does not lean to any side.
 
 ### Step 1, the simulator (built on 2026-12-31, waiting for the author's review)
 
@@ -1046,7 +1285,7 @@ is not moved.
 ### Step 2, the images and their player (built on 2026-12-31)
 
 **How to see it**: in TRX, Training > Player of images... It asks for the series, any
-with quotes, and the bars back (610). In the view: one bar back,
+with quotes, the bars back (610) and the interval of the grid (1 %). In the view: one bar back,
 play or pause, one bar forward, the delay, a date to go to, a slider over all the
 bars, and each sheet shown or hidden. Several players can be open, to compare.
 
@@ -1063,6 +1302,9 @@ bars, and each sheet shown or hidden. Several players can be open, to compare.
   and grid. Those of the position come with the agent, which is the first to have
   one.
 - **The time of the last bar is shown to the person**, and the agent does not see it.
+- **The percentage of each line of the grid**, too, in a strip at the right of the image
+  (2027-01-01): the change from the last close, like +2.00 %. It would give nothing
+  away, as it holds no price, but a small network reads shapes and not digits.
 - **All the bars of the series are shown** (author): it is only a tool to see beforehand
   what will be sent to the training. The closed period too, which stays closed for
   the simulation and the training.
@@ -1073,9 +1315,9 @@ bars, and each sheet shown or hidden. Several players can be open, to compare.
   Java, with the scale and the strokes of that moment, was compared with 500
   images drawn in Python: 472 equal, and 51 pixels of 4.8 million different in the
   rest, by the rounding.
-- **The unit is calculated in two places**: in Java for the margin and the grid of the
+- **The unit is calculated in two places**: in Java for the margin of the
   images, and in Python for the orders of the simulator. The tests of both hold the
   same bars and the same numbers, so one can not change alone.
 
 **Accepted by the author on 2026-12-31**: they like how the image looks. The 610 bars, the
-two averages and the distance of the grid stay as the first version.
+two averages stay as the first version, and the grid was changed on 2027-01-01.

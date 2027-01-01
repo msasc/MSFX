@@ -15,6 +15,8 @@
  */
 package msfx.app.trx.trading.image;
 
+import java.util.List;
+
 import msfx.lib.app.Text;
 
 /**
@@ -79,4 +81,15 @@ public abstract class ImageObject {
 	 * @param from  The first bar of the image.
 	 */
 	protected abstract void draw(Sheet sheet, ImageScale scale, int from);
+
+	/**
+	 * Returns the horizontal levels of the object, whose numbers are shown beside the
+	 * image. By default, none.
+	 *
+	 * @param scale The scales of the image.
+	 * @return The levels inside the image, the most important first.
+	 */
+	public List<Level> getLevels(ImageScale scale) {
+		return List.of();
+	}
 }

@@ -48,16 +48,17 @@ away from the computer, which earlier developments needed too.
 | 2026-12-24, from 16:14 | 2.75 h | the search for the direction of the price, stage 1, from the closes of other currencies, as an experiment apart from the schemes (ADR 0042): its rules written first, the method checked on planted prices, discarded for no gain; every model of an average on the chart of any series, the periods of the training not shaded any more (ADR 0043) |
 | 2026-12-27 | 1 h | two indicators on trial, a WMA shifted towards the price by its mean difference with the closes or with a faster WMA; the averages measured by noise, distance to the big swings and delay, against a centered curve; the gradients of two WMAs as weights of the shift: almost no gain over a plain WMA with its smoothing |
 | 2026-12-30, from 09:30, and 2026-12-31 | 6 h | the trading agent by reinforcement learning: the theory, and its first design agreed point by point (the position and its costs, the observation as an image, the actions, the reward, the training); the simulator of the simple rules in Python, launched from TRX, with the costs of each instrument in a table; the images of the chart built in Java, a class for each object, and their player (ADR 0044) |
+| 2026-12-31, from 19:25, and 2027-01-01 | 2.25 h | the player of the images: the percentages of the grid in a strip at its right, the grid at round percentages with its interval chosen, more delays; the third step of the trading agent designed again: a person trades in the player in the place of the agent, with the action rules of the two orders, how it is played, and the costs estimated from real brokers, with a commission |
 
-**Total: 100.25 h.**
+**Total: 102.5 h.**
 
 ## Size of the code
 
-At the last update, 2026-12-31:
+At the last update, 2027-01-01:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 222 | 54,500 |
+| Library and application, `java/src/msfx` | 224 | 54,800 |
 | Tests, `java/src/test/claude` | 34 | 15,300 |
 | Training module, `python/src` and `python/tests` | 54 | 7,700 |
 

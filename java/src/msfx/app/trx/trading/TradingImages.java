@@ -37,25 +37,22 @@ public final class TradingImages {
 	private TradingImages() { }
 
 	/**
-	 * The distance between the lines of the grid, in units.
-	 */
-	private static final double GRID = 1;
-
-	/**
 	 * Creates the painter of the images of a series.
 	 *
-	 * @param bars  The bars of the series.
-	 * @param count The bars of an image.
+	 * @param bars     The bars of the series.
+	 * @param count    The bars of an image.
+	 * @param interval The interval between the lines of the grid, as a fraction of
+	 *                 the last close: 0.01 is 1 %.
 	 * @return The painter.
 	 */
-	public static ImagePainter createPainter(BarSequence bars, int count) {
+	public static ImagePainter createPainter(BarSequence bars, int count, double interval) {
 		AverageIndicator fastAverage = TradingAverages.FAST.createIndicator();
 		AverageIndicator slowAverage = TradingAverages.SLOW.createIndicator();
 		ImageObject closes = new LineObject(TRXTexts.Player.CLOSES, bars);
 		ImageObject ranges = new RangesObject(TRXTexts.Player.RANGES, bars);
 		ImageObject fast = new LineObject(TRXTexts.Player.FAST, bars, fastAverage);
 		ImageObject slow = new LineObject(TRXTexts.Player.SLOW, bars, slowAverage);
-		ImageObject grid = new GridObject(TRXTexts.Player.GRID, GRID);
+		ImageObject grid = new GridObject(TRXTexts.Player.GRID, interval);
 		List<ImageObject> objects = List.of(closes, ranges, fast, slow, grid);
 		double[] units = RangeUnit.compute(bars);
 		ImagePainter painter = new ImagePainter(bars, units, objects, count);

@@ -17,6 +17,7 @@ package test.claude.trading;
 
 import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.IntBuffer;
 import java.sql.SQLException;
 import java.util.ArrayDeque;
@@ -145,7 +146,7 @@ public class TestPlayerImage extends Application {
 			button(0).fire();
 		}));
 		steps.add(new Step("playing", 3000, () -> {
-			delay().setValue(40);
+			delay().setValue(10);
 			button(1).fire();
 		}));
 		steps.add(new Step("wrong-date", 500, () -> goTo("5 March")));
@@ -267,7 +268,7 @@ public class TestPlayerImage extends Application {
 	private static PlayerDialog.Choice find(List<Series> all) {
 		for (Series one : all) {
 			if (one.instrumentId().equals("EURUSD") && one.timeFrameId().equals("H01")) {
-				PlayerDialog.Choice choice = new PlayerDialog.Choice(one, 610);
+				PlayerDialog.Choice choice = new PlayerDialog.Choice(one, 610, BigDecimal.ONE);
 				return choice;
 			}
 		}

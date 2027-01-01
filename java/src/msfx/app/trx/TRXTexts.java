@@ -309,6 +309,14 @@ public final class TRXTexts {
 		 */
 		public static final Text BARS_RANGE = new Text("trx.player.bars_range", "a whole number from 50 to 2000");
 		/**
+		 * The label of the interval between the lines of the grid.
+		 */
+		public static final Text INTERVAL = new Text("trx.player.interval", "Lines of the grid every, %");
+		/**
+		 * What the interval requires.
+		 */
+		public static final Text INTERVAL_RANGE = new Text("trx.player.interval_range", "a number from 0.05 to 10");
+		/**
 		 * The message while the quotes are read.
 		 */
 		public static final Text READING = new Text("trx.player.reading", "Reading the quotes...");

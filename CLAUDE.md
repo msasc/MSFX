@@ -135,7 +135,8 @@ desktop and task concurrency packages) must be as well defined as possible.
   `app.trx.trading.image`, without JavaFX, the images for the player and the
   training: `ImageObject` (the root of the objects, each on its own sheet:
   `LineObject`, the closes or an average of the chart, `RangesObject`,
-  `GridObject`), `ImagePainter` (the image of a bar), `ImageScale`, `Sheet` and
+  `GridObject`), `ImagePainter` (the image of a bar), `ImageScale`, `Sheet`, `Level`
+  (a line whose number is shown beside the image, in `LevelStrip`, not in it) and
   `RangeUnit` (the unit, also in Python for the orders, `trading.market`).
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
   the library. The library never imports from `msfx.app`. Its catalog

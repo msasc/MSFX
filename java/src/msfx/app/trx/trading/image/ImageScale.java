@@ -32,10 +32,6 @@ public class ImageScale {
 	 */
 	private final double close;
 	/**
-	 * The unit of the image, as a logarithm.
-	 */
-	private final double unit;
-	/**
 	 * The distance from the last close to each edge, as a logarithm.
 	 */
 	private final double reach;
@@ -55,16 +51,14 @@ public class ImageScale {
 
 	/**
 	 * @param close  The logarithm of the last close.
-	 * @param unit   The unit of the image, as a logarithm.
 	 * @param reach  The distance from the last close to each edge, as a logarithm,
 	 *               greater than zero.
 	 * @param count  The number of bars.
 	 * @param width  The number of columns.
 	 * @param height The number of rows.
 	 */
-	ImageScale(double close, double unit, double reach, int count, int width, int height) {
+	ImageScale(double close, double reach, int count, int width, int height) {
 		this.close = close;
-		this.unit = unit;
 		this.reach = reach;
 		this.middle = (height - 1) / 2;
 		this.count = count;
@@ -99,17 +93,18 @@ public class ImageScale {
 	}
 
 	/**
+	 * @param row A row.
+	 * @return Whether it is inside the image.
+	 */
+	boolean isInside(int row) {
+		return row >= 0 && row <= 2 * middle;
+	}
+
+	/**
 	 * @return The logarithm of the last close.
 	 */
 	double getClose() {
 		return close;
-	}
-
-	/**
-	 * @return The unit of the image, as a logarithm.
-	 */
-	double getUnit() {
-		return unit;
 	}
 
 	/**

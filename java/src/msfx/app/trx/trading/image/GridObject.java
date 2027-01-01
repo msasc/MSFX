@@ -15,13 +15,16 @@
  */
 package msfx.app.trx.trading.image;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import msfx.lib.app.Text;
 
 /**
  * The grid: a continuous horizontal line through the last close, and dotted ones
- * above and below at a fixed distance in units. The scale of an image is fitted to what it holds, so the lines tell
- * how large its moves are: close together in a moved image, far apart in a calm
- * one.
+ * at round percentages from it, the same above and below. The interval is the same
+ * in all the images, so the lines tell how large the moves are: close together in
+ * a moved image, far apart in a calm one.
  *
  * @author Miquel Sas
  */
@@ -33,17 +36,21 @@ public class GridObject extends ImageObject {
 	private static final int DOTS = 4;
 
 	/**
-	 * The distance between two lines, in units.
+	 * The interval between two lines, as a fraction of the last close.
 	 */
-	private final double distance;
+	private final double interval;
 
 	/**
 	 * @param name     The name shown.
-	 * @param distance The distance between two lines, in units.
+	 * @param interval The interval between two lines, as a fraction of the last
+	 *                 close, greater than zero: 0.01 is 1 %.
 	 */
-	public GridObject(Text name, double distance) {
+	public GridObject(Text name, double interval) {
 		super(name);
-		this.distance = distance;
+		if (!(interval > 0)) {
+			throw new IllegalArgumentException("The interval of a grid must be greater than zero");
+		}
+		this.interval = interval;
 	}
 
 	/**
@@ -83,14 +90,50 @@ public class GridObject extends ImageObject {
 	 */
 	@Override
 	protected void draw(Sheet sheet, ImageScale scale, int from) {
-		double step = distance * scale.getUnit();
-		double close = scale.getClose();
-		// One line more at each side: the sheet leaves out what is out of it.
-		int lines = (int) (scale.getReach() / step) + 1;
-		for (int line = -lines; line <= lines; line++) {
-			int row = scale.rowOf(close + line * step);
-			int dots = line == 0 ? 1 : DOTS;
-			sheet.drawRow(row, dots);
+		List<Level> levels = getLevels(scale);
+		for (Level level : levels) {
+			int dots = level.change() == 0 ? 1 : DOTS;
+			sheet.drawRow(level.row(), dots);
+		}
+	}
+
+	/**
+	 * Returns the lines of the grid.
+	 *
+	 * @param scale The scales of the image.
+	 * @return The lines inside the image, from the last close outwards.
+	 */
+	@Override
+	public List<Level> getLevels(ImageScale scale) {
+		List<Level> levels = new ArrayList<>();
+		addLevel(levels, scale, 0);
+		// A rise reaches further in percentage than a fall. One line more: those
+		// out of the image are left out.
+		double highest = Math.expm1(scale.getReach());
+		int lines = (int) (highest / interval) + 1;
+		for (int line = 1; line <= lines; line++) {
+			addLevel(levels, scale, line * interval);
+			addLevel(levels, scale, -line * interval);
+		}
+		return levels;
+	}
+
+	/**
+	 * Adds a line, if it is inside the image.
+	 *
+	 * @param levels The lines.
+	 * @param scale  The scales of the image.
+	 * @param change The change from the last close, as a fraction.
+	 */
+	private static void addLevel(List<Level> levels, ImageScale scale, double change) {
+		if (change <= -1) {
+			// A price never falls so much.
+			return;
+		}
+		double move = Math.log1p(change);
+		int row = scale.rowOf(scale.getClose() + move);
+		if (scale.isInside(row)) {
+			levels.add(new Level(row, change));
 		}
 	}
 }

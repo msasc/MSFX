@@ -34,7 +34,7 @@ import msfx.lib.ui.DockManager;
 
 /**
  * Opens the player of the images that the trading agent sees: asks for the series
- * and the bars back of an image (see {@link PlayerDialog}), and opens their view
+ * and how its images are (see {@link PlayerDialog}), and opens their view
  * (see {@link ImagePlayerView}). Each call opens a new view, so two can be
  * compared. The dialog opens on what was chosen last.
  *

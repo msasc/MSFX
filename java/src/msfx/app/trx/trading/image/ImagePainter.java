@@ -121,6 +121,26 @@ public class ImagePainter {
 	 * @return The sheets, in the order of the objects.
 	 */
 	public List<Sheet> draw(int index, int width, int height) {
+		ImageScale scale = createScale(index, width, height);
+		int from = index - count + 1;
+		List<Sheet> sheets = new ArrayList<>();
+		for (ImageObject object : objects) {
+			Sheet sheet = new Sheet(width, height);
+			object.draw(sheet, scale, from);
+			sheets.add(sheet);
+		}
+		return sheets;
+	}
+
+	/**
+	 * Creates the scales of the image of a bar.
+	 *
+	 * @param index  The bar, from the first one to the last one with an image.
+	 * @param width  The width of the image, in pixels.
+	 * @param height The height of the image, in pixels, at least three.
+	 * @return The scales.
+	 */
+	public ImageScale createScale(int index, int width, int height) {
 		if (width < 1 || height < 3) {
 			throw new IllegalArgumentException("An image needs a column and three rows at least");
 		}
@@ -143,13 +163,7 @@ public class ImagePainter {
 		double close = closes[index];
 		double farthest = Math.max(highest - close, close - lowest);
 		double reach = farthest + MARGIN * unit;
-		ImageScale scale = new ImageScale(close, unit, reach, count, width, height);
-		List<Sheet> sheets = new ArrayList<>();
-		for (ImageObject object : objects) {
-			Sheet sheet = new Sheet(width, height);
-			object.draw(sheet, scale, from);
-			sheets.add(sheet);
-		}
-		return sheets;
+		ImageScale scale = new ImageScale(close, reach, count, width, height);
+		return scale;
 	}
 }

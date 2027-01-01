@@ -15,6 +15,7 @@
  */
 package msfx.app.trx.trading;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -36,13 +37,14 @@ import msfx.app.trx.TRXTexts;
 import msfx.app.trx.chart.Series;
 import msfx.app.trx.chart.SeriesFields;
 import msfx.lib.app.Session;
+import msfx.lib.app.Text;
 import msfx.lib.ui.Forms;
 
 /**
  * The dialog that opens the player of the images: the series, any with quotes (see
- * {@link SeriesFields}), and the bars back of an image. OK checks them, and a
- * problem keeps the dialog open with its message. First stage, until the forms
- * built from metadata.
+ * {@link SeriesFields}), the bars back of an image and the interval of its grid. OK
+ * checks them, and a problem keeps the dialog open with its message. First stage,
+ * until the forms built from metadata.
  *
  * @author Miquel Sas
  */
@@ -62,6 +64,18 @@ public final class PlayerDialog {
 	 */
 	private static final int MAXIMUM = 2000;
 	/**
+	 * The interval of the grid proposed, in percentage.
+	 */
+	private static final BigDecimal INTERVAL = BigDecimal.ONE;
+	/**
+	 * The least interval of the grid, in percentage.
+	 */
+	private static final BigDecimal MINIMUM_INTERVAL = new BigDecimal("0.05");
+	/**
+	 * The most interval of the grid, in percentage.
+	 */
+	private static final BigDecimal MAXIMUM_INTERVAL = BigDecimal.TEN;
+	/**
 	 * The color of the message of a problem, a muted red.
 	 */
 	private static final Color PROBLEM = Color.rgb(220, 120, 115);
@@ -73,10 +87,11 @@ public final class PlayerDialog {
 	/**
 	 * What the dialog prepares.
 	 *
-	 * @param series The series.
-	 * @param bars   The bars back of an image.
+	 * @param series   The series.
+	 * @param bars     The bars back of an image.
+	 * @param interval The interval between the lines of the grid, in percentage.
 	 */
-	public record Choice(Series series, int bars) {
+	public record Choice(Series series, int bars, BigDecimal interval) {
 	}
 
 	/**
@@ -91,6 +106,10 @@ public final class PlayerDialog {
 		 * The field of the bars back.
 		 */
 		private final TextField bars = new TextField();
+		/**
+		 * The field of the interval of the grid.
+		 */
+		private final TextField interval = new TextField();
 		/**
 		 * The message of a problem.
 		 */
@@ -127,12 +146,35 @@ public final class PlayerDialog {
 		}
 
 		/**
-		 * Shows what the bars back require.
+		 * Reads the interval of the grid.
+		 *
+		 * @return The number, or null if it is not one or it is out of its range.
 		 */
-		private void showRequired() {
+		private BigDecimal readInterval() {
+			// A decimal comma, as many languages write it, is taken as the point.
+			String text = interval.getText().trim().replace(',', '.');
+			BigDecimal value;
+			try {
+				value = new BigDecimal(text);
+			} catch (NumberFormatException exc) {
+				return null;
+			}
+			if (value.compareTo(MINIMUM_INTERVAL) < 0 || value.compareTo(MAXIMUM_INTERVAL) > 0) {
+				return null;
+			}
+			return value;
+		}
+
+		/**
+		 * Shows what a field requires.
+		 *
+		 * @param label    The label of the field.
+		 * @param required What its value must be.
+		 */
+		private void showRequired(Text label, Text required) {
 			Session session = Session.getMaster();
-			String labelText = session.getString(TRXTexts.Player.BARS);
-			String requiredText = session.getString(TRXTexts.Player.BARS_RANGE);
+			String labelText = session.getString(label);
+			String requiredText = session.getString(required);
 			StringBuilder message = new StringBuilder();
 			message.append(labelText);
 			message.append(": ");
@@ -145,7 +187,7 @@ public final class PlayerDialog {
 		}
 
 		/**
-		 * Checks the bars back when OK is pressed. With a problem, shows its message and
+		 * Checks the fields when OK is pressed. With a problem, shows its message and
 		 * consumes the event, so the dialog stays open.
 		 *
 		 * @param event The action of the OK button.
@@ -153,11 +195,17 @@ public final class PlayerDialog {
 		void check(ActionEvent event) {
 			int barsValue = readBars();
 			if (barsValue < 0) {
-				showRequired();
+				showRequired(TRXTexts.Player.BARS, TRXTexts.Player.BARS_RANGE);
 				event.consume();
 				return;
 			}
-			choice = new Choice(series.getSeries(), barsValue);
+			BigDecimal intervalValue = readInterval();
+			if (intervalValue == null) {
+				showRequired(TRXTexts.Player.INTERVAL, TRXTexts.Player.INTERVAL_RANGE);
+				event.consume();
+				return;
+			}
+			choice = new Choice(series.getSeries(), barsValue, intervalValue);
 		}
 	}
 
@@ -167,7 +215,7 @@ public final class PlayerDialog {
 	 * @param owner   The window that owns the dialog.
 	 * @param series  The series that can be chosen, not empty.
 	 * @param initial The choice shown when it opens, or null for the first series
-	 *                and the bars proposed.
+	 *                and the values proposed.
 	 * @return The choice, or null if the dialog was cancelled.
 	 */
 	public static Choice ask(Window owner, List<Series> series, Choice initial) {
@@ -176,18 +224,23 @@ public final class PlayerDialog {
 		SeriesFields fields = new SeriesFields(series, start);
 		Form form = new Form(fields);
 		int bars = initial != null ? initial.bars() : BARS;
+		BigDecimal interval = initial != null ? initial.interval() : INTERVAL;
 		form.bars.setText(String.valueOf(bars));
 		form.bars.setMaxWidth(FIELD_WIDTH);
+		form.interval.setText(interval.toPlainString());
+		form.interval.setMaxWidth(FIELD_WIDTH);
 		form.problem.setTextFill(PROBLEM);
 		form.problem.setVisible(false);
 		form.problem.setManaged(false);
 
 		String barsText = session.getString(TRXTexts.Player.BARS);
+		String intervalText = session.getString(TRXTexts.Player.INTERVAL);
 		GridPane grid = new GridPane();
 		grid.setHgap(10);
 		grid.setVgap(8);
 		fields.addRows(grid, 0);
 		grid.addRow(3, new Label(barsText), form.bars);
+		grid.addRow(4, new Label(intervalText), form.interval);
 		VBox content = new VBox(12, grid, form.problem);
 		content.setPadding(new Insets(16));
 

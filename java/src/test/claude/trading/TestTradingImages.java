@@ -23,6 +23,8 @@ import msfx.app.trx.trading.TradingImages;
 import msfx.app.trx.trading.image.GridObject;
 import msfx.app.trx.trading.image.ImageObject;
 import msfx.app.trx.trading.image.ImagePainter;
+import msfx.app.trx.trading.image.ImageScale;
+import msfx.app.trx.trading.image.Level;
 import msfx.app.trx.trading.image.LineObject;
 import msfx.app.trx.trading.image.RangeUnit;
 import msfx.app.trx.trading.image.RangesObject;
@@ -67,6 +69,7 @@ public class TestTradingImages {
 		testUnit();
 		testFlat();
 		testSize();
+		testLevels();
 		testMirror();
 		testAverage();
 		testWhole();
@@ -125,7 +128,7 @@ public class TestTradingImages {
 		List<Sheet> sheets = drawSimple(bars, last, 20);
 		Check.equal("Close", getRows(sheets.get(0), 19), "20");
 		Check.equal("High to low", getRows(sheets.get(1), 19), "13 14 15 16 17 18 19 20 21 22 23 24 25 26 27");
-		Check.equal("Grid, a column with dots", getRows(sheets.get(2), 0), "7 20 33");
+		Check.equal("Grid, a column with dots", getRows(sheets.get(2), 0), "0 7 13 20 27 33 40");
 		Check.equal("Grid, a column without dots", getRows(sheets.get(2), 1), "20");
 
 		prices[last][3] = 101;
@@ -134,12 +137,12 @@ public class TestTradingImages {
 		Check.equal("First close", getRows(sheets.get(0), 0), "25");
 		Check.equal("Line to the last close, its first half", getRows(sheets.get(0), 18), "23 24 25");
 		Check.equal("Line to the last close, the rest", getRows(sheets.get(0), 19), "20 21 22");
-		Check.equal("Grid through the last close", getRows(sheets.get(2), 8), "0 10 20 30 40");
+		Check.equal("Grid through the last close", getRows(sheets.get(2), 8), "0 5 10 15 20 25 30 35 40");
 	}
 
 	/**
 	 * Draws an image of 20 bars, 41 rows high, with the closes, the ranges and a grid
-	 * of one unit.
+	 * of 1 %.
 	 *
 	 * @param bars  The bars.
 	 * @param index The bar.
@@ -149,7 +152,7 @@ public class TestTradingImages {
 	private static List<Sheet> drawSimple(BarSequence bars, int index, int width) {
 		ImageObject closes = new LineObject(TRXTexts.Player.CLOSES, bars);
 		ImageObject ranges = new RangesObject(TRXTexts.Player.RANGES, bars);
-		ImageObject grid = new GridObject(TRXTexts.Player.GRID, 1);
+		ImageObject grid = new GridObject(TRXTexts.Player.GRID, 0.01);
 		List<ImageObject> objects = List.of(closes, ranges, grid);
 		double[] units = RangeUnit.compute(bars);
 		ImagePainter painter = new ImagePainter(bars, units, objects, 20);
@@ -181,6 +184,37 @@ public class TestTradingImages {
 	}
 
 	/**
+	 * The numbers of the grid, at the rows of its lines, from the last close outwards,
+	 * round and the same up and down. The other objects have none.
+	 */
+	private static void testLevels() {
+		Check.section("Numbers of the grid");
+		double[][] prices = new double[500][];
+		for (int i = 0; i < prices.length; i++) {
+			prices[i] = new double[] { 100, 101, 99, 100 };
+		}
+		BarSequence bars = createBars(prices);
+		ImageObject ranges = new RangesObject(TRXTexts.Player.RANGES, bars);
+		ImageObject grid = new GridObject(TRXTexts.Player.GRID, 0.01);
+		double[] units = RangeUnit.compute(bars);
+		ImagePainter painter = new ImagePainter(bars, units, List.of(ranges, grid), 20);
+		ImageScale scale = painter.createScale(prices.length - 1, 20, 41);
+		StringBuilder text = new StringBuilder();
+		for (Level level : grid.getLevels(scale)) {
+			long change = Math.round(level.change() * 1000000);
+			text.append(text.isEmpty() ? "" : " ");
+			text.append(level.row());
+			text.append(":");
+			text.append(change);
+		}
+		Check.equal("Row and change, in millionths", text.toString(), "20:0 13:10000 27:-10000 7:20000 33:-20000 0:30000 40:-30000");
+		Check.Action none = () -> new GridObject(TRXTexts.Player.GRID, 0);
+		Check.error("A grid without interval", IllegalArgumentException.class, none);
+		int others = ranges.getLevels(scale).size();
+		Check.equal("The ranges, without numbers", String.valueOf(others), "0");
+	}
+
+	/**
 	 * The same moves turned over, up instead of down, give the same image turned
 	 * over: the agent sees a long and a short alike.
 	 */
@@ -196,7 +230,8 @@ public class TestTradingImages {
 		List<Sheet> sheets = drawSimple(createBars(prices), last, 50);
 		List<Sheet> turned = drawSimple(createBars(inverse), last, 50);
 		boolean mirror = true;
-		for (int i = 0; i < sheets.size(); i++) {
+		// Not the grid, the last one: 1 % down is a little more than 1 % up.
+		for (int i = 0; i < sheets.size() - 1; i++) {
 			Sheet sheet = sheets.get(i);
 			Sheet other = turned.get(i);
 			for (int row = 0; row < sheet.getHeight(); row++) {
@@ -280,7 +315,7 @@ public class TestTradingImages {
 			changed[i] = new double[] { bar[0] * factor, bar[1] * factor, bar[2] * factor, bar[3] * factor };
 		}
 		BarSequence bars = createBars(prices);
-		ImagePainter painter = TradingImages.createPainter(bars, 100);
+		ImagePainter painter = TradingImages.createPainter(bars, 100, 0.01);
 		Check.equal("First bar with an image", String.valueOf(painter.getFirst()), "479");
 		Check.equal("Last bar with an image", String.valueOf(painter.getLast()), "699");
 		String image = getText(painter, index);
@@ -303,12 +338,12 @@ public class TestTradingImages {
 		Check.report(seen, "Everything seen, inside the margin", String.valueOf(seen), "true");
 
 		BarSequence dearerBars = createBars(dearer);
-		ImagePainter dearerPainter = TradingImages.createPainter(dearerBars, 100);
+		ImagePainter dearerPainter = TradingImages.createPainter(dearerBars, 100, 0.01);
 		boolean same = getText(dearerPainter, index).equals(image);
 		Check.report(same, "The same at another price", String.valueOf(same), "true");
 
 		BarSequence changedBars = createBars(changed);
-		ImagePainter changedPainter = TradingImages.createPainter(changedBars, 100);
+		ImagePainter changedPainter = TradingImages.createPainter(changedBars, 100, 0.01);
 		same = getText(changedPainter, index).equals(image);
 		Check.report(same, "Nothing after its bar", String.valueOf(same), "true");
 		boolean other = !getText(changedPainter, index + 1).equals(getText(painter, index + 1));
@@ -317,7 +352,7 @@ public class TestTradingImages {
 		Check.Action before = () -> painter.draw(478, 100, 80);
 		Check.error("Before the first image", IllegalArgumentException.class, before);
 		BarSequence few = bars.range(0, 300);
-		ImagePainter fewPainter = TradingImages.createPainter(few, 100);
+		ImagePainter fewPainter = TradingImages.createPainter(few, 100, 0.01);
 		boolean none = fewPainter.getFirst() > fewPainter.getLast();
 		Check.report(none, "No image with too few bars", String.valueOf(none), "true");
 	}
