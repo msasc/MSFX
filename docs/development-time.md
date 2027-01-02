@@ -51,8 +51,9 @@ away from the computer, which earlier developments needed too.
 | 2026-12-31, from 19:25, and 2027-01-01 | 2.25 h | the player of the images: the percentages of the grid in a strip at its right, the grid at round percentages with its interval chosen, more delays; the third step of the trading agent designed again: a person trades in the player in the place of the agent, with the action rules of the two orders, how it is played, and the costs estimated from real brokers, with a commission |
 | 2027-01-01, from 18:22, and 2027-01-02 | 2 h | a commission in the costs of trading; the rules of a position in Java, the same as those of Python, compared trade by trade (ADR 0045); a person trades on the images in the place of the agent, in a view of its own: the sheets of the position, the orders dragged over the image, how the trade and the session are going, each session saved (ADR 0046) |
 | 2027-01-02, from 08:41 | 0.25 h | the simple trading rules, the rivals of the agent, removed with their simulation from TRX; only the core of the simulator kept, to train the agent |
+| 2027-01-02, from 08:54 | 0.75 h | the monkey trader, that opens at random with the orders suggested to a person, watched on the images or run to the end, in a view with a common parent with that of a person (ADR 0047); checked with 300 monkeys |
 
-**Total: 104.75 h.**
+**Total: 105.5 h.**
 
 ## Size of the code
 
@@ -60,8 +61,8 @@ At the last update, 2027-01-02:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 242 | 57,700 |
-| Tests, `java/src/test/claude` | 36 | 16,300 |
+| Library and application, `java/src/msfx` | 247 | 58,800 |
+| Tests, `java/src/test/claude` | 38 | 16,800 |
 | Training module, `python/src` and `python/tests` | 50 | 7,000 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is

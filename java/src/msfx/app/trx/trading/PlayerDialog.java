@@ -54,7 +54,7 @@ public final class PlayerDialog {
 	/**
 	 * The bars back proposed.
 	 */
-	private static final int BARS = 610;
+	static final int BARS = 610;
 	/**
 	 * The least bars back.
 	 */
@@ -66,7 +66,7 @@ public final class PlayerDialog {
 	/**
 	 * The interval of the grid proposed, in percentage.
 	 */
-	private static final BigDecimal INTERVAL = BigDecimal.ONE;
+	static final BigDecimal INTERVAL = BigDecimal.ONE;
 	/**
 	 * The least interval of the grid, in percentage.
 	 */

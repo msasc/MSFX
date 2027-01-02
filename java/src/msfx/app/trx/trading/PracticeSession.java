@@ -30,10 +30,10 @@ import msfx.lib.ui.chart.Slots;
 import msfx.lib.ui.chart.indicators.BarSequence;
 
 /**
- * A session of a person who trades in the place of the agent, without JavaFX: the
- * replay of the bars from a start, the decisions taken, where the orders are
- * suggested and how far they can go, and the results. Everything a decision needs
- * is known at the last close.
+ * A session of a person who trades in the place of the agent, or of the monkey
+ * (see {@link MonkeyTrader}), without JavaFX: the replay of the bars from a start,
+ * the decisions taken, where the orders are suggested and how far they can go, and
+ * the results. Everything a decision needs is known at the last close.
  *
  * @author Miquel Sas
  */
@@ -267,17 +267,31 @@ public final class PracticeSession {
 	}
 
 	/**
-	 * Suggests a position, with its orders at some units from the last close.
+	 * Suggests a position, with its orders at the usual units from the last close.
 	 *
 	 * @param side The side.
 	 * @return The decision to open it.
 	 */
 	public Decision.Open suggest(Side side) {
+		Decision.Open open = suggest(side, STOP_LOSS, STOP_PROFIT);
+		return open;
+	}
+
+	/**
+	 * Suggests a position, with its orders at some units from the last close. The
+	 * unit is the average range of 24 bars over the last 480, a day in H01.
+	 *
+	 * @param side            The side.
+	 * @param stopLossUnits   The distance of the stop loss, in units.
+	 * @param stopProfitUnits The distance of the stop profit, in units.
+	 * @return The decision to open it.
+	 */
+	public Decision.Open suggest(Side side, double stopLossUnits, double stopProfitUnits) {
 		double unit = units[replay.getIndex()];
 		double close = getLastClose();
 		int sign = side.getSign();
-		double stopLoss = close * (1 - sign * STOP_LOSS * unit);
-		double stopProfit = close * (1 + sign * STOP_PROFIT * unit);
+		double stopLoss = close * (1 - sign * stopLossUnits * unit);
+		double stopProfit = close * (1 + sign * stopProfitUnits * unit);
 		Decision.Open open = new Decision.Open(side, stopLoss, stopProfit);
 		return open;
 	}

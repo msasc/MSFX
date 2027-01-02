@@ -28,6 +28,7 @@ import test.claude.sa.TestParser;
 import test.claude.sa.TestValidator;
 import test.claude.sa.TestWriter;
 import test.claude.task.TestTaskPool;
+import test.claude.trading.TestMonkeyTrader;
 import test.claude.trading.TestPracticeSession;
 import test.claude.trading.TestTradeReplay;
 import test.claude.trading.TestTradingImages;
@@ -71,6 +72,7 @@ public class RunAll {
 		TestTradingImages.run();
 		TestTradeReplay.run();
 		TestPracticeSession.run();
+		TestMonkeyTrader.run();
 		TestParser.run();
 		TestValidator.run();
 		TestWriter.run(db);

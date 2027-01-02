@@ -16,7 +16,6 @@
 package msfx.app.trx.action;
 
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -72,13 +71,7 @@ public class ActionTradeImages extends Action {
 		Stage frame = desktop.getFrame();
 		List<TradingParameters> parameters = TradingParameters.readAll(db);
 		SeriesChooser chooser = new SeriesChooser(db);
-		List<Series> series = new ArrayList<>();
-		for (Series one : chooser.readSeries()) {
-			TradingParameters costs = TradingParameters.find(parameters, one.serverId(), one.instrumentId());
-			if (costs != null) {
-				series.add(one);
-			}
-		}
+		List<Series> series = TradingParameters.findSeries(parameters, chooser.readSeries());
 		if (series.isEmpty()) {
 			String message = session.getString(TRXTexts.Practice.NO_SERIES);
 			Alert alert = new Alert(Alert.AlertType.INFORMATION);

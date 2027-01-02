@@ -136,7 +136,10 @@ desktop and task concurrency packages) must be as well defined as possible.
   folder in `runs/trading`), `PracticeBar` (how the trade and the session are
   going, in the toolbar) and `OrderLine` (an order dragged over the image); with
   the player it shares `ImagePane` (the image on the screen), `PlayTimer` and the
-  dialog.
+  dialog. And the monkey (ADR 0047), a trader that decides at random: `MonkeyTrader`
+  (without JavaFX, over a `PracticeSession`), `MonkeyDialog` and `MonkeyView`, opened by
+  `app.trx.action.ActionMonkeyTrader` (Training > Monkey trader...); `PracticeView` is the
+  parent of its view and of `ImageTradingView`.
   `app.trx.trading.image`, without JavaFX, the images for the player and the
   training: `ImageObject` (the root of the objects, each on its own sheet:
   `LineObject`, the closes or an average of the chart, `RangesObject`,
@@ -290,7 +293,10 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   end, only in the training period: a decision is a draft until accepted, which
   plays the next bar; the orders dragged as scene nodes over the image; each
   session a folder in `runs/trading`
-  ([0046](docs/adr/0046-a-person-trades-on-the-images.md)).
+  ([0046](docs/adr/0046-a-person-trades-on-the-images.md)). The monkey, a trader that
+  opens at random with the orders suggested to a person, holds until one of them
+  and waits at random up to twice the trade, over the whole training period, in a view
+  with a common parent ([0047](docs/adr/0047-the-monkey-trader.md)).
 - **Sessions.** Self-contained, nothing shared between them; a static
   registry by identifier, the desktop session as `MASTER`
   ([0012](docs/adr/0012-sessions-self-contained.md)). Desktop code uses

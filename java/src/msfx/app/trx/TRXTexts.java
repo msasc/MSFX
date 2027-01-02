@@ -88,6 +88,10 @@ public final class TRXTexts {
 		 */
 		public static final Text TRADE_IMAGES = new Text("trx.menu.training.trade_images", "Trade on the images...");
 		/**
+		 * The monkey, a trader without judgement, trades on the images.
+		 */
+		public static final Text MONKEY = new Text("trx.menu.training.monkey", "Monkey trader...");
+		/**
 		 * The folder of the system utilities.
 		 */
 		public static final Text SYSTEM = new Text("trx.menu.system", "System utilities");
@@ -470,6 +474,61 @@ public final class TRXTexts {
 		 * The name of the bars played in the session.
 		 */
 		public static final Text PLAYED = new Text("trx.practice.played", "Bars played");
+	}
+
+	/**
+	 * The texts of the monkey, the trader that decides at random.
+	 */
+	public static final class Monkey {
+		private Monkey() { }
+
+		/**
+		 * The title of the dialog, and the start of the title of the view, followed by
+		 * the series.
+		 */
+		public static final Text TITLE = new Text("trx.monkey.title", "Monkey trader");
+		/**
+		 * The label of the distance of the stop loss.
+		 */
+		public static final Text STOP_LOSS = new Text("trx.monkey.stop_loss", "Stop loss, units");
+		/**
+		 * The label of the distance of the stop profit.
+		 */
+		public static final Text STOP_PROFIT = new Text("trx.monkey.stop_profit", "Stop profit, units");
+		/**
+		 * What the distance of an order requires.
+		 */
+		public static final Text STOP_RANGE = new Text("trx.monkey.stop_range", "a number from 0.1 to 10");
+		/**
+		 * The label of the seed.
+		 */
+		public static final Text SEED = new Text("trx.monkey.seed", "Seed, to repeat a monkey");
+		/**
+		 * What the seed requires.
+		 */
+		public static final Text SEED_RANGE = new Text("trx.monkey.seed_range", "a whole number from 0 to 999999");
+		/**
+		 * What a unit is.
+		 */
+		public static final Text UNIT = new Text("trx.monkey.unit",
+				"A unit is the average daily range of the last 20 days (24 bars each).");
+		/**
+		 * The message at the start.
+		 */
+		public static final Text READY = new Text("trx.monkey.ready", "Space plays and pauses");
+		/**
+		 * The button that plays all the bars left.
+		 */
+		public static final Text RUN_ALL = new Text("trx.monkey.run_all", "Run to the end");
+		/**
+		 * The hint of the button that plays all the bars left.
+		 */
+		public static final Text RUN_ALL_HINT = new Text("trx.monkey.run_all_hint",
+				"Play all the bars left at once, without showing them");
+		/**
+		 * The name of the bars it is going to wait.
+		 */
+		public static final Text WAITS = new Text("trx.monkey.waits", "Waits");
 	}
 
 	/**

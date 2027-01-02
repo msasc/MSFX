@@ -34,6 +34,7 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import msfx.app.trx.action.ActionGenerateForecastData;
+import msfx.app.trx.action.ActionMonkeyTrader;
 import msfx.app.trx.action.ActionPlayImages;
 import msfx.app.trx.action.ActionSampleChart;
 import msfx.app.trx.action.ActionSampleMessage;
@@ -221,6 +222,9 @@ public class TRXApp extends Application {
 		Action tradeAction = new ActionTradeImages(desktop);
 		MenuOption trade = new MenuOption(TRXTexts.Menu.TRADE_IMAGES, tradeAction);
 		training.add(trade);
+		Action monkeyAction = new ActionMonkeyTrader(desktop);
+		MenuOption monkey = new MenuOption(TRXTexts.Menu.MONKEY, monkeyAction);
+		training.add(monkey);
 		root.add(training);
 
 		MenuOption system = new MenuOption(TRXTexts.Menu.SYSTEM);

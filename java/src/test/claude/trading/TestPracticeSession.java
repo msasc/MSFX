@@ -24,6 +24,7 @@ import java.util.Arrays;
 import java.util.Random;
 
 import msfx.app.trx.chart.Series;
+import msfx.app.trx.trading.PlayerDialog;
 import msfx.app.trx.trading.PracticeFiles;
 import msfx.app.trx.trading.PracticeSession;
 import msfx.app.trx.trading.TradingParameters;
@@ -223,8 +224,10 @@ public class TestPracticeSession {
 		try {
 			File runs = Files.createTempDirectory("msfx-practice").toFile();
 			Series series = new Series("TD", "", "EURUSD", "", "H01", "", "");
+			PlayerDialog.Choice choice = new PlayerDialog.Choice(series, 610, BigDecimal.ONE);
 			TradingParameters parameters = new TradingParameters("TD", "EURUSD", 2, 1, 0, 0, 0.5, 0.1);
-			PracticeFiles files = new PracticeFiles(runs, null, series, parameters, 610, BigDecimal.ONE);
+			PracticeFiles files = new PracticeFiles(runs, "person", null, choice, parameters, new BigDecimal(2),
+					new BigDecimal(4));
 			files.write(session, false);
 			files.write(session, true);
 			File folder = files.getFolder();

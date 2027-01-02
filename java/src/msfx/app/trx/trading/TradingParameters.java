@@ -20,6 +20,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import msfx.app.trx.chart.Series;
 import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.app.trx.trading.position.TradingCosts;
 import msfx.lib.db.DBEngine;
@@ -117,6 +118,24 @@ public record TradingParameters(String serverId, String instrumentId, double spr
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Chooses the series where one can trade.
+	 *
+	 * @param all    The parameters read.
+	 * @param series The series with quotes.
+	 * @return Those whose instrument has its parameters, in the same order.
+	 */
+	public static List<Series> findSeries(List<TradingParameters> all, List<Series> series) {
+		List<Series> found = new ArrayList<>();
+		for (Series one : series) {
+			TradingParameters parameters = find(all, one.serverId(), one.instrumentId());
+			if (parameters != null) {
+				found.add(one);
+			}
+		}
+		return found;
 	}
 
 	/**

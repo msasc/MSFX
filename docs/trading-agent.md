@@ -9,7 +9,8 @@ the agent will be trained, and the player of the images, steps 1 and 2 of sectio
 position in Java, steps 3.1 and 3.2
 ([ADR 0045](adr/0045-rules-of-a-position-in-java-and-python.md)), and the view
 where a person trades, step 3.3
-([ADR 0046](adr/0046-a-person-trades-on-the-images.md)).
+([ADR 0046](adr/0046-a-person-trades-on-the-images.md)), and the monkey trader
+([ADR 0047](adr/0047-the-monkey-trader.md)).
 
 **Where we are (2027-01-02)**
 
@@ -23,6 +24,8 @@ where a person trades, step 3.3
   agent"). Steps 3.1 and 3.2 are built (section 9, "Steps 3.1 and 3.2"), and the
   table of the database has the commission and the costs agreed. **Step 3.3 is built**,
   for the author to try it (section 9, "Step 3.3, trading on the images").
+- **The monkey trader**, that decides at random, is built (section 9, "The monkey
+  trader"), for the author to try it.
 
 **Agreed on 2027-01-01, for step 3**
 
@@ -40,9 +43,10 @@ where a person trades, step 3.3
 
 **What comes next**
 
-The author tries **step 3.3** (Training > Trade on the images...) and the results are
-discussed, with the four points that Claude chose at their request. Then the plan
-of **step 3.4**, the trades on the normal chart.
+The author tries **the monkey trader** (Training > Monkey trader...). The four points of
+step 3.3 that Claude chose at their request are still to be discussed. Then, as the
+author decides, many monkeys at once, to see the spread of luck, or the plan of
+**step 3.4**, the trades on the normal chart.
 
 **Open**
 
@@ -736,6 +740,7 @@ What was agreed and later changed, with its reason, the newest last.
 | 2027-01-01 | Position, its two orders | Fixed during the trade; moved only if something showed it was needed | Suggested at the entry and changed there or later, the stop loss only towards the price | "Let the profit run" and "cut the loss, never let it increase", for the person and the agent (author) |
 | 2027-01-01 | Position, its two orders | A widest stop loss set by us | No limit but the side, and the stop loss only towards the price | The orders come from a scenario and its pattern; a limit would take the freedom to decide with it, or to discover it (author) |
 | 2027-01-01 | Costs | Spread, slippage and swap | And a commission at each execution | Certain instruments have it (author) |
+| 2027-01-02 | Training and evaluation | No trader at random after the removal of the rules | The monkey trader, in Java, watched on the images | Asked by the author |
 | 2027-01-02 | Training and evaluation | Simple rules as the rivals of the agent, with an option of TRX to simulate them | Removed; who the agent is compared with is open | The remains of an earlier approach, that the author did not like |
 
 ## 9. The first version
@@ -1003,7 +1008,7 @@ The steps, each one seen by the author before the next (their order agreed on
 | 3.2 | The rules of the position in Java, for one position | The trades of the rules equal, one by one, to those of Python |
 | 3.3 | Trading in the player | The author trades |
 | 3.4 | The trades on the normal chart, with their list | Their trades, as required above |
-| 3.5 | The report: the decisions changed, and the random traders, to review | How good the session was |
+| 3.5 | The report: the decisions changed, and the session beside the monkeys, to review | How good the session was |
 | 3.6 | The training of people: exercises, the progress over the sessions | After the first agent, when it can be compared too |
 
 **To take into account in the plan of 3.1 and 3.2**:
@@ -1083,8 +1088,49 @@ costs and without the nights to come.
   the totals. Its files (`PracticeFiles`), in a folder named like
   `2027-01-02-103000-person-TD-EURUSD-H01`: `settings.json`, `decisions.json` and
   `trades-training-person.json`.
-- **Left out**: the chart (3.4), the random traders and the decisions changed (3.5), the
-  suggestion of the averages, the call at a level.
+- **Left out**: the chart (3.4), the decisions changed (3.5), the suggestion of the
+  averages, the call at a level.
+
+#### The monkey trader (agreed and built on 2027-01-02)
+
+A trader without any judgement, asked by the author, to see what luck and the costs
+give by themselves. What it does (agreed):
+
+- **The entry**: at the first close it tosses a coin, long or short, and enters at the
+  next open.
+- **The orders**: at 2 and 4 units by default, changeable when it starts and the same for
+  the whole session, with the unit of the moment, as those suggested to a person. They
+  do not move.
+- **The exit**: only by one of the two orders.
+- **The wait**: a number of bars at random, from none to twice those of the trade that
+  ended, all equally likely, so on average as long as the trade lasted. Then it tosses
+  the coin again.
+- **The period**: the whole training period from the first bar with an image.
+- **The costs and the files**: those of a person, the files under the name `monkey`.
+
+If the next bar opens beyond one of the orders there is no entry, and it tosses again at
+the next close.
+
+**How to use it**: in TRX, Training > Monkey trader..., the series, the two distances and the
+seed, a number proposed at random that repeats the same monkey when written again.
+Space plays and pauses, the right arrow plays one bar, and "Run to the end" plays all
+the bars left at once. When a trade ends it goes on, and tells how it ended and the
+bars it waits.
+
+**Checked** on EURUSD H01 with 300 monkeys, seeds 0 to 299, 2 and 4 units:
+
+| | With costs | Without costs |
+|---|---|---|
+| Trades of each | 97 | 97 |
+| Trades won | 31.5 % | 31.5 % |
+| Result, average | -24 % | -10 % |
+| Result, 9 of 10 between | -65 % and +17 % | -52 % and +31 % |
+| Monkeys that won | 56 of 300 | 107 of 300 |
+
+A third of the trades won is what a walk at random gives with these distances. All of
+them trade on the same prices, so they are far from 300 independent cases, and the
+-10 % without costs may be only that. Nothing in TRX shows this table: running many
+monkeys at once is a second step, if the author wants it.
 
 ### How a result is judged
 

@@ -40,7 +40,7 @@ import msfx.lib.util.json.JSONObject;
 import msfx.lib.util.json.JSONWriter;
 
 /**
- * The files of a session of a person who trades, in a folder of the runs of the
+ * The files of a session, of a person or of the monkey, in a folder of the runs of the
  * trading: its settings, its decisions, and its trades with the changes of their
  * orders. They are written whole after each decision, and the folder is created
  * with the first one.
@@ -54,11 +54,7 @@ public final class PracticeFiles {
 	 */
 	static final String SCHEME = "trading";
 	/**
-	 * The name of who trades.
-	 */
-	private static final String RULE = "person";
-	/**
-	 * The period of the history where a person trades.
+	 * The period of the history of the sessions.
 	 */
 	private static final String PERIOD = "training";
 	/**
@@ -71,6 +67,10 @@ public final class PracticeFiles {
 	 */
 	private final File folder;
 	/**
+	 * The name of who trades, like person.
+	 */
+	private final String trader;
+	/**
 	 * The series.
 	 */
 	private final Series series;
@@ -81,29 +81,31 @@ public final class PracticeFiles {
 
 	/**
 	 * @param runs       The folder of the runs of the trading.
+	 * @param trader     The name of who trades, like person.
 	 * @param userId     The user of the session of the application, or null if there is
 	 *                   none.
-	 * @param series     The series.
+	 * @param choice     The series, and how its images are.
 	 * @param parameters The costs of its instrument.
-	 * @param bars       The bars of an image.
-	 * @param interval   The interval of its grid, in percentage.
+	 * @param stopLoss   The distance of the stop loss suggested, in units.
+	 * @param stopProfit The distance of the stop profit suggested, in units.
 	 */
-	public PracticeFiles(File runs, String userId, Series series, TradingParameters parameters, int bars,
-			BigDecimal interval) {
-		this.series = series;
+	public PracticeFiles(File runs, String trader, String userId, PlayerDialog.Choice choice,
+			TradingParameters parameters, BigDecimal stopLoss, BigDecimal stopProfit) {
+		this.trader = trader;
+		series = choice.series();
 		StringBuilder name = new StringBuilder();
 		name.append(STAMP.format(LocalDateTime.now()));
 		name.append("-");
-		name.append(RULE);
+		name.append(trader);
 		name.append("-");
 		name.append(TaskGenerateForecastData.getDatasetName(series));
 		folder = new File(runs, name.toString());
 		JSONObject images = new JSONObject();
-		images.put("bars", bars);
-		images.put("gridPercent", interval);
+		images.put("bars", choice.bars());
+		images.put("gridPercent", choice.interval());
 		JSONObject suggested = new JSONObject();
-		suggested.put("stopLoss", PracticeSession.STOP_LOSS);
-		suggested.put("stopProfit", PracticeSession.STOP_PROFIT);
+		suggested.put("stopLoss", stopLoss);
+		suggested.put("stopProfit", stopProfit);
 		settings = new JSONObject();
 		if (userId != null) {
 			settings.put("user", userId);
@@ -112,6 +114,15 @@ public final class PracticeFiles {
 		settings.put("costs", parameters.toJSON());
 		settings.put("images", images);
 		settings.put("suggestedUnits", suggested);
+	}
+
+	/**
+	 * Keeps the seed of a trader that decides at random, to repeat its session.
+	 *
+	 * @param seed The seed.
+	 */
+	public void putSeed(long seed) {
+		settings.put("seed", seed);
 	}
 
 	/**
@@ -126,7 +137,7 @@ public final class PracticeFiles {
 	 * among the trades, valued at the last close.
 	 *
 	 * @param session The session.
-	 * @param ended   Whether the person has ended it.
+	 * @param ended   Whether it has ended.
 	 * @throws IOException If a file can not be written.
 	 */
 	public void write(PracticeSession session, boolean ended) throws IOException {
@@ -156,7 +167,7 @@ public final class PracticeFiles {
 			trades.add(describe(trade));
 		}
 		JSONObject traded = new JSONObject();
-		traded.put("rule", RULE);
+		traded.put("rule", trader);
 		traded.put("period", PERIOD);
 		traded.put("series", createSeries());
 		traded.put("trades", trades);
@@ -164,7 +175,7 @@ public final class PracticeFiles {
 		name.append("trades-");
 		name.append(PERIOD);
 		name.append("-");
-		name.append(RULE);
+		name.append(trader);
 		name.append(".json");
 		write(name.toString(), traded);
 	}
