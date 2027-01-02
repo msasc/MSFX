@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.training;
+package msfx.lib.trade.forecast;
 
 import java.io.File;
 import java.util.Map;
@@ -23,9 +23,6 @@ import ai.onnxruntime.OnnxValue;
 import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OrtSession;
-import msfx.lib.trade.forecast.ForecastInput;
-import msfx.lib.trade.forecast.ForecastValues;
-import msfx.lib.trade.forecast.Forecaster;
 
 /**
  * A model of the averages scheme, the forecast of an average that looks only

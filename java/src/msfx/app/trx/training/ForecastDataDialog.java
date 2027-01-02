@@ -37,6 +37,7 @@ import msfx.app.trx.chart.SeriesFields;
 import msfx.lib.app.Session;
 import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.market.Series;
+import msfx.lib.trade.training.TaskGenerateForecastData;
 import msfx.lib.ui.Forms;
 
 /**

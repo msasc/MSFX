@@ -45,7 +45,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
-import msfx.app.trx.training.TrainingFolders;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
 import msfx.lib.trade.TradeTexts;
@@ -66,6 +65,7 @@ import msfx.lib.trade.position.TradingCosts;
 import msfx.lib.trade.position.TradingParameters;
 import msfx.lib.trade.strategy.PracticeFiles;
 import msfx.lib.trade.strategy.PracticeSession;
+import msfx.lib.trade.training.TrainingFolders;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.View;
 

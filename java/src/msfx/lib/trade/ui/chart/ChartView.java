@@ -206,8 +206,8 @@ public class ChartView extends View {
 	 * @param title   The title.
 	 * @param source  The source of the bars.
 	 * @param mode    The slots of the time axis, all or only those with a bar.
-	 * @param models  The models to forecast with, given by the
-	 *                application, or {@link ForecastModels#none()}.
+	 * @param models  The models to forecast with, or
+	 *                {@link ForecastModels#none()}.
 	 */
 	public ChartView(Desktop desktop, String title, BarSource source, TimeAxisMode mode, ForecastModels models) {
 		super(title, layout(desktop, new ChartPane(desktop, source, mode), title, models));

@@ -19,7 +19,6 @@ package test.claude.training;
 import java.sql.SQLException;
 import java.util.List;
 
-import msfx.app.trx.training.TaskGenerateForecastData;
 import msfx.lib.db.DBEngine;
 import msfx.lib.task.ConsoleLines;
 import msfx.lib.task.Execution;
@@ -27,6 +26,7 @@ import msfx.lib.task.TaskPool;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.SeriesReader;
 import msfx.lib.trade.md.TradeDatabase;
+import msfx.lib.trade.training.TaskGenerateForecastData;
 import test.claude.trading.TradeFixture;
 
 /**

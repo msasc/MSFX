@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.training;
+package msfx.lib.trade.forecast;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -28,19 +28,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import msfx.lib.trade.forecast.ForecastModel;
-import msfx.lib.trade.forecast.ForecastModels;
-import msfx.lib.trade.forecast.ForecastPeriod;
-import msfx.lib.trade.forecast.Forecaster;
 import msfx.lib.trade.indicator.Indicator;
 import msfx.lib.trade.indicator.IndicatorKind;
 import msfx.lib.trade.indicator.averages.TrainingAverage;
+import msfx.lib.trade.training.TrainingFolders;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONEntry;
 import msfx.lib.util.json.JSONObject;
 
 /**
- * The models that forecast an average, as the charts of TRX use them: the runs
+ * The models that forecast an average, as the charts use them: the runs
  * of the scheme of the averages (ADR 0039) in the root of the training data,
  * each with its contract, <code>model.json</code>, and its ONNX file. Every
  * chart gets all of them, whatever series they were trained on (ADR 0043), the

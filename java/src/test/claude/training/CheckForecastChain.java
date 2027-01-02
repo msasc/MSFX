@@ -20,11 +20,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import msfx.app.trx.training.ModelCatalog;
 import msfx.lib.db.DBEngine;
 import msfx.lib.trade.forecast.Forecast;
 import msfx.lib.trade.forecast.ForecastModel;
 import msfx.lib.trade.forecast.Forecaster;
+import msfx.lib.trade.forecast.ModelCatalog;
 import msfx.lib.trade.market.QuotesBarSource;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.SeriesReader;

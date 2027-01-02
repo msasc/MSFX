@@ -79,7 +79,7 @@ import msfx.lib.util.json.JSONObject;
  * configuration also adds to the class path the folder java/res, where the
  * connection file is found, and the folders of the training: the Python
  * module and the root of the training data (see
- * {@link msfx.app.trx.training.TrainingFolders}).
+ * {@link msfx.lib.trade.training.TrainingFolders}).
  *
  * @author Miquel Sas
  */

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.training;
+package msfx.lib.trade.training;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -30,7 +30,8 @@ import msfx.lib.util.json.JSONObject;
 
 /**
  * The commands of the Python launcher, <code>python -m msfx.launcher</code>,
- * through which TRX trains: Python is the engine, TRX the only interface. Each
+ * through which a training is launched: Python is the engine, and the
+ * application that uses the library the only interface. Each
  * command is a process of the Python of the module, run from its folder, with
  * the root of the training data as its first argument (see {@link
  * TrainingFolders}).

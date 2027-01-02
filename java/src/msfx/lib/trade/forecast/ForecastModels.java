@@ -18,9 +18,10 @@ package msfx.lib.trade.forecast;
 import java.util.List;
 
 /**
- * The models that forecast on a chart, of any series, given to the chart by the
- * application, which knows where the models are and how they run: the narrow
- * interface between the chart and the training (ADR 0037, 0043).
+ * The models that forecast on a chart, of any series, given to the chart when it
+ * is opened: the narrow interface between the chart, that does not know where the
+ * models are nor how they run, and the training (ADR 0037, 0043). Those trained
+ * in Python are in {@link ModelCatalog}.
  *
  * @author Miquel Sas
  */

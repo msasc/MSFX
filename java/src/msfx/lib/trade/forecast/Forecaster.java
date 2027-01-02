@@ -17,8 +17,8 @@ package msfx.lib.trade.forecast;
 
 /**
  * Runs a model, the narrow interface through which the chart forecasts without
- * knowing how the model is stored or run: the application implements it, as
- * TRX does with ONNX Runtime.
+ * knowing how the model is stored or run: {@link OnnxAverageForecaster} runs
+ * the models of the averages with ONNX Runtime.
  *
  * @author Miquel Sas
  */
