@@ -129,7 +129,9 @@ desktop and task concurrency packages) must be as well defined as possible.
   sees, `ImagePlayerView`, over all the bars of a series of the
   database, opened by `PlayerDialog` and `app.trx.action.ActionPlayImages`
   (Training > Player of images...); `TradingImages`, the list of the objects of the
-  images, the only place where one is added; `TradingAverages`, shared by both. And
+  images, the only place where one is added; `ImageParameters` (the bars back, the grid and
+  the two averages, always WMA, chosen at the start) and `ImageFields`, their fields,
+  shared by the dialogs of the three views. And
   a person who trades in the place of the agent (ADR 0046), `ImageTradingView`,
   opened by `app.trx.action.ActionTradeImages` (Training > Trade on the
   images...): `PracticeSession` (the session, without JavaFX), `PracticeFiles` (its
@@ -289,8 +291,8 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   until the agent moves them; a commission at the entry and at any exit, apart
   from the price filled
   ([0045](docs/adr/0045-rules-of-a-position-in-java-and-python.md)). A person trades
-  on the images in a view apart from the player, without dates or prices until the
-  end, only in the training period: a decision is a draft until accepted, which
+  on the images in a view apart from the player, without dates or prices,
+  only in the training period: a decision is a draft until accepted, which
   plays the next bar; the orders dragged as scene nodes over the image; each
   session a folder in `runs/trading`
   ([0046](docs/adr/0046-a-person-trades-on-the-images.md)). The monkey, a trader that

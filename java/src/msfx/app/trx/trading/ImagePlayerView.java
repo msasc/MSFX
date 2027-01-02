@@ -286,8 +286,7 @@ public class ImagePlayerView extends View {
 			Platform.runLater(report);
 			return;
 		}
-		double interval = choice.interval().doubleValue() / 100;
-		ImagePainter created = TradingImages.createMarketPainter(sequence, choice.bars(), interval);
+		ImagePainter created = TradingImages.createMarketPainter(sequence, choice.images());
 		Runnable ready = () -> open(sequence, millis, created);
 		Platform.runLater(ready);
 	}

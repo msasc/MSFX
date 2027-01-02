@@ -154,6 +154,17 @@ public final class PracticeSession {
 	}
 
 	/**
+	 * @return The share of the bars played, from zero at the start to one at the last
+	 *         bar that can be played.
+	 */
+	public double getProgress() {
+		double played = getPlayed();
+		int all = last - start;
+		double progress = played / all;
+		return progress;
+	}
+
+	/**
 	 * @return Whether there are more bars.
 	 */
 	public boolean hasNext() {

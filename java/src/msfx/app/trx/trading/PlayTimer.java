@@ -45,7 +45,7 @@ final class PlayTimer {
 	/**
 	 * The delays offered, in milliseconds.
 	 */
-	private static final List<Integer> DELAYS = List.of(10, 20, 50, 100, 200, 500);
+	private static final List<Integer> DELAYS = List.of(1, 2, 5, 10, 20, 50, 100, 200, 500);
 	/**
 	 * The delay at the start, in milliseconds.
 	 */

@@ -35,9 +35,9 @@ import msfx.lib.ui.DockManager;
 
 /**
  * Lets the monkey trade on the images (see {@link MonkeyView}): asks for the
- * series, one whose instrument has its costs, and the distances of its orders
- * (see {@link MonkeyDialog}). Each call is another monkey. The dialog opens on the
- * series and the distances chosen last.
+ * series, one whose instrument has its costs, how its images are and the
+ * distances of its orders (see {@link MonkeyDialog}). Each call is another
+ * monkey. The dialog opens on the values chosen last.
  *
  * @author Miquel Sas
  */

@@ -487,8 +487,8 @@ Suggestions of Claude (proposed):
    |---|---|---|
    | 1 | The line of the closes | Drawn |
    | 2 | High to low, a vertical stroke for each bar | Drawn |
-   | 3 | The fast average | Drawn |
-   | 4 | The slow average | Drawn |
+   | 3 | An average | Drawn |
+   | 4 | The slowest average, that of the greatest period plus smoothing | Drawn |
    | 5 | The position: its level, and a circle if the entry is within the image | Empty |
    | 6 | The stop loss, a level | Empty |
    | 7 | The stop profit, a level | Empty |
@@ -741,6 +741,7 @@ What was agreed and later changed, with its reason, the newest last.
 | 2027-01-01 | Position, its two orders | A widest stop loss set by us | No limit but the side, and the stop loss only towards the price | The orders come from a scenario and its pattern; a limit would take the freedom to decide with it, or to discover it (author) |
 | 2027-01-01 | Costs | Spread, slippage and swap | And a commission at each execution | Certain instruments have it (author) |
 | 2027-01-02 | Training and evaluation | No trader at random after the removal of the rules | The monkey trader, in Java, watched on the images | Asked by the author |
+| 2027-01-02 | Observation, averages and bars back | Fixed averages, fast and slow; the bars back of the monkey fixed | Chosen at the start, without labels: the slowest by its period plus smoothing | Asked by the author |
 | 2027-01-02 | Training and evaluation | Simple rules as the rivals of the agent, with an option of TRX to simulate them | Removed; who the agent is compared with is open | The remains of an earlier approach, that the author did not like |
 
 ## 9. The first version
@@ -774,7 +775,7 @@ and time frame, to analyze the result by eye.** This is not negotiable.
 |---|---|
 | Instrument and time frame | EURUSD, H01 |
 | Image | 610 bars, a size to be decided in step 4 (610 by 200 pixels proposed before, a pixel a bar), the eight sheets of section 5 |
-| Averages | WMA of 89 smoothed by 55, WMA of 377 |
+| Averages | WMA of 89 smoothed by 55, WMA of 377, proposed; chosen at the start in the three views (2027-01-02) |
 | Grid | A line every 1 % from the last close |
 | Unit | The average range of 24 bars over the last 480, in percentage: in H01 the daily range of 20 days; it replaces the day so it serves any time frame |
 | Orders | 2 and 4 units, fixed; then the agent chooses the stop loss among 1, 2, 3 and 4, and the stop profit among 2, 4, 6 and 8 |
@@ -926,6 +927,23 @@ what happens inside. Not planned yet. How it could be (proposed):
   the result of the trade so far. The agent does not see them.
 - **The same tool for a finished run.**
 
+### The averages and the bars back, chosen at the start (author, 2027-01-02)
+
+In the player, in the view where a person trades and in the monkey's:
+
+- **Two averages, always WMA**, each with its period and its smoothing, proposed as 89 and
+  55, and 377 and 1, none.
+- **They are not labelled fast and slow.** They can be written in any order: the slowest is
+  that of the greatest period plus smoothing, and its sheet is always after the
+  other, so the order does not change the image.
+- **The bars back**, 610 proposed, from 50 to 2,000 and not less than the greatest of the
+  periods and the smoothings.
+- **Each session keeps them** in its `settings.json`.
+
+The averages need bars before the image, so these values change the first bar with an
+image, where the monkey starts: the same seed gives other trades with other values, and
+two monkeys are compared only with the same ones.
+
 ### A person in the place of the agent (idea of the author, 2027-01-01)
 
 The trades of simple rules have no reasoning behind them, so looking at them
@@ -984,7 +1002,7 @@ Three ways to advance, changed at any moment:
   the scenario would begin, and the player runs fast and pauses when a bar reaches it. In production it is the
   alert of a platform.
 - **The orders are prices, not distances from the entry.** If the next bar opens beyond
-  one of them, after a weekend, the position is not opened, and it is told: the
+  one of them, after a weekend, the position is not opened: the
   scenario was discarded, or fulfilled, before entering. The automatic rules are
   not affected: their orders are measured from the entry.
 - **In real trading that needs the program to wait for the first price** of the new bar,
@@ -994,10 +1012,12 @@ Three ways to advance, changed at any moment:
   close it at once: a loss of the costs, some 2 points, and nothing more.
 - **On the screen**: the image with the strip of percentages; above it the buttons and, in
   a row of their own, how the trade and the session are going (author, 2027-01-02).
-  All in percentage, no dates and no prices until the end.
+  All in percentage, no dates and no prices. The message beside the buttons was
+  removed, and in its place a bar tells the percentage advanced, from the bar where
+  the session starts to the last of the training period (author, 2027-01-02).
 - **The session** starts out, at a bar at random, and ends when the person wants. A
-  position still open is valued at the last close, and marked as open. Then the
-  dates are told, and the trades are seen on the normal chart.
+  position still open is valued at the last close, and marked as open. Then
+  the trades are seen on the normal chart, with their dates.
 
 The steps, each one seen by the author before the next (their order agreed on
 2027-01-01: 3.1 to 3.5, then the agent, then 3.6):
@@ -1111,11 +1131,11 @@ give by themselves. What it does (agreed):
 If the next bar opens beyond one of the orders there is no entry, and it tosses again at
 the next close.
 
-**How to use it**: in TRX, Training > Monkey trader..., the series, the two distances and the
-seed, a number proposed at random that repeats the same monkey when written again.
+**How to use it**: in TRX, Training > Monkey trader..., the series, the averages and the bars
+back, the two distances and the seed, a number proposed at random that repeats the
+same monkey when written again.
 Space plays and pauses, the right arrow plays one bar, and "Run to the end" plays all
-the bars left at once. When a trade ends it goes on, and tells how it ended and the
-bars it waits.
+the bars left at once. When a trade ends it goes on.
 
 **Checked** on EURUSD H01 with 300 monkeys, seeds 0 to 299, 2 and 4 units:
 
@@ -1376,7 +1396,7 @@ The numbers of the acceptance are fixed before step 5.
 ### Step 2, the images and their player (built on 2026-12-31)
 
 **How to see it**: in TRX, Training > Player of images... It asks for the series, any
-with quotes, the bars back (610) and the interval of the grid (1 %). In the view: one bar back,
+with quotes, the two averages, the bars back (610) and the interval of the grid (1 %). In the view: one bar back,
 play or pause, one bar forward, the delay, a date to go to, a slider over all the
 bars, and each sheet shown or hidden. Several players can be open, to compare.
 
@@ -1389,8 +1409,8 @@ bars, and each sheet shown or hidden. Several players can be open, to compare.
   averages are computed by the indicators of the chart. The list of the objects of
   the agent is in one place, `TradingImages`: adding one there shows it in the
   player and gives it to the training.
-- **The five sheets of the market**: closes, high to low, fast average, slow average
-  and grid. Those of the position come with the agent, which is the first to have
+- **The five sheets of the market**: closes, high to low, the two averages, the slowest
+  the last one, and grid. Those of the position come with the agent, which is the first to have
   one.
 - **The time of the last bar is shown to the person**, and the agent does not see it.
 - **The percentage of each line of the grid**, too, in a strip at the right of the image

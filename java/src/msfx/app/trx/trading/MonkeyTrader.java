@@ -71,13 +71,6 @@ public final class MonkeyTrader {
 	}
 
 	/**
-	 * @return The bars it still waits before opening.
-	 */
-	public int getWaiting() {
-		return waiting;
-	}
-
-	/**
 	 * Decides and plays the next bar. A position that could not be opened, because
 	 * the bar opened beyond one of its orders, is decided again at its close.
 	 *

@@ -24,7 +24,9 @@ existed in Python among the simple rules, removed on 2027-01-02.
 - **In Java, over the same session as a person** (`MonkeyTrader` over `PracticeSession`, without
   JavaFX): the same replay, costs and files, these under the name `monkey`.
 - **The whole training period**, from the first bar with an image, and a seed, kept in the
-  settings, that repeats the same monkey.
+  settings, that repeats the same monkey. The first bar with an image depends on the
+  averages and the bars back, chosen at the start, so the seed repeats it only with
+  the same ones.
 - **A view of its own with a common parent**: `PracticeView` holds what both have (the
   reading, the playback, the image, the lines of the position, the results, the
   files); `ImageTradingView` adds the decisions of a person, and `MonkeyView` a button

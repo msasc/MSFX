@@ -17,10 +17,10 @@ package msfx.app.trx.trading;
 
 import java.io.File;
 import java.io.IOException;
+import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
-import java.text.NumberFormat;
-import java.time.format.DateTimeFormatter;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -31,8 +31,10 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -42,6 +44,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.stage.Stage;
 import msfx.app.trx.TRXTexts;
 import msfx.app.trx.chart.QuotesBarSource;
 import msfx.app.trx.chart.Series;
@@ -49,10 +52,8 @@ import msfx.app.trx.trading.image.ImageObject;
 import msfx.app.trx.trading.image.ImagePainter;
 import msfx.app.trx.trading.image.ImagePosition;
 import msfx.app.trx.trading.image.RangeUnit;
-import msfx.app.trx.trading.position.EndReason;
 import msfx.app.trx.trading.position.Position;
 import msfx.app.trx.trading.position.Side;
-import msfx.app.trx.trading.position.Trade;
 import msfx.app.trx.trading.position.TradingCosts;
 import msfx.app.trx.training.TaskGenerateForecastData;
 import msfx.app.trx.training.TrainingFolders;
@@ -63,7 +64,6 @@ import msfx.lib.ui.Desktop;
 import msfx.lib.ui.View;
 import msfx.lib.ui.chart.Slots;
 import msfx.lib.ui.chart.indicators.BarSequence;
-import msfx.lib.util.Dates;
 
 /**
  * A session of someone who trades on the images of the agent, in its training
@@ -71,8 +71,8 @@ import msfx.lib.util.Dates;
  * monkey:
  * <ul>
  * <li>At the top, play or pause, one bar forward, the delay, the controls of each
- * view, and a message; below, how the trade and the session are going (see
- * {@link PracticeBar}).</li>
+ * view and the share of the bars played; below, how the trade and the session are
+ * going (see {@link PracticeBar}).</li>
  * <li>In the middle, the image (see {@link ImagePane}), and over it the entry and
  * the orders of the position.</li>
  * </ul>
@@ -87,10 +87,6 @@ abstract class PracticeView extends View {
 	 * The name of the thread that reads the quotes.
 	 */
 	private static final String THREAD = "PRACTICE";
-	/**
-	 * The format of the dates told at the end.
-	 */
-	private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 	/**
 	 * The style of the bars above and below the image.
 	 */
@@ -115,6 +111,18 @@ abstract class PracticeView extends View {
 	 * The space between the groups of controls.
 	 */
 	static final double GROUP_GAP = 20;
+	/**
+	 * The style of the bar of the share played, a muted blue.
+	 */
+	private static final String PROGRESS_STYLE = "-fx-accent: rgb(125, 155, 195);";
+	/**
+	 * The width of the bar of the share played, in pixels.
+	 */
+	private static final double PROGRESS_WIDTH = 120;
+	/**
+	 * The width of the percentage played, in pixels, for it not to move the rest.
+	 */
+	private static final double PROGRESS_LABEL_WIDTH = 50;
 
 	/**
 	 * The desktop, where the failures are reported.
@@ -136,19 +144,23 @@ abstract class PracticeView extends View {
 	 * The format of the percentages, always with their sign.
 	 */
 	private final DecimalFormat percentFormat;
-	/**
-	 * The format of the numbers of bars and trades.
-	 */
-	final NumberFormat numberFormat;
 
 	/**
 	 * The button of one bar forward.
 	 */
 	final Button forward = new Button();
 	/**
-	 * What to do now, or what has happened.
+	 * The share of the bars played.
 	 */
-	final Label message = new Label();
+	private final ProgressBar progressBar = new ProgressBar(0);
+	/**
+	 * The share of the bars played, in percentage.
+	 */
+	private final Label progressLabel = new Label();
+	/**
+	 * The format of the share of the bars played.
+	 */
+	private final DecimalFormat progressFormat;
 	/**
 	 * How the session is going.
 	 */
@@ -209,8 +221,11 @@ abstract class PracticeView extends View {
 		this.parameters = parameters;
 		Session session = Session.getMaster();
 		Locale locale = session.getLocale();
-		numberFormat = NumberFormat.getIntegerInstance(locale);
 		percentFormat = PracticeBar.createResultFormat(locale);
+		DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
+		progressFormat = new DecimalFormat("0.0' %'", symbols);
+		// The whole is shown only at the last bar.
+		progressFormat.setRoundingMode(RoundingMode.DOWN);
 		practiceBar = new PracticeBar(locale);
 		imagePane = new ImagePane(locale);
 		imagePane.getOverlay().getChildren().addAll(entryLine, lossLine, profitLine);
@@ -261,7 +276,6 @@ abstract class PracticeView extends View {
 		layout.addEventFilter(KeyEvent.KEY_PRESSED, key);
 
 		enableControls();
-		showMessage(TRXTexts.Player.READING, PracticeBar.TEXT);
 		Runnable read = () -> read(db);
 		Thread thread = new Thread(read, THREAD);
 		thread.setDaemon(true);
@@ -289,10 +303,11 @@ abstract class PracticeView extends View {
 	abstract PracticeFiles createFiles(File runs, String userId);
 
 	/**
-	 * Prepares what the view needs of the session, once there is one, and tells how
-	 * to start.
+	 * Prepares what the view needs of the session, once there is one: nothing, unless
+	 * a view does it.
 	 */
-	abstract void ready();
+	void ready() {
+	}
 
 	/**
 	 * Plays the next bar, whatever each view does in it.
@@ -317,15 +332,42 @@ abstract class PracticeView extends View {
 		HBox playing = new HBox(2, play, forward);
 		List<Region> all = new ArrayList<>(List.of(playing, timer.getDelayBox()));
 		all.addAll(groups);
-		// With little space only the message is cut.
+		all.add(createProgress());
+		// With little space the texts of the controls are not cut.
 		for (Region region : all) {
 			region.setMinWidth(Region.USE_PREF_SIZE);
 		}
 		HBox controls = new HBox(GROUP_GAP);
 		controls.getChildren().addAll(all);
-		controls.getChildren().add(message);
 		controls.setAlignment(Pos.CENTER_LEFT);
 		return controls;
+	}
+
+	/**
+	 * @return The bar of the share played with its percentage.
+	 */
+	private HBox createProgress() {
+		Session session = Session.getMaster();
+		String hint = session.getString(TRXTexts.Practice.PROGRESS_HINT);
+		Tooltip tooltip = new Tooltip(hint);
+		progressBar.setPrefWidth(PROGRESS_WIDTH);
+		progressBar.setStyle(PROGRESS_STYLE);
+		progressBar.setTooltip(tooltip);
+		progressLabel.setMinWidth(PROGRESS_LABEL_WIDTH);
+		progressLabel.setTextFill(PracticeBar.TEXT);
+		progressLabel.setTooltip(tooltip);
+		HBox progress = new HBox(GAP, progressBar, progressLabel);
+		progress.setAlignment(Pos.CENTER_LEFT);
+		return progress;
+	}
+
+	/**
+	 * Shows the share of the bars played.
+	 */
+	private void showProgress() {
+		double progress = practice.getProgress();
+		progressBar.setProgress(progress);
+		progressLabel.setText(progressFormat.format(progress * 100));
 	}
 
 	/**
@@ -359,10 +401,7 @@ abstract class PracticeView extends View {
 			prepared = prepare(db);
 		} catch (SQLException | IOException exc) {
 			String name = getClass().getName();
-			Runnable report = () -> {
-				showMessage(TRXTexts.Player.FAILED, PracticeBar.LOSS);
-				desktop.report(name, exc);
-			};
+			Runnable report = () -> desktop.report(name, exc);
 			Platform.runLater(report);
 			return;
 		}
@@ -385,8 +424,7 @@ abstract class PracticeView extends View {
 				series.timeFrameId());
 		BarSequence bars = source.readSequence();
 		long period = source.getPeriod().toMillis();
-		double interval = choice.interval().doubleValue() / 100;
-		ImagePainter painter = TradingImages.createPainter(bars, choice.bars(), interval);
+		ImagePainter painter = TradingImages.createPainter(bars, choice.images());
 		long[] times = new long[bars.size()];
 		for (int i = 0; i < times.length; i++) {
 			times[i] = Slots.timeOf(bars.getSlot(i), period);
@@ -419,7 +457,7 @@ abstract class PracticeView extends View {
 	 */
 	private void show(Prepared prepared) {
 		if (prepared.practice() == null) {
-			showMessage(TRXTexts.Practice.TOO_SHORT, PracticeBar.LOSS);
+			showTooShort();
 			return;
 		}
 		practice = prepared.practice();
@@ -428,6 +466,21 @@ abstract class PracticeView extends View {
 		ready();
 		refresh();
 		getContent().requestFocus();
+	}
+
+	/**
+	 * Says that the series has too few bars, in a dialog that is not waited for.
+	 */
+	private void showTooShort() {
+		Session session = Session.getMaster();
+		String text = session.getString(TRXTexts.Practice.TOO_SHORT);
+		Stage frame = desktop.getFrame();
+		Alert alert = new Alert(Alert.AlertType.INFORMATION);
+		alert.initOwner(frame);
+		alert.setTitle(frame.getTitle());
+		alert.setHeaderText(null);
+		alert.setContentText(text);
+		alert.show();
 	}
 
 	/**
@@ -498,7 +551,7 @@ abstract class PracticeView extends View {
 	}
 
 	/**
-	 * Ends the session: writes it and tells its dates.
+	 * Ends the session and writes it.
 	 */
 	void finish() {
 		timer.setPlaying(false);
@@ -507,19 +560,6 @@ abstract class PracticeView extends View {
 		boolean decided = !practice.getDecisions().isEmpty();
 		if (decided) {
 			save(true);
-		}
-		Session session = Session.getMaster();
-		String endedText = session.getString(TRXTexts.Practice.ENDED);
-		StringBuilder text = new StringBuilder();
-		text.append(endedText);
-		text.append(" ");
-		text.append(DATE_FORMAT.format(Dates.fromEpochMilli(practice.getFromTime())));
-		text.append(" / ");
-		text.append(DATE_FORMAT.format(Dates.fromEpochMilli(practice.getToTime())));
-		message.setText(text.toString());
-		message.setTextFill(PracticeBar.TEXT);
-		if (decided) {
-			message.setTooltip(new Tooltip(files.getFolder().getPath()));
 		}
 		refresh();
 	}
@@ -604,6 +644,7 @@ abstract class PracticeView extends View {
 		imagePane.show(practice.getIndex(), shown, visible);
 		enableControls();
 		practiceBar.showSession(practice);
+		showProgress();
 		showDistances();
 	}
 
@@ -661,59 +702,5 @@ abstract class PracticeView extends View {
 		text.append("  ");
 		text.append(percentFormat.format(percent));
 		return text.toString();
-	}
-
-	/**
-	 * Appends a value with its name, apart from what is before.
-	 *
-	 * @param text  Where to append it.
-	 * @param name  The name.
-	 * @param value The value.
-	 */
-	static void append(StringBuilder text, Text name, String value) {
-		Session session = Session.getMaster();
-		String nameText = session.getString(name);
-		text.append(text.isEmpty() ? "" : "    ");
-		text.append(nameText);
-		text.append(" ");
-		text.append(value);
-	}
-
-	/**
-	 * Tells how a trade has ended.
-	 *
-	 * @param trade The trade.
-	 */
-	void showEnd(Trade trade) {
-		EndReason reason = trade.reason();
-		Text name = switch (reason) {
-		case STOP_LOSS:
-			yield TRXTexts.Player.STOP_LOSS;
-		case STOP_PROFIT:
-			yield TRXTexts.Player.STOP_PROFIT;
-		case CLOSED:
-			yield TRXTexts.Practice.CLOSED;
-		case OPEN:
-			throw new IllegalArgumentException("The trade has not ended");
-		};
-		Session session = Session.getMaster();
-		String nameText = session.getString(name);
-		StringBuilder text = new StringBuilder();
-		text.append(nameText);
-		append(text, TRXTexts.Practice.RESULT, percentFormat.format(trade.percent()));
-		append(text, TRXTexts.Practice.BARS, numberFormat.format(trade.getBars()));
-		message.setText(text.toString());
-		message.setTextFill(trade.points() > 0 ? PracticeBar.GAIN : PracticeBar.LOSS);
-	}
-
-	/**
-	 * @param text  What to tell.
-	 * @param color Its color.
-	 */
-	void showMessage(Text text, Color color) {
-		Session session = Session.getMaster();
-		String told = session.getString(text);
-		message.setText(told);
-		message.setTextFill(color);
 	}
 }

@@ -247,6 +247,40 @@ public final class TRXTexts {
 		 */
 		public static final Text BARS_RANGE = new Text("trx.player.bars_range", "a whole number from 50 to 2000");
 		/**
+		 * What the bars back require, beside their range.
+		 */
+		public static final Text BARS_LONGEST = new Text("trx.player.bars_longest",
+				"not less than the periods and the smooths of the averages");
+		/**
+		 * The label of the period of the average 1.
+		 */
+		public static final Text PERIOD_1 = new Text("trx.player.period_1", "Average 1, period");
+		/**
+		 * The label of the period of the average 2.
+		 */
+		public static final Text PERIOD_2 = new Text("trx.player.period_2", "Average 2, period");
+		/**
+		 * What a period requires.
+		 */
+		public static final Text PERIOD_RANGE = new Text("trx.player.period_range", "a whole number from 1 to 2000");
+		/**
+		 * The label of a smoothing, beside its period.
+		 */
+		public static final Text SMOOTH = new Text("trx.player.smooth", "smooth");
+		/**
+		 * The name of the smoothing of the average 1, in its problems.
+		 */
+		public static final Text SMOOTH_1 = new Text("trx.player.smooth_1", "Average 1, smooth");
+		/**
+		 * The name of the smoothing of the average 2, in its problems.
+		 */
+		public static final Text SMOOTH_2 = new Text("trx.player.smooth_2", "Average 2, smooth");
+		/**
+		 * What a smoothing requires.
+		 */
+		public static final Text SMOOTH_RANGE = new Text("trx.player.smooth_range",
+				"a whole number from 1, for none, to 2000");
+		/**
 		 * The label of the interval between the lines of the grid.
 		 */
 		public static final Text INTERVAL = new Text("trx.player.interval", "Lines of the grid every, %");
@@ -305,13 +339,13 @@ public final class TRXTexts {
 		 */
 		public static final Text RANGES = new Text("trx.player.sheet.ranges", "High to low");
 		/**
-		 * The sheet of the fast average.
+		 * The sheet of the average 1.
 		 */
-		public static final Text FAST = new Text("trx.player.sheet.fast", "Fast average");
+		public static final Text AVERAGE_1 = new Text("trx.player.sheet.average_1", "Average 1");
 		/**
-		 * The sheet of the slow average.
+		 * The sheet of the average 2.
 		 */
-		public static final Text SLOW = new Text("trx.player.sheet.slow", "Slow average");
+		public static final Text AVERAGE_2 = new Text("trx.player.sheet.average_2", "Average 2");
 		/**
 		 * The sheet of the grid.
 		 */
@@ -351,10 +385,6 @@ public final class TRXTexts {
 		 */
 		public static final Text TOO_SHORT = new Text("trx.practice.too_short",
 				"The training period of the series has too few bars");
-		/**
-		 * The message at the start.
-		 */
-		public static final Text READY = new Text("trx.practice.ready", "Space plays and pauses, B buys, S sells");
 		/**
 		 * The button that prepares a long.
 		 */
@@ -403,33 +433,7 @@ public final class TRXTexts {
 		/**
 		 * The hint of the button that ends the session.
 		 */
-		public static final Text END_HINT = new Text("trx.practice.end_hint", "End the session and see its dates");
-		/**
-		 * What to do with the orders prepared.
-		 */
-		public static final Text DRAG = new Text("trx.practice.drag", "Drag the orders; Enter accepts, Esc cancels");
-		/**
-		 * What to do with the close prepared.
-		 */
-		public static final Text CLOSING = new Text("trx.practice.closing",
-				"Close at the next open: Enter accepts, Esc cancels");
-		/**
-		 * The message after cancelling.
-		 */
-		public static final Text CANCELLED = new Text("trx.practice.cancelled", "Cancelled");
-		/**
-		 * The message when a position is not opened.
-		 */
-		public static final Text NOT_OPENED = new Text("trx.practice.not_opened",
-				"Not opened: the next bar opened beyond an order");
-		/**
-		 * How a trade closed by the person ended.
-		 */
-		public static final Text CLOSED = new Text("trx.practice.closed", "Closed");
-		/**
-		 * The message at the end of the session, followed by its dates.
-		 */
-		public static final Text ENDED = new Text("trx.practice.ended", "Session ended, from and to:");
+		public static final Text END_HINT = new Text("trx.practice.end_hint", "End the session and save it");
 		/**
 		 * The state without a position.
 		 */
@@ -470,6 +474,11 @@ public final class TRXTexts {
 		 * The name of the result of the session.
 		 */
 		public static final Text TOTAL = new Text("trx.practice.total", "Total");
+		/**
+		 * The hint of the share of the bars played.
+		 */
+		public static final Text PROGRESS_HINT = new Text("trx.practice.progress_hint",
+				"Advanced from the first bar of the session to the last one it can play");
 		/**
 		 * The name of the bars played in the session.
 		 */
@@ -513,10 +522,6 @@ public final class TRXTexts {
 		public static final Text UNIT = new Text("trx.monkey.unit",
 				"A unit is the average daily range of the last 20 days (24 bars each).");
 		/**
-		 * The message at the start.
-		 */
-		public static final Text READY = new Text("trx.monkey.ready", "Space plays and pauses");
-		/**
 		 * The button that plays all the bars left.
 		 */
 		public static final Text RUN_ALL = new Text("trx.monkey.run_all", "Run to the end");
@@ -525,10 +530,6 @@ public final class TRXTexts {
 		 */
 		public static final Text RUN_ALL_HINT = new Text("trx.monkey.run_all_hint",
 				"Play all the bars left at once, without showing them");
-		/**
-		 * The name of the bars it is going to wait.
-		 */
-		public static final Text WAITS = new Text("trx.monkey.waits", "Waits");
 	}
 
 	/**

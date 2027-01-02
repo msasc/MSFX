@@ -18,7 +18,7 @@ must not have.
 - **A view of its own**, `ImageTradingView`, opened from Training > Trade on the
   images... It shares with the player the image on the screen (`ImagePane`), what
   plays it (`PlayTimer`) and the dialog, and none of what the person must not see:
-  there is no way back, and the dates are told only at the end. Prices are never
+  there is no way back, and the dates are not told. Prices are never
   shown, only percentages.
 - **The sheets of the position belong to the images**: the entry with a circle at its
   bar, the stop loss and the stop profit, each an `ImageObject`. The methods of the

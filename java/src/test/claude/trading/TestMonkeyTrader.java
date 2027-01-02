@@ -179,7 +179,10 @@ public class TestMonkeyTrader {
 		}
 		PracticeSession session = createSession(new BarSequence(all));
 		MonkeyTrader monkey = new MonkeyTrader(session, STOP_LOSS, STOP_PROFIT, 1);
+		Check.equal("Nothing advanced at the start", String.valueOf(session.getProgress()), "0.0");
 		monkey.next();
+		double advanced = 1.0 / (size - 1 - START);
+		Check.equal("Advanced one bar", String.valueOf(session.getProgress()), String.valueOf(advanced));
 		boolean out = session.getPosition() == null && session.getTrades().isEmpty();
 		Check.report(out, "Out after it", String.valueOf(out), "true");
 		monkey.next();

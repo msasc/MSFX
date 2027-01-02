@@ -29,8 +29,7 @@ import msfx.lib.ui.Desktop;
  * The monkey trades on the images (see {@link MonkeyTrader}), over the whole
  * training period of a series, from its first bar with an image. To what is common
  * to every session (see {@link PracticeView}) it adds a button that plays all the
- * bars left at once. Nothing pauses it: when a trade ends it tells how, and the
- * bars it is going to wait.
+ * bars left at once. Nothing pauses it.
  *
  * @author Miquel Sas
  */
@@ -76,10 +75,10 @@ public class MonkeyView extends PracticeView {
 
 	/**
 	 * @param choice What was chosen in the dialog.
-	 * @return The series with the usual images.
+	 * @return The series with its images.
 	 */
 	private static PlayerDialog.Choice createImages(MonkeyDialog.Choice choice) {
-		PlayerDialog.Choice images = new PlayerDialog.Choice(choice.series(), PlayerDialog.BARS, PlayerDialog.INTERVAL);
+		PlayerDialog.Choice images = new PlayerDialog.Choice(choice.series(), choice.images());
 		return images;
 	}
 
@@ -108,14 +107,13 @@ public class MonkeyView extends PracticeView {
 	}
 
 	/**
-	 * Creates the monkey and tells how to start it.
+	 * Creates the monkey.
 	 */
 	@Override
 	void ready() {
 		double stopLoss = choice.stopLoss().doubleValue();
 		double stopProfit = choice.stopProfit().doubleValue();
 		monkey = new MonkeyTrader(practice, stopLoss, stopProfit, choice.seed());
-		showMessage(TRXTexts.Monkey.READY, PracticeBar.TEXT);
 	}
 
 	/**
@@ -137,23 +135,14 @@ public class MonkeyView extends PracticeView {
 	}
 
 	/**
-	 * Lets the monkey play the next bar. The end of a trade is told until the next
-	 * one starts, and the files are written at both.
+	 * Lets the monkey play the next bar. The files are written when a trade starts
+	 * and when it ends.
 	 */
 	@Override
 	void advance() {
 		int decided = practice.getDecisions().size();
 		Trade ended = monkey.next();
 		boolean opened = practice.getDecisions().size() > decided;
-		if (opened) {
-			message.setText("");
-		}
-		if (ended != null) {
-			showEnd(ended);
-			StringBuilder text = new StringBuilder(message.getText());
-			append(text, TRXTexts.Monkey.WAITS, numberFormat.format(monkey.getWaiting()));
-			message.setText(text.toString());
-		}
 		if (opened || ended != null) {
 			save(false);
 		}

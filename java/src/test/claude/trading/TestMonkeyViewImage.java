@@ -142,7 +142,7 @@ public class TestMonkeyViewImage extends Application {
 			}
 		}));
 		steps.add(new Step("trade-ended", 400, () -> {
-			for (int i = 0; i < 1000 && !message().getText().contains("Waits"); i++) {
+			for (int i = 0; i < 1000 && !isOut(); i++) {
 				press(KeyCode.RIGHT);
 			}
 		}));
@@ -169,12 +169,17 @@ public class TestMonkeyViewImage extends Application {
 			saveNode(pane, "dialog");
 			List<Node> fields = new ArrayList<>(pane.getContent().lookupAll(".text-field"));
 			fields.removeIf(node -> node.getParent() instanceof ComboBox);
-			TextField profit = (TextField) fields.get(1);
-			TextField seed = (TextField) fields.get(2);
+			TextField profit = (TextField) fields.get(6);
+			TextField seed = (TextField) fields.get(7);
 			Button ok = (Button) pane.lookupButton(ButtonType.OK);
 			seed.setText("none");
 			ok.fire();
 			saveNode(pane, "dialog-problem");
+			// The averages in the other order: the images and the trades are the same.
+			String[] averages = { "377", "1", "89", "55" };
+			for (int i = 0; i < averages.length; i++) {
+				((TextField) fields.get(i)).setText(averages[i]);
+			}
 			profit.setText("4,0");
 			seed.setText("7");
 			ok.fire();
@@ -204,8 +209,12 @@ public class TestMonkeyViewImage extends Application {
 			VBox top = (VBox) layout.getTop();
 			StringBuilder text = new StringBuilder();
 			text.append(step.name());
-			text.append(": ");
-			text.append(message().getText());
+			text.append(":");
+			HBox controls = (HBox) top.getChildren().get(0);
+			HBox progress = (HBox) controls.getChildren().getLast();
+			Label percent = (Label) progress.getChildren().getLast();
+			text.append(" ");
+			text.append(percent.getText());
 			text.append(" |");
 			for (Node node : top.getChildren().get(1).lookupAll(".label")) {
 				Label label = (Label) node;
@@ -221,14 +230,15 @@ public class TestMonkeyViewImage extends Application {
 	}
 
 	/**
-	 * @return The message of the view.
+	 * @return Whether the monkey is out, the first thing the row of the results tells.
 	 */
-	private Label message() {
+	private boolean isOut() {
 		BorderPane layout = (BorderPane) content;
 		VBox top = (VBox) layout.getTop();
-		HBox controls = (HBox) top.getChildren().get(0);
-		Label message = (Label) controls.getChildren().getLast();
-		return message;
+		HBox practiceBar = (HBox) top.getChildren().get(1);
+		Label side = (Label) practiceBar.getChildren().get(0);
+		boolean out = "Out".equals(side.getText());
+		return out;
 	}
 
 	/**

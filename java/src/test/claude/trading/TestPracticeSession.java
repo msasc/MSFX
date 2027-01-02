@@ -24,6 +24,7 @@ import java.util.Arrays;
 import java.util.Random;
 
 import msfx.app.trx.chart.Series;
+import msfx.app.trx.trading.ImageParameters;
 import msfx.app.trx.trading.PlayerDialog;
 import msfx.app.trx.trading.PracticeFiles;
 import msfx.app.trx.trading.PracticeSession;
@@ -203,6 +204,7 @@ public class TestPracticeSession {
 		}
 		Check.equal("Last bar", String.valueOf(session.getIndex()), String.valueOf(LAST));
 		Check.equal("Bars played", String.valueOf(session.getPlayed()), String.valueOf(LAST - START));
+		Check.equal("All the bars played", String.valueOf(session.getProgress()), "1.0");
 		Check.equal("Decisions", String.valueOf(session.getDecisions().size()), "0");
 		PracticeSession over = session;
 		Check.Action after = () -> over.next(WAIT);
@@ -224,7 +226,7 @@ public class TestPracticeSession {
 		try {
 			File runs = Files.createTempDirectory("msfx-practice").toFile();
 			Series series = new Series("TD", "", "EURUSD", "", "H01", "", "");
-			PlayerDialog.Choice choice = new PlayerDialog.Choice(series, 610, BigDecimal.ONE);
+			PlayerDialog.Choice choice = new PlayerDialog.Choice(series, ImageParameters.PROPOSED);
 			TradingParameters parameters = new TradingParameters("TD", "EURUSD", 2, 1, 0, 0, 0.5, 0.1);
 			PracticeFiles files = new PracticeFiles(runs, "person", null, choice, parameters, new BigDecimal(2),
 					new BigDecimal(4));
@@ -239,6 +241,9 @@ public class TestPracticeSession {
 			String settings = read(folder, "settings.json");
 			contains(settings, "\"ended\":true");
 			contains(settings, "\"commission\":0.5");
+			contains(settings, "\"bars\":610");
+			contains(settings, "\"period\":89,\"smoothing\":55");
+			contains(settings, "\"period\":377,\"smoothing\":1");
 			String decisions = read(folder, "decisions.json");
 			Check.equal("Decisions", String.valueOf(count(decisions, "\"decision\":")), "4");
 			Check.equal("Not executed", String.valueOf(count(decisions, "\"executed\":false")), "1");

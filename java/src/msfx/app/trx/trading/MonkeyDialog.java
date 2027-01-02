@@ -43,6 +43,7 @@ import msfx.lib.ui.Forms;
 
 /**
  * The dialog that starts the monkey: the series (see {@link SeriesFields}), the
+ * averages and the bars back of its images (see {@link ImageFields}), the
  * distances of its two orders, in units, and the seed of its random numbers. OK
  * checks them, and a problem keeps the dialog open with its message. First stage,
  * until the forms built from metadata.
@@ -77,11 +78,12 @@ public final class MonkeyDialog {
 	 * What the dialog prepares.
 	 *
 	 * @param series     The series.
+	 * @param images     How the images are.
 	 * @param stopLoss   The distance of the stop loss, in units.
 	 * @param stopProfit The distance of the stop profit, in units.
 	 * @param seed       The seed of the random numbers.
 	 */
-	public record Choice(Series series, BigDecimal stopLoss, BigDecimal stopProfit, long seed) {
+	public record Choice(Series series, ImageParameters images, BigDecimal stopLoss, BigDecimal stopProfit, long seed) {
 	}
 
 	/**
@@ -92,6 +94,10 @@ public final class MonkeyDialog {
 		 * The fields of the series.
 		 */
 		private final SeriesFields series;
+		/**
+		 * The fields of the averages and the bars back.
+		 */
+		private final ImageFields images;
 		/**
 		 * The field of the distance of the stop loss.
 		 */
@@ -115,9 +121,11 @@ public final class MonkeyDialog {
 
 		/**
 		 * @param series The fields of the series.
+		 * @param images The fields of the averages and the bars back.
 		 */
-		Form(SeriesFields series) {
+		Form(SeriesFields series, ImageFields images) {
 			this.series = series;
+			this.images = images;
 		}
 
 		/**
@@ -142,25 +150,6 @@ public final class MonkeyDialog {
 		}
 
 		/**
-		 * Reads the seed.
-		 *
-		 * @return The number, or -1 if it is not one or it is out of its range.
-		 */
-		private int readSeed() {
-			String text = seed.getText().trim();
-			int value;
-			try {
-				value = Integer.parseInt(text);
-			} catch (NumberFormatException exc) {
-				return -1;
-			}
-			if (value < 0 || value >= SEEDS) {
-				return -1;
-			}
-			return value;
-		}
-
-		/**
 		 * Shows what a field requires, and keeps the dialog open.
 		 *
 		 * @param event    The action of the OK button.
@@ -168,15 +157,19 @@ public final class MonkeyDialog {
 		 * @param required What its value must be.
 		 */
 		private void showRequired(ActionEvent event, Text label, Text required) {
+			String message = ImageFields.describe(label, required);
+			showProblem(event, message);
+		}
+
+		/**
+		 * Shows a problem, and keeps the dialog open.
+		 *
+		 * @param event   The action of the OK button.
+		 * @param message What a field requires.
+		 */
+		private void showProblem(ActionEvent event, String message) {
 			event.consume();
-			Session session = Session.getMaster();
-			String labelText = session.getString(label);
-			String requiredText = session.getString(required);
-			StringBuilder message = new StringBuilder();
-			message.append(labelText);
-			message.append(": ");
-			message.append(requiredText);
-			problem.setText(message.toString());
+			problem.setText(message);
 			problem.setVisible(true);
 			problem.setManaged(true);
 			Window window = problem.getScene().getWindow();
@@ -189,6 +182,11 @@ public final class MonkeyDialog {
 		 * @param event The action of the OK button.
 		 */
 		void check(ActionEvent event) {
+			String imagesProblem = images.findProblem();
+			if (imagesProblem != null) {
+				showProblem(event, imagesProblem);
+				return;
+			}
 			BigDecimal lossValue = readStop(stopLoss);
 			if (lossValue == null) {
 				showRequired(event, TRXTexts.Monkey.STOP_LOSS, TRXTexts.Monkey.STOP_RANGE);
@@ -199,12 +197,13 @@ public final class MonkeyDialog {
 				showRequired(event, TRXTexts.Monkey.STOP_PROFIT, TRXTexts.Monkey.STOP_RANGE);
 				return;
 			}
-			int seedValue = readSeed();
+			int seedValue = ImageFields.readNumber(seed, 0, SEEDS - 1);
 			if (seedValue < 0) {
 				showRequired(event, TRXTexts.Monkey.SEED, TRXTexts.Monkey.SEED_RANGE);
 				return;
 			}
-			choice = new Choice(series.getSeries(), lossValue, profitValue, seedValue);
+			ImageParameters parameters = images.read(ImageParameters.PROPOSED.interval());
+			choice = new Choice(series.getSeries(), parameters, lossValue, profitValue, seedValue);
 		}
 	}
 
@@ -214,23 +213,26 @@ public final class MonkeyDialog {
 	 *
 	 * @param owner   The window that owns the dialog.
 	 * @param series  The series that can be chosen, not empty.
-	 * @param initial The choice whose series and distances are shown when it opens,
-	 *                or null for the first series and the usual distances.
+	 * @param initial The choice whose values, but the seed, are shown when it opens,
+	 *                or null for the first series and the values proposed.
 	 * @return The choice, or null if the dialog was cancelled.
 	 */
 	public static Choice ask(Window owner, List<Series> series, Choice initial) {
 		Session session = Session.getMaster();
 		Series start = null;
+		ImageParameters parameters = ImageParameters.PROPOSED;
 		BigDecimal stopLoss = BigDecimal.valueOf(PracticeSession.STOP_LOSS);
 		BigDecimal stopProfit = BigDecimal.valueOf(PracticeSession.STOP_PROFIT);
 		if (initial != null) {
 			start = initial.series();
+			parameters = initial.images();
 			stopLoss = initial.stopLoss();
 			stopProfit = initial.stopProfit();
 		}
 		int seed = new Random().nextInt(SEEDS);
 		SeriesFields fields = new SeriesFields(series, start);
-		Form form = new Form(fields);
+		ImageFields images = new ImageFields(parameters);
+		Form form = new Form(fields, images);
 		form.stopLoss.setText(stopLoss.toPlainString());
 		form.stopLoss.setMaxWidth(FIELD_WIDTH);
 		form.stopProfit.setText(stopProfit.toPlainString());
@@ -249,9 +251,11 @@ public final class MonkeyDialog {
 		grid.setHgap(10);
 		grid.setVgap(8);
 		fields.addRows(grid, 0);
-		grid.addRow(3, new Label(lossText), form.stopLoss);
-		grid.addRow(4, new Label(profitText), form.stopProfit);
-		grid.addRow(5, new Label(seedText), form.seed);
+		images.addRows(grid, 3);
+		int row = 3 + ImageFields.ROWS;
+		grid.addRow(row, new Label(lossText), form.stopLoss);
+		grid.addRow(row + 1, new Label(profitText), form.stopProfit);
+		grid.addRow(row + 2, new Label(seedText), form.seed);
 		VBox content = new VBox(12, grid, new Label(unitText), form.problem);
 		content.setPadding(new Insets(16));
 

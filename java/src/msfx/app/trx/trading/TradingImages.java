@@ -44,18 +44,16 @@ public final class TradingImages {
 	 * Creates the painter of the images of a series without the position, those of
 	 * the player.
 	 *
-	 * @param bars     The bars of the series.
-	 * @param count    The bars of an image.
-	 * @param interval The interval between the lines of the grid, as a fraction of
-	 *                 the last close: 0.01 is 1 %.
+	 * @param bars       The bars of the series.
+	 * @param parameters How the images are.
 	 * @return The painter.
 	 */
-	public static ImagePainter createMarketPainter(BarSequence bars, int count, double interval) {
-		List<ImageObject> market = createMarket(bars);
-		ImageObject grid = new GridObject(TRXTexts.Player.GRID, interval);
+	public static ImagePainter createMarketPainter(BarSequence bars, ImageParameters parameters) {
+		List<ImageObject> market = createMarket(bars, parameters);
+		ImageObject grid = new GridObject(TRXTexts.Player.GRID, parameters.getIntervalFraction());
 		List<ImageObject> objects = new ArrayList<>(market);
 		objects.add(grid);
-		ImagePainter painter = createPainter(bars, objects, count);
+		ImagePainter painter = createPainter(bars, objects, parameters.bars());
 		return painter;
 	}
 
@@ -63,36 +61,39 @@ public final class TradingImages {
 	 * Creates the painter of the whole images of a series, with the sheets of the
 	 * position: those of the agent, and of the person who trades in its place.
 	 *
-	 * @param bars     The bars of the series.
-	 * @param count    The bars of an image.
-	 * @param interval The interval between the lines of the grid, as a fraction of
-	 *                 the last close: 0.01 is 1 %.
+	 * @param bars       The bars of the series.
+	 * @param parameters How the images are.
 	 * @return The painter.
 	 */
-	public static ImagePainter createPainter(BarSequence bars, int count, double interval) {
-		List<ImageObject> market = createMarket(bars);
+	public static ImagePainter createPainter(BarSequence bars, ImageParameters parameters) {
+		List<ImageObject> market = createMarket(bars, parameters);
 		ImageObject entry = new EntryObject(TRXTexts.Player.ENTRY);
 		ImageObject stopLoss = new StopLossObject(TRXTexts.Player.STOP_LOSS);
 		ImageObject stopProfit = new StopProfitObject(TRXTexts.Player.STOP_PROFIT);
-		ImageObject grid = new GridObject(TRXTexts.Player.GRID, interval);
+		ImageObject grid = new GridObject(TRXTexts.Player.GRID, parameters.getIntervalFraction());
 		List<ImageObject> objects = new ArrayList<>(market);
 		objects.addAll(List.of(entry, stopLoss, stopProfit, grid));
-		ImagePainter painter = createPainter(bars, objects, count);
+		ImagePainter painter = createPainter(bars, objects, parameters.bars());
 		return painter;
 	}
 
 	/**
-	 * @param bars The bars of the series.
-	 * @return The objects of the market: the prices and the averages.
+	 * @param bars       The bars of the series.
+	 * @param parameters How the images are.
+	 * @return The objects of the market: the prices and the averages, the slowest the
+	 *         last one.
 	 */
-	private static List<ImageObject> createMarket(BarSequence bars) {
-		AverageIndicator fastAverage = TradingAverages.FAST.createIndicator();
-		AverageIndicator slowAverage = TradingAverages.SLOW.createIndicator();
+	private static List<ImageObject> createMarket(BarSequence bars, ImageParameters parameters) {
+		AverageIndicator indicator1 = parameters.average1().createIndicator();
+		AverageIndicator indicator2 = parameters.average2().createIndicator();
 		ImageObject closes = new LineObject(TRXTexts.Player.CLOSES, bars);
 		ImageObject ranges = new RangesObject(TRXTexts.Player.RANGES, bars);
-		ImageObject fast = new LineObject(TRXTexts.Player.FAST, bars, fastAverage);
-		ImageObject slow = new LineObject(TRXTexts.Player.SLOW, bars, slowAverage);
-		List<ImageObject> objects = List.of(closes, ranges, fast, slow);
+		ImageObject average1 = new LineObject(TRXTexts.Player.AVERAGE_1, bars, indicator1);
+		ImageObject average2 = new LineObject(TRXTexts.Player.AVERAGE_2, bars, indicator2);
+		boolean swapped = parameters.isFirstSlowest();
+		ImageObject faster = swapped ? average2 : average1;
+		ImageObject slowest = swapped ? average1 : average2;
+		List<ImageObject> objects = List.of(closes, ranges, faster, slowest);
 		return objects;
 	}
 

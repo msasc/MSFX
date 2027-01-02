@@ -100,9 +100,7 @@ public final class PracticeFiles {
 		name.append("-");
 		name.append(TaskGenerateForecastData.getDatasetName(series));
 		folder = new File(runs, name.toString());
-		JSONObject images = new JSONObject();
-		images.put("bars", choice.bars());
-		images.put("gridPercent", choice.interval());
+		JSONObject images = choice.images().toJSON();
 		JSONObject suggested = new JSONObject();
 		suggested.put("stopLoss", stopLoss);
 		suggested.put("stopProfit", stopProfit);

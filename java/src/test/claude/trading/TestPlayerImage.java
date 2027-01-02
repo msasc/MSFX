@@ -17,7 +17,6 @@ package test.claude.trading;
 
 import java.io.File;
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.nio.IntBuffer;
 import java.sql.SQLException;
 import java.util.ArrayDeque;
@@ -53,6 +52,7 @@ import javafx.stage.Window;
 import msfx.app.trx.TRXTexts;
 import msfx.app.trx.chart.Series;
 import msfx.app.trx.chart.SeriesChooser;
+import msfx.app.trx.trading.ImageParameters;
 import msfx.app.trx.trading.ImagePlayerView;
 import msfx.app.trx.trading.PlayerDialog;
 import msfx.lib.app.Session;
@@ -201,7 +201,7 @@ public class TestPlayerImage extends Application {
 	}
 
 	/**
-	 * Accepts the dialog, first with bars back that are not valid.
+	 * Accepts the dialog, first with fewer bars back than the longest period.
 	 *
 	 * @param stage The main window.
 	 */
@@ -209,10 +209,10 @@ public class TestPlayerImage extends Application {
 		DialogPane pane = findDialog(stage);
 		saveNode(pane, "dialog");
 		List<Node> fields = new ArrayList<>(pane.lookupAll(".text-field"));
-		TextField bars = (TextField) fields.get(0);
+		TextField bars = (TextField) fields.get(4);
 		Button ok = (Button) pane.lookupButton(ButtonType.OK);
 		String proposed = bars.getText();
-		bars.setText("20");
+		bars.setText("300");
 		ok.fire();
 		saveNode(pane, "dialog-problem");
 		bars.setText(proposed);
@@ -269,7 +269,7 @@ public class TestPlayerImage extends Application {
 	private static PlayerDialog.Choice find(List<Series> all) {
 		for (Series one : all) {
 			if (one.instrumentId().equals("EURUSD") && one.timeFrameId().equals("H01")) {
-				PlayerDialog.Choice choice = new PlayerDialog.Choice(one, 610, BigDecimal.ONE);
+				PlayerDialog.Choice choice = new PlayerDialog.Choice(one, ImageParameters.PROPOSED);
 				return choice;
 			}
 		}

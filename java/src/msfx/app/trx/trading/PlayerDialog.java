@@ -43,30 +43,15 @@ import msfx.lib.ui.Forms;
 /**
  * The dialog that opens the player of the images, and the sessions of a person who
  * trades on them: the series, one of those given (see {@link SeriesFields}), the
- * bars back of an image and the interval of its grid. OK checks them, and a problem keeps the dialog open with its message. First stage,
- * until the forms built from metadata.
+ * averages and the bars back of an image (see {@link ImageFields}) and the
+ * interval of its grid. OK checks them, and a problem keeps the dialog open with
+ * its message. First stage, until the forms built from metadata.
  *
  * @author Miquel Sas
  */
 public final class PlayerDialog {
 	private PlayerDialog() { }
 
-	/**
-	 * The bars back proposed.
-	 */
-	static final int BARS = 610;
-	/**
-	 * The least bars back.
-	 */
-	private static final int MINIMUM = 50;
-	/**
-	 * The most bars back.
-	 */
-	private static final int MAXIMUM = 2000;
-	/**
-	 * The interval of the grid proposed, in percentage.
-	 */
-	static final BigDecimal INTERVAL = BigDecimal.ONE;
 	/**
 	 * The least interval of the grid, in percentage.
 	 */
@@ -87,11 +72,10 @@ public final class PlayerDialog {
 	/**
 	 * What the dialog prepares.
 	 *
-	 * @param series   The series.
-	 * @param bars     The bars back of an image.
-	 * @param interval The interval between the lines of the grid, in percentage.
+	 * @param series The series.
+	 * @param images How the images are.
 	 */
-	public record Choice(Series series, int bars, BigDecimal interval) {
+	public record Choice(Series series, ImageParameters images) {
 	}
 
 	/**
@@ -103,9 +87,9 @@ public final class PlayerDialog {
 		 */
 		private final SeriesFields series;
 		/**
-		 * The field of the bars back.
+		 * The fields of the averages and the bars back.
 		 */
-		private final TextField bars = new TextField();
+		private final ImageFields images;
 		/**
 		 * The field of the interval of the grid.
 		 */
@@ -121,28 +105,11 @@ public final class PlayerDialog {
 
 		/**
 		 * @param series The fields of the series.
+		 * @param images The fields of the averages and the bars back.
 		 */
-		Form(SeriesFields series) {
+		Form(SeriesFields series, ImageFields images) {
 			this.series = series;
-		}
-
-		/**
-		 * Reads the bars back.
-		 *
-		 * @return The number, or -1 if it is not one or it is out of its range.
-		 */
-		private int readBars() {
-			String text = bars.getText().trim();
-			int value;
-			try {
-				value = Integer.parseInt(text);
-			} catch (NumberFormatException exc) {
-				return -1;
-			}
-			if (value < MINIMUM || value > MAXIMUM) {
-				return -1;
-			}
-			return value;
+			this.images = images;
 		}
 
 		/**
@@ -166,20 +133,12 @@ public final class PlayerDialog {
 		}
 
 		/**
-		 * Shows what a field requires.
+		 * Shows a problem.
 		 *
-		 * @param label    The label of the field.
-		 * @param required What its value must be.
+		 * @param message What a field requires.
 		 */
-		private void showRequired(Text label, Text required) {
-			Session session = Session.getMaster();
-			String labelText = session.getString(label);
-			String requiredText = session.getString(required);
-			StringBuilder message = new StringBuilder();
-			message.append(labelText);
-			message.append(": ");
-			message.append(requiredText);
-			problem.setText(message.toString());
+		private void showProblem(String message) {
+			problem.setText(message);
 			problem.setVisible(true);
 			problem.setManaged(true);
 			Window window = problem.getScene().getWindow();
@@ -193,19 +152,21 @@ public final class PlayerDialog {
 		 * @param event The action of the OK button.
 		 */
 		void check(ActionEvent event) {
-			int barsValue = readBars();
-			if (barsValue < 0) {
-				showRequired(TRXTexts.Player.BARS, TRXTexts.Player.BARS_RANGE);
+			String imagesProblem = images.findProblem();
+			if (imagesProblem != null) {
+				showProblem(imagesProblem);
 				event.consume();
 				return;
 			}
 			BigDecimal intervalValue = readInterval();
 			if (intervalValue == null) {
-				showRequired(TRXTexts.Player.INTERVAL, TRXTexts.Player.INTERVAL_RANGE);
+				String message = ImageFields.describe(TRXTexts.Player.INTERVAL, TRXTexts.Player.INTERVAL_RANGE);
+				showProblem(message);
 				event.consume();
 				return;
 			}
-			choice = new Choice(series.getSeries(), barsValue, intervalValue);
+			ImageParameters parameters = images.read(intervalValue);
+			choice = new Choice(series.getSeries(), parameters);
 		}
 	}
 
@@ -223,25 +184,22 @@ public final class PlayerDialog {
 		Session session = Session.getMaster();
 		Series start = initial != null ? initial.series() : null;
 		SeriesFields fields = new SeriesFields(series, start);
-		Form form = new Form(fields);
-		int bars = initial != null ? initial.bars() : BARS;
-		BigDecimal interval = initial != null ? initial.interval() : INTERVAL;
-		form.bars.setText(String.valueOf(bars));
-		form.bars.setMaxWidth(FIELD_WIDTH);
-		form.interval.setText(interval.toPlainString());
+		ImageParameters parameters = initial != null ? initial.images() : ImageParameters.PROPOSED;
+		ImageFields images = new ImageFields(parameters);
+		Form form = new Form(fields, images);
+		form.interval.setText(parameters.interval().toPlainString());
 		form.interval.setMaxWidth(FIELD_WIDTH);
 		form.problem.setTextFill(PROBLEM);
 		form.problem.setVisible(false);
 		form.problem.setManaged(false);
 
-		String barsText = session.getString(TRXTexts.Player.BARS);
 		String intervalText = session.getString(TRXTexts.Player.INTERVAL);
 		GridPane grid = new GridPane();
 		grid.setHgap(10);
 		grid.setVgap(8);
 		fields.addRows(grid, 0);
-		grid.addRow(3, new Label(barsText), form.bars);
-		grid.addRow(4, new Label(intervalText), form.interval);
+		images.addRows(grid, 3);
+		grid.addRow(3 + ImageFields.ROWS, new Label(intervalText), form.interval);
 		VBox content = new VBox(12, grid, form.problem);
 		content.setPadding(new Insets(16));
 

@@ -15,10 +15,12 @@
  */
 package test.claude.trading;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Random;
 
 import msfx.app.trx.TRXTexts;
+import msfx.app.trx.trading.ImageParameters;
 import msfx.app.trx.trading.TradingImages;
 import msfx.app.trx.trading.image.GridObject;
 import msfx.app.trx.trading.image.ImageObject;
@@ -46,6 +48,12 @@ import test.claude.Check;
  * @author Miquel Sas
  */
 public class TestTradingImages {
+
+	/**
+	 * The images of the tests: 100 bars, and the averages proposed.
+	 */
+	private static final ImageParameters PARAMETERS = new ImageParameters(100, BigDecimal.ONE,
+			ImageParameters.PROPOSED.average1(), ImageParameters.PROPOSED.average2());
 
 	/**
 	 * The period of the bars, an hour.
@@ -281,7 +289,7 @@ public class TestTradingImages {
 		TrainingAverage average = new TrainingAverage(IndicatorKind.WMA, 50, 1);
 		AverageIndicator indicator = average.createIndicator();
 		ImageObject ranges = new RangesObject(TRXTexts.Player.RANGES, bars);
-		ImageObject line = new LineObject(TRXTexts.Player.SLOW, bars, indicator);
+		ImageObject line = new LineObject(TRXTexts.Player.AVERAGE_1, bars, indicator);
 		double[] units = RangeUnit.compute(bars);
 		ImagePainter painter = new ImagePainter(bars, units, List.of(ranges, line), width);
 		List<Sheet> sheets = painter.draw(size - 1, width, 100);
@@ -295,7 +303,7 @@ public class TestTradingImages {
 		Check.report(start < highest, "Above the prices", String.valueOf(start), "less than the row of the highs");
 
 		AverageIndicator spine = new TrendSpine(21, false, 2);
-		Check.Action ahead = () -> new LineObject(TRXTexts.Player.SLOW, bars, spine);
+		Check.Action ahead = () -> new LineObject(TRXTexts.Player.AVERAGE_1, bars, spine);
 		Check.error("An average that looks ahead", IllegalArgumentException.class, ahead);
 	}
 
@@ -317,7 +325,7 @@ public class TestTradingImages {
 			changed[i] = new double[] { bar[0] * factor, bar[1] * factor, bar[2] * factor, bar[3] * factor };
 		}
 		BarSequence bars = createBars(prices);
-		ImagePainter painter = TradingImages.createMarketPainter(bars, 100, 0.01);
+		ImagePainter painter = TradingImages.createMarketPainter(bars, PARAMETERS);
 		Check.equal("First bar with an image", String.valueOf(painter.getFirst()), "479");
 		Check.equal("Last bar with an image", String.valueOf(painter.getLast()), "699");
 		String image = getText(painter, index);
@@ -340,21 +348,35 @@ public class TestTradingImages {
 		Check.report(seen, "Everything seen, inside the margin", String.valueOf(seen), "true");
 
 		BarSequence dearerBars = createBars(dearer);
-		ImagePainter dearerPainter = TradingImages.createMarketPainter(dearerBars, 100, 0.01);
+		ImagePainter dearerPainter = TradingImages.createMarketPainter(dearerBars, PARAMETERS);
 		boolean same = getText(dearerPainter, index).equals(image);
 		Check.report(same, "The same at another price", String.valueOf(same), "true");
 
 		BarSequence changedBars = createBars(changed);
-		ImagePainter changedPainter = TradingImages.createMarketPainter(changedBars, 100, 0.01);
+		ImagePainter changedPainter = TradingImages.createMarketPainter(changedBars, PARAMETERS);
 		same = getText(changedPainter, index).equals(image);
 		Check.report(same, "Nothing after its bar", String.valueOf(same), "true");
 		boolean other = !getText(changedPainter, index + 1).equals(getText(painter, index + 1));
 		Check.report(other, "The next one is another", String.valueOf(other), "true");
 
+		TrainingAverage one = PARAMETERS.average1();
+		TrainingAverage two = PARAMETERS.average2();
+		ImageParameters swapped = new ImageParameters(100, BigDecimal.ONE, two, one);
+		ImagePainter swappedPainter = TradingImages.createMarketPainter(bars, swapped);
+		same = getText(swappedPainter, index).equals(image);
+		Check.report(same, "The averages in any order, the slowest the last one", String.valueOf(same), "true");
+		ImageParameters longer = new ImageParameters(200, BigDecimal.ONE, one, two);
+		ImagePainter longerPainter = TradingImages.createMarketPainter(bars, longer);
+		Check.equal("First bar with more bars back", String.valueOf(longerPainter.getFirst()), "575");
+		TrainingAverage slower = new TrainingAverage(IndicatorKind.WMA, 377, 50);
+		ImageParameters smoothed = new ImageParameters(200, BigDecimal.ONE, one, slower);
+		ImagePainter smoothedPainter = TradingImages.createMarketPainter(bars, smoothed);
+		Check.equal("First bar with a slower average", String.valueOf(smoothedPainter.getFirst()), "624");
+
 		Check.Action before = () -> painter.draw(478, 100, 80);
 		Check.error("Before the first image", IllegalArgumentException.class, before);
 		BarSequence few = bars.range(0, 300);
-		ImagePainter fewPainter = TradingImages.createMarketPainter(few, 100, 0.01);
+		ImagePainter fewPainter = TradingImages.createMarketPainter(few, PARAMETERS);
 		boolean none = fewPainter.getFirst() > fewPainter.getLast();
 		Check.report(none, "No image with too few bars", String.valueOf(none), "true");
 	}
@@ -367,7 +389,7 @@ public class TestTradingImages {
 		Check.section("Sheets of the position");
 		int index = 640;
 		BarSequence bars = createBars(createRandom(700));
-		ImagePainter painter = TradingImages.createPainter(bars, 100, 0.01);
+		ImagePainter painter = TradingImages.createPainter(bars, PARAMETERS);
 		List<Sheet> out = painter.draw(index, 100, 81);
 		Check.equal("Sheets", String.valueOf(out.size()), "8");
 		for (int sheet = 4; sheet < 7; sheet++) {

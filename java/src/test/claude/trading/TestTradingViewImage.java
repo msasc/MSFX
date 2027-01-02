@@ -17,7 +17,6 @@ package test.claude.trading;
 
 import java.io.File;
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.nio.IntBuffer;
 import java.sql.SQLException;
 import java.util.ArrayDeque;
@@ -57,6 +56,7 @@ import javafx.scene.transform.Transform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import msfx.app.trx.chart.Series;
+import msfx.app.trx.trading.ImageParameters;
 import msfx.app.trx.trading.ImageTradingView;
 import msfx.app.trx.trading.PlayerDialog;
 import msfx.app.trx.trading.TradingParameters;
@@ -137,7 +137,7 @@ public class TestTradingViewImage extends Application {
 			return;
 		}
 		Series series = new Series("TD", "", "EURUSD", "", "H01", "", "");
-		PlayerDialog.Choice choice = new PlayerDialog.Choice(series, 610, BigDecimal.ONE);
+		PlayerDialog.Choice choice = new PlayerDialog.Choice(series, ImageParameters.PROPOSED);
 		Random random = new Random(3);
 		ImageTradingView view = new ImageTradingView(desktop, db, choice, parameters, random);
 		DockManager docks = desktop.getDocks();
@@ -176,7 +176,7 @@ public class TestTradingViewImage extends Application {
 		}));
 		steps.add(new Step("moved-accepted", 400, () -> press(KeyCode.ENTER)));
 		steps.add(new Step("until-an-order", 8000, () -> {
-			delay().setValue(10);
+			delay().setValue(1);
 			press(KeyCode.SPACE);
 		}));
 		steps.add(new Step("short", 400, () -> {
@@ -226,12 +226,14 @@ public class TestTradingViewImage extends Application {
 			if (content.getScene() != null) {
 				BorderPane layout = (BorderPane) content;
 				VBox top = (VBox) layout.getTop();
-				HBox controls = (HBox) top.getChildren().get(0);
-				Label message = (Label) controls.getChildren().getLast();
 				StringBuilder text = new StringBuilder();
 				text.append(step.name());
-				text.append(": ");
-				text.append(message.getText());
+				text.append(":");
+				HBox controls = (HBox) top.getChildren().get(0);
+				HBox progress = (HBox) controls.getChildren().getLast();
+				Label percent = (Label) progress.getChildren().getLast();
+				text.append(" ");
+				text.append(percent.getText());
 				text.append(" |");
 				for (Node node : top.getChildren().get(1).lookupAll(".label")) {
 					Label label = (Label) node;

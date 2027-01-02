@@ -34,15 +34,14 @@ import msfx.app.trx.trading.position.Decision;
 import msfx.app.trx.trading.position.Position;
 import msfx.app.trx.trading.position.Side;
 import msfx.app.trx.trading.position.Trade;
-import msfx.lib.app.Text;
 import msfx.lib.db.DBEngine;
 import msfx.lib.ui.Desktop;
 
 /**
  * A person trades in the place of the agent: the same images, with the sheets of
  * the position, the same actions and the same rules. It starts at a bar at random
- * of the training period, and neither the date nor the price are told until the
- * end, as the agent does not know them. To what is common to every session (see
+ * of the training period, and neither the date nor the price are told, as the
+ * agent does not know them. To what is common to every session (see
  * {@link PracticeView}) it adds the actions, to accept or cancel the one prepared,
  * and the end of the session, each with its key, and the orders are dragged over
  * the image.
@@ -165,14 +164,6 @@ public class ImageTradingView extends PracticeView {
 	}
 
 	/**
-	 * Tells the keys to start with.
-	 */
-	@Override
-	void ready() {
-		showMessage(TRXTexts.Practice.READY, PracticeBar.TEXT);
-	}
-
-	/**
 	 * @param code A key.
 	 * @return The button of the action of the key, or null.
 	 */
@@ -228,7 +219,7 @@ public class ImageTradingView extends PracticeView {
 	 */
 	private void prepareOpen(Side side) {
 		Decision.Open suggested = practice.suggest(side);
-		setDraft(suggested, TRXTexts.Practice.DRAG);
+		setDraft(suggested);
 	}
 
 	/**
@@ -236,7 +227,7 @@ public class ImageTradingView extends PracticeView {
 	 */
 	private void prepareClose() {
 		Decision closing = new Decision.Close();
-		setDraft(closing, TRXTexts.Practice.CLOSING);
+		setDraft(closing);
 	}
 
 	/**
@@ -252,7 +243,7 @@ public class ImageTradingView extends PracticeView {
 		if (!movable) {
 			Position position = practice.getPosition();
 			Decision move = new Decision.Move(position.getStopLoss(), position.getStopProfit());
-			setDraft(move, TRXTexts.Practice.DRAG);
+			setDraft(move);
 		}
 		return true;
 	}
@@ -261,12 +252,10 @@ public class ImageTradingView extends PracticeView {
 	 * Takes what is prepared, and pauses.
 	 *
 	 * @param decision What is prepared, or null for nothing.
-	 * @param text     What to do now.
 	 */
-	private void setDraft(Decision decision, Text text) {
+	private void setDraft(Decision decision) {
 		timer.setPlaying(false);
 		draft = decision;
-		showMessage(text, PracticeBar.TEXT);
 		refresh();
 	}
 
@@ -274,7 +263,7 @@ public class ImageTradingView extends PracticeView {
 	 * Cancels what is prepared.
 	 */
 	private void cancel() {
-		setDraft(null, TRXTexts.Practice.CANCELLED);
+		setDraft(null);
 	}
 
 	/**
@@ -320,27 +309,20 @@ public class ImageTradingView extends PracticeView {
 			boolean same = move.stopLoss() == position.getStopLoss() && move.stopProfit() == position.getStopProfit();
 			if (same) {
 				draft = null;
-				message.setText("");
 			}
 		}
 		refresh();
 	}
 
 	/**
-	 * Takes a decision, plays the next bar and tells what has happened. A decision,
-	 * and the end of a trade, pause and are written.
+	 * Takes a decision and plays the next bar. A decision, and the end of a trade,
+	 * pause and are written.
 	 *
 	 * @param decision The decision.
 	 */
 	private void advance(Decision decision) {
-		message.setText("");
 		Trade ended = practice.next(decision);
 		boolean decided = decision != WAIT;
-		if (ended != null) {
-			showEnd(ended);
-		} else if (decision instanceof Decision.Open && practice.getPosition() == null) {
-			showMessage(TRXTexts.Practice.NOT_OPENED, PracticeBar.LOSS);
-		}
 		if (decided || ended != null) {
 			timer.setPlaying(false);
 			save(false);
