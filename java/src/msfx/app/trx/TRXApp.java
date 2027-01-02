@@ -39,6 +39,7 @@ import msfx.app.trx.action.ActionSampleChart;
 import msfx.app.trx.action.ActionSampleMessage;
 import msfx.app.trx.action.ActionSampleTask;
 import msfx.app.trx.action.ActionSimulateRules;
+import msfx.app.trx.action.ActionTradeImages;
 import msfx.app.trx.action.ActionTrainModel;
 import msfx.app.trx.action.tmp.ActionUploadTestServer;
 import msfx.app.trx.md.CatalogProviderCMA;
@@ -221,6 +222,9 @@ public class TRXApp extends Application {
 		Action playAction = new ActionPlayImages(desktop);
 		MenuOption play = new MenuOption(TRXTexts.Menu.PLAY_IMAGES, playAction);
 		training.add(play);
+		Action tradeAction = new ActionTradeImages(desktop);
+		MenuOption trade = new MenuOption(TRXTexts.Menu.TRADE_IMAGES, tradeAction);
+		training.add(trade);
 		root.add(training);
 
 		MenuOption system = new MenuOption(TRXTexts.Menu.SYSTEM);

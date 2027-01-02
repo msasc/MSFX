@@ -58,12 +58,13 @@ public class RangesObject extends ImageObject {
 	}
 
 	/**
-	 * @param from The first bar.
-	 * @param to   The last one, included.
+	 * @param from     The first bar.
+	 * @param to       The last one, included.
+	 * @param position Not used.
 	 * @return The highest high.
 	 */
 	@Override
-	protected double getHighest(int from, int to) {
+	protected double getHighest(int from, int to, ImagePosition position) {
 		double highest = Double.NEGATIVE_INFINITY;
 		for (int i = from; i <= to; i++) {
 			highest = Math.max(highest, highs[i]);
@@ -72,12 +73,13 @@ public class RangesObject extends ImageObject {
 	}
 
 	/**
-	 * @param from The first bar.
-	 * @param to   The last one, included.
+	 * @param from     The first bar.
+	 * @param to       The last one, included.
+	 * @param position Not used.
 	 * @return The lowest low.
 	 */
 	@Override
-	protected double getLowest(int from, int to) {
+	protected double getLowest(int from, int to, ImagePosition position) {
 		double lowest = Double.POSITIVE_INFINITY;
 		for (int i = from; i <= to; i++) {
 			lowest = Math.min(lowest, lows[i]);
@@ -88,12 +90,13 @@ public class RangesObject extends ImageObject {
 	/**
 	 * Draws the lines.
 	 *
-	 * @param sheet The sheet.
-	 * @param scale The scales.
-	 * @param from  The first bar of the image.
+	 * @param sheet    The sheet.
+	 * @param scale    The scales.
+	 * @param from     The first bar of the image.
+	 * @param position Not used.
 	 */
 	@Override
-	protected void draw(Sheet sheet, ImageScale scale, int from) {
+	protected void draw(Sheet sheet, ImageScale scale, int from, ImagePosition position) {
 		for (int bar = 0; bar < scale.getCount(); bar++) {
 			int column = scale.columnOf(bar);
 			int upper = scale.rowOf(highs[from + bar]);

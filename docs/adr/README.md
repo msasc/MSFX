@@ -50,3 +50,5 @@ its file with the status "Superseded by NNNN".
 | [0042](0042-experiments-apart-from-the-schemes.md) | Experiments apart from the schemes, their rules fixed beforehand | 2026-12-24 |
 | [0043](0043-models-on-any-series.md) | A model forecasts on the chart of any series, no shaded periods | 2026-12-24 |
 | [0044](0044-trading-agent-and-its-simulator.md) | The trading agent on an image of the chart, and its simulator | 2026-12-31 |
+| [0045](0045-rules-of-a-position-in-java-and-python.md) | The rules of a position, in Java and in Python, and the commission | 2027-01-01 |
+| [0046](0046-a-person-trades-on-the-images.md) | A person trades on the images, in a view of its own | 2027-01-02 |

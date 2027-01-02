@@ -50,6 +50,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.transform.Transform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import msfx.app.trx.TRXTexts;
 import msfx.app.trx.chart.Series;
 import msfx.app.trx.chart.SeriesChooser;
 import msfx.app.trx.trading.ImagePlayerView;
@@ -129,7 +130,7 @@ public class TestPlayerImage extends Application {
 		EventHandler<ActionEvent> fill = event -> fillDialog(stage);
 		shown.setOnFinished(fill);
 		shown.play();
-		PlayerDialog.Choice choice = PlayerDialog.ask(stage, all, find(all));
+		PlayerDialog.Choice choice = PlayerDialog.ask(stage, TRXTexts.Player.TITLE, all, find(all));
 		System.out.println(choice);
 
 		ImagePlayerView view = new ImagePlayerView(desktop, db, choice);

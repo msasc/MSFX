@@ -56,6 +56,10 @@ public final class TrainingFolders {
 	 * The folder of the datasets in the root, one folder per kind.
 	 */
 	private static final String DATASETS = "datasets";
+	/**
+	 * The folder of the runs in the root, one folder per scheme.
+	 */
+	private static final String RUNS = "runs";
 
 	/**
 	 * @return The root of the training data.
@@ -77,6 +81,18 @@ public final class TrainingFolders {
 		File root = getRoot();
 		File datasets = new File(root, DATASETS);
 		File folder = new File(datasets, kind);
+		return folder;
+	}
+
+	/**
+	 * @param scheme A scheme, like trading.
+	 * @return The folder of its runs.
+	 * @throws FileNotFoundException If the root is not in the class path.
+	 */
+	public static File getRuns(String scheme) throws FileNotFoundException {
+		File root = getRoot();
+		File runs = new File(root, RUNS);
+		File folder = new File(runs, scheme);
 		return folder;
 	}
 

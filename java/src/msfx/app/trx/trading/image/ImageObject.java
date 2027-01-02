@@ -27,7 +27,9 @@ import msfx.lib.app.Text;
  * <p>
  * An object is created over a whole series and calculates then what it needs at
  * every bar. The value at a bar can use that bar and those before it, never
- * those that come after. The values are the natural logarithms of the prices.
+ * those that come after. The values are the natural logarithms of the prices. The
+ * position, which depends on who trades, is given with each image; the objects of
+ * the market do not look at it.
  *
  * @author Miquel Sas
  */
@@ -58,29 +60,32 @@ public abstract class ImageObject {
 	protected abstract int getFirst();
 
 	/**
-	 * @param from The first bar of an image.
-	 * @param to   The last one, included.
+	 * @param from     The first bar of an image.
+	 * @param to       The last one, included.
+	 * @param position The position, or null when out.
 	 * @return The highest value of the object, that the image has to hold, or minus
 	 *         infinity if it takes no part in the limits.
 	 */
-	protected abstract double getHighest(int from, int to);
+	protected abstract double getHighest(int from, int to, ImagePosition position);
 
 	/**
-	 * @param from The first bar of an image.
-	 * @param to   The last one, included.
+	 * @param from     The first bar of an image.
+	 * @param to       The last one, included.
+	 * @param position The position, or null when out.
 	 * @return The lowest value of the object, that the image has to hold, or
 	 *         infinity if it takes no part in the limits.
 	 */
-	protected abstract double getLowest(int from, int to);
+	protected abstract double getLowest(int from, int to, ImagePosition position);
 
 	/**
 	 * Draws the object.
 	 *
-	 * @param sheet The sheet, empty.
-	 * @param scale The scales, of the bars and of the prices.
-	 * @param from  The first bar of the image.
+	 * @param sheet    The sheet, empty.
+	 * @param scale    The scales, of the bars and of the prices.
+	 * @param from     The first bar of the image.
+	 * @param position The position, or null when out.
 	 */
-	protected abstract void draw(Sheet sheet, ImageScale scale, int from);
+	protected abstract void draw(Sheet sheet, ImageScale scale, int from, ImagePosition position);
 
 	/**
 	 * Returns the horizontal levels of the object, whose numbers are shown beside the

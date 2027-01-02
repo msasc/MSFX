@@ -26,6 +26,8 @@ filled in the next one, with these rules (docs/trading-agent.md, section 4):
   without slippage; if the bar opens beyond it, at that open, which is better.
 - If a bar reaches both orders, the stop loss is taken as the first.
 - A position held through a night pays the swap.
+- The entry and the exit, whatever ends the trade, pay a commission each, apart
+  from the price filled, so it does not move the orders.
 
 The reward of a bar is the change of the position in it, less its costs, as a
 fraction of the price of the entry, so the rewards of a trade add up to its
@@ -153,7 +155,8 @@ class Simulator:
         closing = actions == Action.CLOSE
         exits, reasons = self._execute(closing, opens, highs, lows)
         after = np.where(reasons == NONE, closes, exits)
-        change = side * (after - before) - swap
+        executions = opening.astype(np.int64) + (reasons != NONE)
+        change = side * (after - before) - swap - executions * costs.commission
         rewards = np.where(side == OUT, 0.0, change / self._entry)
 
         self._index = bar
@@ -165,15 +168,16 @@ class Simulator:
     def finish(self) -> np.ndarray:
         """Values the positions still open at the last close, as if closed there.
 
-        They are recorded as trades that go on, with the slippage of closing
-        them.
+        They are recorded as trades that go on, with the slippage and the
+        commission of closing them.
 
         Returns:
-            The reward of each episode, the slippage paid.
+            The reward of each episode, those costs.
         """
         closes = self._market.bars[self._index, 3]
         open_now = self._side != OUT
-        rewards = np.where(open_now, -self._costs.slippage / self._entry, 0.0)
+        paid = self._costs.slippage + self._costs.commission
+        rewards = np.where(open_now, -paid / self._entry, 0.0)
         for episode in np.flatnonzero(open_now):
             price = float(closes[episode] - self._side[episode] * self._costs.slippage)
             self._end(int(episode), price, Reason.OPEN)
@@ -279,7 +283,8 @@ class Simulator:
         entry = float(self._entry[episode])
         swap = float(self._swap[episode])
         slips = 1 if reason == Reason.STOP_PROFIT else 2
-        result = side * (price - entry) - swap
+        commission = 2 * costs.commission
+        result = side * (price - entry) - swap - commission
         trade = Trade(
             side=side,
             entry_index=first,
@@ -294,6 +299,7 @@ class Simulator:
             spread=costs.spread / costs.point,
             slippage=slips * costs.slippage / costs.point,
             swap=swap / costs.point,
+            commission=commission / costs.point,
             points=result / costs.point,
             percent=100 * result / entry,
         )

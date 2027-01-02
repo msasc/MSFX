@@ -195,8 +195,9 @@ def run(root: Path, request: dict[str, Any], progress: Progress) -> Path:
     report.line(f"dataset {dataset.name}, {dataset.size:,} bars")
     given = request["costs"]
     report.line(
-        f"costs in points: spread {given['spread']}, slippage {given['slippage']}, swap of a night {given['swapLong']} "
-        f"long and {given['swapShort']} short, all multiplied by {settings['multiplier']}"
+        f"costs in points: spread {given['spread']}, slippage {given['slippage']}, commission of an "
+        f"execution {given['commission']}, swap of a night {given['swapLong']} long and {given['swapShort']} short, "
+        f"all multiplied by {settings['multiplier']}"
     )
     report.line(f"orders: stop loss at {orders.stop_loss:g} units, stop profit at {orders.stop_profit:g}")
 

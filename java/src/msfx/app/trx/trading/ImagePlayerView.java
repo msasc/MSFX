@@ -21,12 +21,11 @@ import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.event.ActionEvent;
@@ -34,21 +33,14 @@ import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
-import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelFormat;
-import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import msfx.app.trx.TRXTexts;
@@ -56,9 +48,6 @@ import msfx.app.trx.chart.QuotesBarSource;
 import msfx.app.trx.chart.Series;
 import msfx.app.trx.trading.image.ImageObject;
 import msfx.app.trx.trading.image.ImagePainter;
-import msfx.app.trx.trading.image.ImageScale;
-import msfx.app.trx.trading.image.Level;
-import msfx.app.trx.trading.image.Sheet;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
 import msfx.lib.db.DBEngine;
@@ -77,11 +66,7 @@ import msfx.lib.util.Dates;
  * <li>At the top, one bar back, play or pause, one bar forward, the delay between
  * two images, a date to go to, and the time of the last bar of the image, which
  * the agent does not see; below, the sheets, each one shown or hidden.</li>
- * <li>In the middle, the image, drawn at the size of its space in pixels of the
- * screen, like a chart, and drawn again when the size changes. Never enlarged, so
- * its lines are one pixel wide. At its right, out of it, the change of each line of
- * the grid from the last close (see {@link LevelStrip}), which the agent does not
- * see.</li>
+ * <li>In the middle, the image (see {@link ImagePane}).</li>
  * <li>At the bottom, a slider over all the bars.</li>
  * </ul>
  * The quotes are read once, in the background, when the view opens; then each
@@ -91,14 +76,6 @@ import msfx.lib.util.Dates;
  */
 public class ImagePlayerView extends View {
 
-	/**
-	 * The delays offered, in milliseconds.
-	 */
-	private static final List<Integer> DELAYS = List.of(10, 20, 50, 100, 200, 500);
-	/**
-	 * The delay at the start, in milliseconds.
-	 */
-	private static final Integer DELAY = 200;
 	/**
 	 * The name of the thread that reads the quotes.
 	 */
@@ -112,18 +89,6 @@ public class ImagePlayerView extends View {
 	 */
 	private static final int DATE_LENGTH = 10;
 	/**
-	 * The color of the strokes, a light gray.
-	 */
-	private static final int STROKE = 0xFFC8C8C8;
-	/**
-	 * The color of the pixels without a stroke.
-	 */
-	private static final int EMPTY = 0xFF18181C;
-	/**
-	 * The style of the space of the image, of its color, seen until it is drawn.
-	 */
-	private static final String AREA_STYLE = "-fx-background-color: rgb(24, 24, 28);";
-	/**
 	 * The style of the bars above and below the image.
 	 */
 	private static final String BAR_STYLE = "-fx-background-color: derive(-fx-background, -6%);";
@@ -135,11 +100,6 @@ public class ImagePlayerView extends View {
 	 * The color of the time shown.
 	 */
 	private static final Color STATUS = Color.rgb(60, 60, 60);
-	/**
-	 * The least width and height of an image, in pixels: with less, nothing is
-	 * drawn.
-	 */
-	private static final int MINIMUM = 20;
 	/**
 	 * The space between the controls.
 	 */
@@ -158,9 +118,9 @@ public class ImagePlayerView extends View {
 	 */
 	private final Desktop desktop;
 	/**
-	 * The timer that plays.
+	 * What plays.
 	 */
-	private final Timeline timer = new Timeline();
+	private final PlayTimer timer;
 	/**
 	 * The format of the numbers of the bars.
 	 */
@@ -171,17 +131,9 @@ public class ImagePlayerView extends View {
 	 */
 	private final Button back = new Button();
 	/**
-	 * The button that plays or pauses.
-	 */
-	private final Button play = new Button();
-	/**
 	 * The button of one bar forward.
 	 */
 	private final Button forward = new Button();
-	/**
-	 * The delay between two images.
-	 */
-	private final ComboBox<Integer> delay = new ComboBox<>();
 	/**
 	 * The date to go to.
 	 */
@@ -195,21 +147,13 @@ public class ImagePlayerView extends View {
 	 */
 	private final HBox sheetBar = new HBox(GAP * 2);
 	/**
-	 * The check boxes of the sheets, in order.
+	 * The check box of the sheet of each object.
 	 */
-	private final List<CheckBox> sheetBoxes = new ArrayList<>();
+	private final Map<ImageObject, CheckBox> sheetBoxes = new LinkedHashMap<>();
 	/**
-	 * The space of the image.
+	 * The image, with the numbers of its grid.
 	 */
-	private final StackPane area = new StackPane();
-	/**
-	 * The image.
-	 */
-	private final ImageView imageView = new ImageView();
-	/**
-	 * The numbers of the grid, at the right of the image.
-	 */
-	private final LevelStrip strip;
+	private final ImagePane imagePane;
 	/**
 	 * The slider over all the bars.
 	 */
@@ -228,21 +172,9 @@ public class ImagePlayerView extends View {
 	 */
 	private long period;
 	/**
-	 * The pixels of the image, of the size of its space, null until it is drawn.
-	 */
-	private WritableImage image;
-	/**
 	 * The bar shown.
 	 */
 	private int current;
-	/**
-	 * Whether the image is waiting to be drawn again.
-	 */
-	private boolean marked;
-	/**
-	 * Whether it is playing.
-	 */
-	private boolean playing;
 
 	/**
 	 * Creates the view and starts reading the quotes.
@@ -256,16 +188,15 @@ public class ImagePlayerView extends View {
 		this.desktop = desktop;
 		Session session = Session.getMaster();
 		numberFormat = NumberFormat.getIntegerInstance(session.getLocale());
-		strip = new LevelStrip(session.getLocale());
+		imagePane = new ImagePane(session.getLocale());
+
+		Runnable next = () -> playNext();
+		timer = new PlayTimer(next);
 
 		BorderPane layout = (BorderPane) getContent();
 		VBox top = createTop();
 		layout.setTop(top);
-		createArea();
-		HBox.setHgrow(area, Priority.ALWAYS);
-		HBox middle = new HBox(area, strip);
-		middle.setMinSize(0, 0);
-		layout.setCenter(middle);
+		layout.setCenter(imagePane);
 		slider.setPadding(new Insets(GAP));
 		slider.setStyle(BAR_STYLE);
 		// The arrows of the keyboard move the slider a bar.
@@ -273,8 +204,6 @@ public class ImagePlayerView extends View {
 		ChangeListener<Number> moved = (observable, oldValue, newValue) -> sliderMoved();
 		slider.valueProperty().addListener(moved);
 		layout.setBottom(slider);
-		timer.setCycleCount(Timeline.INDEFINITE);
-		setDelay();
 
 		setDisabled(true);
 		showMessage(TRXTexts.Player.READING, STATUS);
@@ -310,18 +239,9 @@ public class ImagePlayerView extends View {
 	 */
 	private VBox createTop() {
 		Session session = Session.getMaster();
-		prepare(back, PlayerIcons.back(), TRXTexts.Player.BACK, event -> step(-1));
-		prepare(play, PlayerIcons.play(), TRXTexts.Player.PLAY, event -> setPlaying(!playing));
-		prepare(forward, PlayerIcons.forward(), TRXTexts.Player.FORWARD, event -> step(1));
-		HBox buttons = new HBox(2, back, play, forward);
-
-		String delayText = session.getString(TRXTexts.Player.DELAY);
-		delay.getItems().setAll(DELAYS);
-		delay.setValue(DELAY);
-		EventHandler<ActionEvent> delayChanged = event -> setDelay();
-		delay.setOnAction(delayChanged);
-		HBox delayBox = new HBox(GAP, new Label(delayText), delay);
-		delayBox.setAlignment(Pos.CENTER_LEFT);
+		PlayTimer.prepare(back, PlayerIcons.back(), TRXTexts.Player.BACK, event -> step(-1));
+		PlayTimer.prepare(forward, PlayerIcons.forward(), TRXTexts.Player.FORWARD, event -> step(1));
+		HBox buttons = new HBox(2, back, timer.getButton(), forward);
 
 		String dateText = session.getString(TRXTexts.Player.DATE);
 		String dateHint = session.getString(TRXTexts.Player.DATE_HINT);
@@ -332,57 +252,13 @@ public class ImagePlayerView extends View {
 		HBox dateBox = new HBox(GAP, new Label(dateText), date);
 		dateBox.setAlignment(Pos.CENTER_LEFT);
 
-		HBox controls = new HBox(GROUP_GAP, buttons, delayBox, dateBox, status);
+		HBox controls = new HBox(GROUP_GAP, buttons, timer.getDelayBox(), dateBox, status);
 		controls.setAlignment(Pos.CENTER_LEFT);
 		sheetBar.setAlignment(Pos.CENTER_LEFT);
 		VBox top = new VBox(GAP, controls, sheetBar);
 		top.setPadding(new Insets(GAP));
 		top.setStyle(BAR_STYLE);
 		return top;
-	}
-
-	/**
-	 * Prepares a button with an icon.
-	 *
-	 * @param button The button.
-	 * @param icon   The icon.
-	 * @param hint   The text of its tooltip.
-	 * @param action What it does.
-	 */
-	private static void prepare(Button button, Node icon, Text hint, EventHandler<ActionEvent> action) {
-		Session session = Session.getMaster();
-		String text = session.getString(hint);
-		button.setGraphic(icon);
-		button.setTooltip(new Tooltip(text));
-		button.setOnAction(action);
-	}
-
-	/**
-	 * Prepares the space of the image, drawn again when its size changes.
-	 */
-	private void createArea() {
-		area.setStyle(AREA_STYLE);
-		area.setMinSize(0, 0);
-		imageView.setSmooth(false);
-		// Out of the layout: its size follows the area, never the other way round.
-		imageView.setManaged(false);
-		area.getChildren().add(imageView);
-		ChangeListener<Number> resized = (observable, oldSize, newSize) -> redraw();
-		area.widthProperty().addListener(resized);
-		area.heightProperty().addListener(resized);
-	}
-
-	/**
-	 * Marks the image to be drawn, once, after what is happening now: the width and
-	 * the height change one after another.
-	 */
-	private void redraw() {
-		if (marked || painter == null) {
-			return;
-		}
-		marked = true;
-		Runnable draw = () -> drawImage();
-		Platform.runLater(draw);
 	}
 
 	/**
@@ -411,7 +287,7 @@ public class ImagePlayerView extends View {
 			return;
 		}
 		double interval = choice.interval().doubleValue() / 100;
-		ImagePainter created = TradingImages.createPainter(sequence, choice.bars(), interval);
+		ImagePainter created = TradingImages.createMarketPainter(sequence, choice.bars(), interval);
 		Runnable ready = () -> open(sequence, millis, created);
 		Platform.runLater(ready);
 	}
@@ -434,14 +310,15 @@ public class ImagePlayerView extends View {
 		bars = sequence;
 		period = millis;
 		painter = created;
+		imagePane.setPainter(created);
 		Session session = Session.getMaster();
-		EventHandler<ActionEvent> sheetChanged = event -> redraw();
+		EventHandler<ActionEvent> sheetChanged = event -> showImage();
 		for (ImageObject object : created.getObjects()) {
 			String text = session.getString(object.getName());
 			CheckBox box = new CheckBox(text);
 			box.setSelected(true);
 			box.setOnAction(sheetChanged);
-			sheetBoxes.add(box);
+			sheetBoxes.put(object, box);
 			sheetBar.getChildren().add(box);
 		}
 		setDisabled(false);
@@ -456,7 +333,7 @@ public class ImagePlayerView extends View {
 	 * @param disabled True to disable the controls.
 	 */
 	private void setDisabled(boolean disabled) {
-		for (Node node : List.of(back, play, forward, delay, date, sheetBar, slider)) {
+		for (Node node : List.of(back, timer.getButton(), forward, timer.getDelayBox(), date, sheetBar, slider)) {
 			node.setDisable(disabled);
 		}
 	}
@@ -483,7 +360,7 @@ public class ImagePlayerView extends View {
 		int last = painter.getLast();
 		current = Math.clamp(index, painter.getFirst(), last);
 		slider.setValue(current);
-		redraw();
+		showImage();
 		long millis = Slots.timeOf(bars.getSlot(current), period);
 		LocalDateTime time = Dates.fromEpochMilli(millis);
 		StringBuilder text = new StringBuilder();
@@ -512,7 +389,7 @@ public class ImagePlayerView extends View {
 	 * @param count The bars, negative to go back.
 	 */
 	private void step(int count) {
-		setPlaying(false);
+		timer.setPlaying(false);
 		go(current + count);
 	}
 
@@ -530,7 +407,7 @@ public class ImagePlayerView extends View {
 				time = LocalDateTime.parse(text, TIME_FORMAT);
 			}
 		} catch (DateTimeException exc) {
-			setPlaying(false);
+			timer.setPlaying(false);
 			showMessage(TRXTexts.Player.DATE_HINT, PROBLEM);
 			return;
 		}
@@ -560,95 +437,23 @@ public class ImagePlayerView extends View {
 	}
 
 	/**
-	 * Plays or pauses.
-	 *
-	 * @param playing True to play.
-	 */
-	private void setPlaying(boolean playing) {
-		if (this.playing == playing) {
-			return;
-		}
-		this.playing = playing;
-		Session session = Session.getMaster();
-		Node icon = playing ? PlayerIcons.pause() : PlayerIcons.play();
-		Text hint = playing ? TRXTexts.Player.PAUSE : TRXTexts.Player.PLAY;
-		String text = session.getString(hint);
-		play.setGraphic(icon);
-		play.getTooltip().setText(text);
-		if (playing) {
-			timer.playFromStart();
-		} else {
-			timer.stop();
-		}
-	}
-
-	/**
-	 * Sets the delay chosen to the timer, going on if it plays.
-	 */
-	private void setDelay() {
-		timer.stop();
-		javafx.util.Duration interval = javafx.util.Duration.millis(delay.getValue());
-		EventHandler<ActionEvent> tick = event -> playNext();
-		KeyFrame frame = new KeyFrame(interval, tick);
-		timer.getKeyFrames().setAll(frame);
-		if (playing) {
-			timer.playFromStart();
-		}
-	}
-
-	/**
 	 * Goes to the next bar while it plays, and pauses at the last one, or when the
 	 * view has been closed.
 	 */
 	private void playNext() {
 		boolean gone = getContent().getScene() == null;
 		if (gone || current == painter.getLast()) {
-			setPlaying(false);
+			timer.setPlaying(false);
 			return;
 		}
 		go(current + 1);
 	}
 
 	/**
-	 * Draws the image of the bar at the size of its space, in pixels of the screen,
-	 * the sheets chosen put together: a pixel with a stroke in any of them. And the
-	 * numbers of their levels.
+	 * Shows the image of the bar, with the sheets chosen and no position.
 	 */
-	private void drawImage() {
-		marked = false;
-		Scene scene = area.getScene();
-		if (scene == null || scene.getWindow() == null) {
-			return;
-		}
-		double screen = scene.getWindow().getOutputScaleX();
-		int width = (int) Math.floor(area.getWidth() * screen);
-		int height = (int) Math.floor(area.getHeight() * screen);
-		if (width < MINIMUM || height < MINIMUM) {
-			return;
-		}
-		int[] pixels = new int[width * height];
-		Arrays.fill(pixels, EMPTY);
-		List<Sheet> sheets = painter.draw(current, width, height);
-		ImageScale scale = painter.createScale(current, width, height);
-		List<ImageObject> objects = painter.getObjects();
-		List<Level> levels = new ArrayList<>();
-		for (int i = 0; i < sheets.size(); i++) {
-			CheckBox box = sheetBoxes.get(i);
-			if (box.isSelected()) {
-				Sheet sheet = sheets.get(i);
-				sheet.paint(pixels, STROKE);
-				ImageObject object = objects.get(i);
-				levels.addAll(object.getLevels(scale));
-			}
-		}
-		if (image == null || image.getWidth() != width || image.getHeight() != height) {
-			image = new WritableImage(width, height);
-			imageView.setImage(image);
-		}
-		// A pixel of the image for each one of the screen.
-		imageView.setFitWidth(width / screen);
-		imageView.setFitHeight(height / screen);
-		image.getPixelWriter().setPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
-		strip.draw(levels, screen);
+	private void showImage() {
+		Predicate<ImageObject> chosen = object -> sheetBoxes.get(object).isSelected();
+		imagePane.show(current, null, chosen);
 	}
 }

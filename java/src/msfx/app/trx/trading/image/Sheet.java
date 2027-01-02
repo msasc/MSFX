@@ -111,6 +111,27 @@ public class Sheet {
 	}
 
 	/**
+	 * Draws a circle, its line one pixel wide and its inside empty.
+	 *
+	 * @param column The column of the center.
+	 * @param row    The row of the center.
+	 * @param radius The radius, in pixels.
+	 */
+	void drawCircle(int column, int row, int radius) {
+		// An eighth of the circle, repeated by its symmetries.
+		int diagonal = (int) Math.ceil(radius * Math.sqrt(0.5));
+		for (int side = 0; side <= diagonal; side++) {
+			int other = (int) Math.rint(Math.sqrt(radius * radius - side * side));
+			for (int sign = -1; sign <= 1; sign += 2) {
+				drawPixel(column + side, row + sign * other);
+				drawPixel(column - side, row + sign * other);
+				drawPixel(column + sign * other, row + side);
+				drawPixel(column + sign * other, row - side);
+			}
+		}
+	}
+
+	/**
 	 * Draws a pixel. Out of the sheet, it is left out.
 	 *
 	 * @param column The column.

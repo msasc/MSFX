@@ -23,6 +23,7 @@ import msfx.app.trx.trading.TradingImages;
 import msfx.app.trx.trading.image.GridObject;
 import msfx.app.trx.trading.image.ImageObject;
 import msfx.app.trx.trading.image.ImagePainter;
+import msfx.app.trx.trading.image.ImagePosition;
 import msfx.app.trx.trading.image.ImageScale;
 import msfx.app.trx.trading.image.Level;
 import msfx.app.trx.trading.image.LineObject;
@@ -73,6 +74,7 @@ public class TestTradingImages {
 		testMirror();
 		testAverage();
 		testWhole();
+		testPosition();
 	}
 
 	/**
@@ -198,7 +200,7 @@ public class TestTradingImages {
 		ImageObject grid = new GridObject(TRXTexts.Player.GRID, 0.01);
 		double[] units = RangeUnit.compute(bars);
 		ImagePainter painter = new ImagePainter(bars, units, List.of(ranges, grid), 20);
-		ImageScale scale = painter.createScale(prices.length - 1, 20, 41);
+		ImageScale scale = painter.createScale(prices.length - 1, null, 20, 41);
 		StringBuilder text = new StringBuilder();
 		for (Level level : grid.getLevels(scale)) {
 			long change = Math.round(level.change() * 1000000);
@@ -315,7 +317,7 @@ public class TestTradingImages {
 			changed[i] = new double[] { bar[0] * factor, bar[1] * factor, bar[2] * factor, bar[3] * factor };
 		}
 		BarSequence bars = createBars(prices);
-		ImagePainter painter = TradingImages.createPainter(bars, 100, 0.01);
+		ImagePainter painter = TradingImages.createMarketPainter(bars, 100, 0.01);
 		Check.equal("First bar with an image", String.valueOf(painter.getFirst()), "479");
 		Check.equal("Last bar with an image", String.valueOf(painter.getLast()), "699");
 		String image = getText(painter, index);
@@ -338,12 +340,12 @@ public class TestTradingImages {
 		Check.report(seen, "Everything seen, inside the margin", String.valueOf(seen), "true");
 
 		BarSequence dearerBars = createBars(dearer);
-		ImagePainter dearerPainter = TradingImages.createPainter(dearerBars, 100, 0.01);
+		ImagePainter dearerPainter = TradingImages.createMarketPainter(dearerBars, 100, 0.01);
 		boolean same = getText(dearerPainter, index).equals(image);
 		Check.report(same, "The same at another price", String.valueOf(same), "true");
 
 		BarSequence changedBars = createBars(changed);
-		ImagePainter changedPainter = TradingImages.createPainter(changedBars, 100, 0.01);
+		ImagePainter changedPainter = TradingImages.createMarketPainter(changedBars, 100, 0.01);
 		same = getText(changedPainter, index).equals(image);
 		Check.report(same, "Nothing after its bar", String.valueOf(same), "true");
 		boolean other = !getText(changedPainter, index + 1).equals(getText(painter, index + 1));
@@ -352,9 +354,59 @@ public class TestTradingImages {
 		Check.Action before = () -> painter.draw(478, 100, 80);
 		Check.error("Before the first image", IllegalArgumentException.class, before);
 		BarSequence few = bars.range(0, 300);
-		ImagePainter fewPainter = TradingImages.createPainter(few, 100, 0.01);
+		ImagePainter fewPainter = TradingImages.createMarketPainter(few, 100, 0.01);
 		boolean none = fewPainter.getFirst() > fewPainter.getLast();
 		Check.report(none, "No image with too few bars", String.valueOf(none), "true");
+	}
+
+	/**
+	 * The sheets of the position: three levels, seen however far they are, with a
+	 * circle at the bar of the entry, and nothing when out.
+	 */
+	private static void testPosition() {
+		Check.section("Sheets of the position");
+		int index = 640;
+		BarSequence bars = createBars(createRandom(700));
+		ImagePainter painter = TradingImages.createPainter(bars, 100, 0.01);
+		List<Sheet> out = painter.draw(index, 100, 81);
+		Check.equal("Sheets", String.valueOf(out.size()), "8");
+		for (int sheet = 4; sheet < 7; sheet++) {
+			Check.equal("Out, empty", String.valueOf(countDrawn(out.get(sheet))), "0");
+		}
+		double close = bars.getClose(index);
+		ImagePosition position = new ImagePosition(index - 50, close * 0.97, close * 0.9, close * 1.2);
+		List<Sheet> in = painter.draw(index, position, 100, 81);
+		ImageScale scale = painter.createScale(index, position, 100, 81);
+		double[] levels = { position.entry(), position.stopLoss(), position.stopProfit() };
+		for (int i = 0; i < levels.length; i++) {
+			int row = (int) scale.heightOf(levels[i]);
+			String drawn = getRows(in.get(4 + i), 99);
+			Check.equal("A line at its price, inside", drawn, String.valueOf(row));
+			double back = scale.priceAt(scale.heightOf(levels[i]));
+			boolean same = Math.abs(back / levels[i] - 1) < 1e-12;
+			Check.report(same, "From the price to its height and back", String.valueOf(back), String.valueOf(levels[i]));
+		}
+		Check.report(in.get(0).isDrawn(99, 40), "The last close in the middle", "true", "true");
+		boolean circle = countDrawn(in.get(4)) > 100;
+		Check.report(circle, "The entry, with its circle", String.valueOf(countDrawn(in.get(4))), "more than 100");
+		Check.equal("The stop loss, only its line", String.valueOf(countDrawn(in.get(5))), "100");
+		ImagePosition old = new ImagePosition(index - 200, close * 0.97, close * 0.9, close * 1.2);
+		List<Sheet> later = painter.draw(index, old, 100, 81);
+		Check.equal("An entry before the image, only its line", String.valueOf(countDrawn(later.get(4))), "100");
+	}
+
+	/**
+	 * @param sheet The sheet.
+	 * @return The pixels drawn.
+	 */
+	private static int countDrawn(Sheet sheet) {
+		int count = 0;
+		for (int row = 0; row < sheet.getHeight(); row++) {
+			for (int column = 0; column < sheet.getWidth(); column++) {
+				count += sheet.isDrawn(column, row) ? 1 : 0;
+			}
+		}
+		return count;
 	}
 
 	/**

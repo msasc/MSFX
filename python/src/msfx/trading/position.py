@@ -64,7 +64,8 @@ class Trade:
 
     The indices and times are those of the bars: the entry is at the open of its
     bar, the exit somewhere within its own. The prices of the entry and the exit
-    have the spread and the slippage in them.
+    have the spread and the slippage in them; the swap and the commission are
+    charged apart.
 
     Attributes:
         side: +1 long, -1 short.
@@ -80,6 +81,8 @@ class Trade:
         spread: The spread paid, in points.
         slippage: The slippage paid, in points.
         swap: The swap paid, in points.
+        commission: The commission paid, in points, that of the entry and that
+            of the exit.
         points: The result in points, less every cost.
         percent: The result as a percentage of the price of the entry.
     """
@@ -97,6 +100,7 @@ class Trade:
     spread: float
     slippage: float
     swap: float
+    commission: float
     points: float
     percent: float
 
@@ -124,6 +128,7 @@ class Trade:
             "spread": round(self.spread, 4),
             "slippage": round(self.slippage, 4),
             "swap": round(self.swap, 4),
+            "commission": round(self.commission, 4),
             "points": round(self.points, 4),
             "percent": round(self.percent, 6),
         }

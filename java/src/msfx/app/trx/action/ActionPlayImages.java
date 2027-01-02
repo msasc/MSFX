@@ -78,7 +78,7 @@ public class ActionPlayImages extends Action {
 			alert.showAndWait();
 			return;
 		}
-		PlayerDialog.Choice choice = PlayerDialog.ask(frame, series, lastChoice);
+		PlayerDialog.Choice choice = PlayerDialog.ask(frame, TRXTexts.Player.TITLE, series, lastChoice);
 		if (choice == null) {
 			return;
 		}

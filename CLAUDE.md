@@ -131,13 +131,27 @@ desktop and task concurrency packages) must be as well defined as possible.
   images the agent sees, `ImagePlayerView`, over all the bars of a series of the
   database, opened by `PlayerDialog` and `app.trx.action.ActionPlayImages`
   (Training > Player of images...); `TradingImages`, the list of the objects of the
-  images, the only place where one is added; `TradingAverages`, shared by both.
+  images, the only place where one is added; `TradingAverages`, shared by both. And
+  a person who trades in the place of the agent (ADR 0046), `ImageTradingView`,
+  opened by `app.trx.action.ActionTradeImages` (Training > Trade on the
+  images...): `PracticeSession` (the session, without JavaFX), `PracticeFiles` (its
+  folder in `runs/trading`), `PracticeBar` (how the trade and the session are
+  going, in the toolbar) and `OrderLine` (an order dragged over the image); with
+  the player it shares `ImagePane` (the image on the screen), `PlayTimer` and the
+  dialog.
   `app.trx.trading.image`, without JavaFX, the images for the player and the
   training: `ImageObject` (the root of the objects, each on its own sheet:
   `LineObject`, the closes or an average of the chart, `RangesObject`,
-  `GridObject`), `ImagePainter` (the image of a bar), `ImageScale`, `Sheet`, `Level`
+  `GridObject`, and those of the position, `EntryObject`, `StopLossObject` and
+  `StopProfitObject`, drawn from an `ImagePosition`), `ImagePainter` (the image of a bar), `ImageScale`, `Sheet`, `Level`
   (a line whose number is shown beside the image, in `LevelStrip`, not in it) and
   `RangeUnit` (the unit, also in Python for the orders, `trading.market`).
+  `app.trx.trading.position`, without JavaFX (ADR 0045), the rules of a position, for
+  a person in the player; the same as those of the simulator in Python, so a
+  change of one is made in both: `TradeReplay` (takes a `Decision` at a close and
+  replays the next bar), `Position`, `Trade`, `OrdersChange`, `TradingCosts`,
+  `TradingNights`, `Side`, `EndReason`; checked against a run of Python by
+  `test.claude.trading.CheckTradeReplay`.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
   the library. The library never imports from `msfx.app`. Its catalog
   providers are in `app.trx.md`: `CatalogProviderTRX` defines the charting
@@ -270,7 +284,17 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   open, the costs in points by server and instrument in a table and a multiplier
   per run, the simple rules as rivals judged by the same simulator, every trade
   recorded to be shown on a chart, built a step at a time
-  ([0044](docs/adr/0044-trading-agent-and-its-simulator.md)).
+  ([0044](docs/adr/0044-trading-agent-and-its-simulator.md)). The rules of a
+  position in both languages, in Java for a person who trades in the player, with
+  the same tests and a comparison trade by trade; the orders moved only in Java
+  until the agent moves them; a commission at the entry and at any exit, apart
+  from the price filled
+  ([0045](docs/adr/0045-rules-of-a-position-in-java-and-python.md)). A person trades
+  on the images in a view apart from the player, without dates or prices until the
+  end, only in the training period: a decision is a draft until accepted, which
+  plays the next bar; the orders dragged as scene nodes over the image; each
+  session a folder in `runs/trading`, its trades in the format of Python
+  ([0046](docs/adr/0046-a-person-trades-on-the-images.md)).
 - **Sessions.** Self-contained, nothing shared between them; a static
   registry by identifier, the desktop session as `MASTER`
   ([0012](docs/adr/0012-sessions-self-contained.md)). Desktop code uses

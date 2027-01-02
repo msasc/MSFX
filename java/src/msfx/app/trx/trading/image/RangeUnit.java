@@ -20,9 +20,11 @@ import java.util.Arrays;
 import msfx.lib.ui.chart.indicators.BarSequence;
 
 /**
- * The unit of the trading agent, in which the margin of the images is measured: the average range of 24 bars, the highest high over the lowest
- * low, of the last 20 groups one after another, as a fraction of the price. In
- * hourly bars, the average range of a day over 20 days.
+ * The unit of the trading agent, in which the margin of the images and the
+ * distances of the orders are measured: the average range of 24 bars, the highest
+ * high over the lowest low, of the last 20 groups one after another, as a
+ * fraction of the price. In hourly bars, the average range of a day over 20
+ * days.
  *
  * @author Miquel Sas
  */

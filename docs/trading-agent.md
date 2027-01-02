@@ -5,9 +5,13 @@ main part of the trading tool (plan [4.2](project-plan.md)). Started on
 2026-12-30, and updated as the design is discussed, so the development starts
 from what was concluded and not from memory. Built so far: the simulator and
 the player of the images, steps 1 and 2 of section 9
-([ADR 0044](adr/0044-trading-agent-and-its-simulator.md)).
+([ADR 0044](adr/0044-trading-agent-and-its-simulator.md)), the rules of a
+position in Java, steps 3.1 and 3.2
+([ADR 0045](adr/0045-rules-of-a-position-in-java-and-python.md)), and the view
+where a person trades, step 3.3
+([ADR 0046](adr/0046-a-person-trades-on-the-images.md)).
 
-**Where we are (2027-01-01)**
+**Where we are (2027-01-02)**
 
 - **Step 1**, the simulator of the simple rules, is built, and the opinion of the
   author on its results is pending.
@@ -15,7 +19,9 @@ the player of the images, steps 1 and 2 of section 9
 - **Step 3 has changed** (author, 2027-01-01): instead of looking at the trades of the
   simple rules, a person trades in the player, in the place of the agent, and then
   sees their trades on the normal chart (section 9, "A person in the place of the
-  agent"). Nothing of it is built.
+  agent"). Steps 3.1 and 3.2 are built (section 9, "Steps 3.1 and 3.2"), and the
+  table of the database has the commission and the costs agreed. **Step 3.3 is built**,
+  for the author to try it (section 9, "Step 3.3, trading on the images").
 
 **Agreed on 2027-01-01, for step 3**
 
@@ -25,18 +31,17 @@ the player of the images, steps 1 and 2 of section 9
 - **The entry and the close always at the next open**, less or plus the costs. If that open
   is beyond one of the two orders, the position is not opened.
 - **A commission** added to `TRADING_PARAMETERS`, and the values of the costs of EURUSD
-  (section 9). Neither is done yet.
+  (section 9).
 - **How a person plays** (section 9): the player runs, the person stops it, and every
   decision pauses it by itself.
+- **The order of the steps**: 3.1 to 3.5, then the agent, then 3.6.
+- **The call at a level is left for later**: trading in the player works without it.
 
 **What comes next**
 
-1. **The author settles two points**: the order of the steps 3.1 to 3.5, and then the
-   agent, as proposed in section 9; and the call at a level, proposed for later.
-2. **The exact plan of 3.1 and 3.2 together**: the commission and the values in the table,
-   in Java and in Python, and the rules of the position in Java, checked trade by
-   trade against Python. Then a yes, and the go of the author.
-3. Then 3.3, trading in the player, with its own plan.
+The author tries **step 3.3** (Training > Trade on the images...) and the results are
+discussed, with the four points that Claude chose at their request. Then the plan
+of **step 3.4**, the trades on the normal chart.
 
 **Open**
 
@@ -67,7 +72,7 @@ section 8 with its reason, so what was discarded, and why, is not lost.
 | Source of profit | Open | Nothing; no direction to count on (section 7) | Where a profit could come from | |
 | Transition | Agreed; time frame and episode, first version | A frame at every closed bar; the market is read, the account calculated; the order within a step (section 4); bars of H01, episodes of 2,500 bars (section 9) | | Reward, for the episode |
 | Position and its prices | Agreed | Out, long or short, always with a stop loss and a stop profit; who ends it, the fills, the worst case; the initial rule of the two orders, and the action rules to change them: the stop loss only towards the price; spread, slippage and swap as parameters, with a multiplier (section 4) | | Transition |
-| Observation | Agreed; its details, first version | Only an image of the chart, monochrome, a sheet for each object; the vertical scale logarithmic, relative to the last close, always at the middle of the height, with the highest and the lowest seen and a margin; the price as a line and as high to low (section 5); drawn like our charts at any size, with lines of one pixel; 610 bars, the grid (section 9); the sheets of the market built, in Java, with their player, and their look accepted by the author | The size of the images of the training; the sheets of the position; supports, trend lines and the forecast, later | Transition, position, actions, reward, source of profit |
+| Observation | Agreed; its details, first version | Only an image of the chart, monochrome, a sheet for each object; the vertical scale logarithmic, relative to the last close, always at the middle of the height, with the highest and the lowest seen and a margin; the price as a line and as high to low (section 5); drawn like our charts at any size, with lines of one pixel; 610 bars, the grid (section 9); the sheets of the market built, in Java, with their player, and their look accepted by the author; those of the position built | The size of the images of the training; supports, trend lines and the forecast, later | Transition, position, actions, reward, source of profit |
 | Actions | Agreed for stage 1; to review with the action rules | Out: stay out, open long, open short. In a position: hold, close (section 6), and move the two orders (section 4) | The distances to choose from, when the agent sets the two orders, and the moves it is offered | Position, source of profit |
 | Reward | Agreed for stage 1 | A percentage of the position, the change of each bar, less the costs (section 6) | | Actions, transition |
 | Policy and algorithm | First version | A small convolutional network, its eye trained first, then PPO (section 9) | | All the others |
@@ -291,7 +296,7 @@ What follows from it (agreed on 2027-01-01):
   proposed below, would be a restriction like the others. To settle with its
   actions, before step 6.
 
-How the rules are read and completed (proposed):
+How the rules are read and completed (agreed on 2027-01-01, built in Java):
 
 - **The distance grows by itself when the price moves in our favour**, and that is not a
   change. What is forbidden is to move the order away: once moved, there is no
@@ -335,9 +340,10 @@ How the rules are read and completed (proposed):
   together on one day of the week, a triple swap. The real values changed with
   the interest rates over the years of the history, even from a charge to a
   payment, so the agent must not learn to live on a payment that may not come.
-- **The commission is one more parameter** (agreed on 2027-01-01, not built yet): some
+- **The commission is one more parameter** (agreed on 2027-01-01, built): some
   instruments have it. In points, charged at every execution, the stop profit
-  too, and zero where there is none.
+  too, and zero where there is none. It is kept apart from the price filled, like
+  the swap, so it does not move the two orders.
 - **The values are estimates taken from what real brokers publish**, where possible
   (author, 2027-01-01).
 - **A multiplier of the costs, a parameter**, to test how the agent reacts when
@@ -968,8 +974,8 @@ Three ways to advance, changed at any moment:
 
 - **Until the next bar arrives, a decision can be undone.** Once it arrives there is no
   going back, neither to the bar nor to the decision.
-- **A call at a level** (proposed, in the first version or later): the person puts a line where the scenario would begin, and the
-  player runs fast and pauses when a bar reaches it. In production it is the
+- **A call at a level** (left for later, agreed on 2027-01-01): the person puts a line where
+  the scenario would begin, and the player runs fast and pauses when a bar reaches it. In production it is the
   alert of a platform.
 - **The orders are prices, not distances from the entry.** If the next bar opens beyond
   one of them, after a weekend, the position is not opened, and it is told: the
@@ -980,15 +986,15 @@ Three ways to advance, changed at any moment:
   sent before, with the market closed, it would be executed first, since the two
   orders only exist once there is a position, and the one already passed would
   close it at once: a loss of the costs, some 2 points, and nothing more.
-- **On the screen**: the image with the strip of percentages; under it the buttons, the
-  state, the result of the position, and the trades and the total of the session. All
-  in percentage, no dates and no prices until the end.
+- **On the screen**: the image with the strip of percentages; above it the buttons and, in
+  a row of their own, how the trade and the session are going (author, 2027-01-02).
+  All in percentage, no dates and no prices until the end.
 - **The session** starts out, at a bar at random, and ends when the person wants. A
   position still open is valued at the last close, and marked as open. Then the
   dates are told, and the trades are seen on the normal chart.
 
-The steps, each one seen by the author before the next (proposed, their order left
-for later by the author; 3.1 to 3.5, then the agent, then 3.6):
+The steps, each one seen by the author before the next (their order agreed on
+2027-01-01: 3.1 to 3.5, then the agent, then 3.6):
 
 | Step | What it builds | What the author sees |
 |---|---|---|
@@ -1003,11 +1009,82 @@ for later by the author; 3.1 to 3.5, then the agent, then 3.6):
 
 - **The startup creates tables but does not change them**, so the new column needs its own
   change of `TRADING_PARAMETERS`, which has one row.
-- **With the new costs the results of step 1 change**, and its table is made again with a
+- **With the new costs the results of step 1 change**, and its table was made again with a
   new run. The trades to compare are those of always long, always short and the
   crossing, some 1,230; the trades at random are not compared, since the random
   numbers of Java and Python are different.
-- **The rules in two languages** is a decision of architecture: it goes to an ADR.
+- **The rules in two languages** is a decision of architecture:
+  [ADR 0045](adr/0045-rules-of-a-position-in-java-and-python.md).
+
+#### Steps 3.1 and 3.2 (built on 2027-01-01)
+
+- **The commission**, in the definition of the table, in the dialog of the simulation and
+  in the simulator of Python. The table of the database changed on 2027-01-02.
+- **The rules in Java**, the package `app.trx.trading.position`, without JavaFX:
+  `TradeReplay` holds one position at most, takes a decision at the close of a bar
+  (wait, open, close, move the orders) and replays the next one.
+- **The same trades as Python**: 1,233 compared, those of always long, always short and the
+  crossing in both periods, and none different. To repeat it, `CheckTradeReplay`
+  with the root of the data and the name of a run.
+- **The orders moved and those placed at a price** are checked with cases written by hand,
+  as Python does not have them until step 6.
+- **A detail of the entry at prices**: it is not opened either if the costs take the price
+  filled up to the stop profit or beyond it, since it could only lose.
+
+#### Step 3.3, trading on the images (built on 2027-01-02)
+
+**First version**: the author left these four points to Claude, to discuss them once
+tried:
+
+1. **A view of its own**, Training > Trade on the images..., with the same image as the
+   player. The player goes back, to a date and shows the time; who trades can do
+   none of it.
+2. **Accept plays the next bar.** A decision is prepared on the image, and Cancel undoes
+   it. Accepted, the next bar arrives at once and the view stays paused to see
+   what happened. There is no third state, accepted and still waiting.
+3. **Only the training period**, the first 70 % of the bars, with the start at random and
+   2,500 bars ahead at least. The validation is kept to compare with the agent,
+   and the last 15 % stays closed.
+4. **Every session is saved** in a folder of `runs/trading`, like the runs of Python, with
+   its trades, in their format, and its decisions, written after each one.
+
+**How to use it**: in TRX, Training > Trade on the images..., with a series whose
+instrument has its costs in `TRADING_PARAMETERS`. Every button has its key:
+
+| Key | What it does |
+|---|---|
+| Space | Plays and pauses |
+| Right arrow | One bar forward |
+| B, S | Prepares a long or a short, with its orders at 2 and 4 units |
+| C | Prepares to close the position |
+| Enter, Esc | Accepts or cancels what is prepared |
+
+An order is moved by dragging its line, before the entry or during the position, when
+it pauses by itself. Each line tells the result of the trade if it is executed, after
+costs and without the nights to come.
+
+**What was built**:
+
+- **The sheets of the position** in the images (section 5): the entry with its circle, the
+  stop loss and the stop profit. The methods of `ImageObject` receive the position,
+  null when out, as the training will give it. The scale widens to hold them.
+- **The lines that are dragged** are scene nodes over the image, in muted colors, only for
+  the person. The scale does not change during a drag, and is fitted when it ends.
+- **How it is going** (`PracticeBar`, asked by the author on 2027-01-02), the second row of
+  the toolbar: the trade open, with its result after costs and how far the price is
+  from each stop; the trades ended, those won and their result added up; and the
+  total of both. The distance is what the price has to move from the last close, so
+  it is not the number on the line of the order, the result of the trade if it is
+  executed. It follows the orders while they are dragged.
+- **How far an order goes**: a point from the last close at least, and the stop loss of a
+  position never away from the price. To go farther than the image shows, it is
+  released at the edge, the image is fitted, and it is dragged again.
+- **The session, without JavaFX** (`PracticeSession`): the replay of 3.2, the decisions and
+  the totals. Its files (`PracticeFiles`), in a folder named like
+  `2027-01-02-103000-person-TD-EURUSD-H01`: `settings.json`, `decisions.json` and
+  `trades-training-person.json`.
+- **Left out**: the chart (3.4), the random traders and the decisions changed (3.5), the
+  suggestion of the averages, the call at a level.
 
 ### How a result is judged
 
@@ -1184,7 +1261,7 @@ in forex and one unit of the price in the rest: 10 to the power of minus the
 `PIP_DECIMALS` of the instrument, which is zero out of forex.
 
 **From real brokers** (looked up on 2027-01-01, mostly in reviews, to be checked with the
-broker chosen). Values agreed on 2027-01-01, not in the table yet:
+broker chosen). Values agreed on 2027-01-01, used in the runs since then:
 
 | Cost, in points | Published | Before | Agreed |
 |---|---|---|---|
@@ -1205,7 +1282,8 @@ broker chosen). Values agreed on 2027-01-01, not in the table yet:
 
 **The parameters**, in Java: a new table `TRADING_PARAMETERS` in `TRX_DAT`, defined in
 `CatalogProviderTRX` and created when TRX starts, as any missing table. Key:
-server and instrument. Columns: `SPREAD`, `SLIPPAGE`, `SWAP_LONG` and `SWAP_SHORT`, in points. A table apart and not
+server and instrument. Columns: `SPREAD`, `SLIPPAGE`, `SWAP_LONG` and `SWAP_SHORT`, in points,
+and `COMMISSION` since 2027-01-01. A table apart and not
 columns of `INSTRUMENTS`, because the startup creates tables but does not change
 the existing ones. With its first row, for EURUSD of the test server.
 
@@ -1252,15 +1330,16 @@ The numbers of the acceptance are fixed before step 5.
 **How to see it**: in TRX, Training > Simulate trading rules... The costs are the row
 of EURUSD of the server TD in `TRADING_PARAMETERS`.
 
-**The first results** (EURUSD H01, stop loss at 2 units and stop profit at 4, costs by
-1; the results add the percentages of the trades):
+**The results** (EURUSD H01, stop loss at 2 units and stop profit at 4, costs by 1; the
+results add the percentages of the trades), with the costs agreed on 2027-01-01.
+With those before, a spread of 1 and no commission, they were nearly the same:
 
 | Rule | Trades, training | Won | Result | Costs | Trades, validation | Won | Result | Costs |
 |---|---|---|---|---|---|---|---|---|
-| Always long | 197 | 33.0 % | -21.0 % | 26.9 % | 40 | 30.0 % | -8.9 % | 6.5 % |
-| Always short | 215 | 33.0 % | -33.0 % | 26.8 % | 48 | 37.5 % | -3.0 % | 6.6 % |
-| Crossing of the averages | 587 | 38.8 % | -22.9 % | 33.0 % | 143 | 37.8 % | -4.5 % | 8.3 % |
-| At random, average of 100 | 196 | 33.8 % | -25.1 % | 25.6 % | 43 | 33.9 % | -4.1 % | 6.2 % |
+| Always long | 202 | 33.2 % | -21.7 % | 27.3 % | 40 | 30.0 % | -9.1 % | 6.6 % |
+| Always short | 216 | 32.9 % | -34.8 % | 27.2 % | 48 | 37.5 % | -3.6 % | 6.6 % |
+| Crossing of the averages | 584 | 38.5 % | -24.0 % | 33.8 % | 143 | 37.8 % | -4.9 % | 8.5 % |
+| At random, average of 100 | 196 | 33.9 % | -24.9 % | 25.9 % | 43 | 33.8 % | -4.4 % | 6.3 % |
 
 - **All of them lose, near what they pay in costs.** One trade in three wins, as in a
   walk at random with the stop profit twice as far as the stop loss. It is what
@@ -1269,7 +1348,7 @@ of EURUSD of the server TD in `TRADING_PARAMETERS`.
 - **The crossing of the averages wins a little before costs**, 10 % in the training
   and 4 % in the validation, well within what luck alone gives.
 - **Luck is large.** Of the 100 traders at random, 9 of 10 end the training between
-  -88 % and +40 %, and 25 win; in the validation, between -26 % and +17 %, and 36
+  -82 % and +38 %, and 29 win; in the validation, between -26 % and +16 %, and 34
   win. So one good run of the agent proves little: it has to be judged against
   this spread, not only against the average. To take into account in the numbers
   of the acceptance.

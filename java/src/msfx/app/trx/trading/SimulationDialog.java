@@ -142,6 +142,10 @@ public final class SimulationDialog {
 		 */
 		private final Label swapShort = new Label();
 		/**
+		 * The commission of each execution of its instrument.
+		 */
+		private final Label commission = new Label();
+		/**
 		 * The field of the distance of the stop loss.
 		 */
 		private final TextField stopLoss = new TextField();
@@ -195,6 +199,7 @@ public final class SimulationDialog {
 				slippage.setText(NO_VALUE);
 				swapLong.setText(NO_VALUE);
 				swapShort.setText(NO_VALUE);
+				commission.setText(NO_VALUE);
 				Session session = Session.getMaster();
 				String message = session.getString(TRXTexts.Trading.NO_PARAMETERS);
 				showProblem(message);
@@ -204,6 +209,7 @@ public final class SimulationDialog {
 			slippage.setText(format(found.slippage()));
 			swapLong.setText(format(found.swapLong()));
 			swapShort.setText(format(found.swapShort()));
+			commission.setText(format(found.commission()));
 			showProblem("");
 		}
 
@@ -372,9 +378,10 @@ public final class SimulationDialog {
 		addRow(grid, 3, TRXTexts.Trading.SLIPPAGE, form.slippage);
 		addRow(grid, 4, TRXTexts.Trading.SWAP_LONG, form.swapLong);
 		addRow(grid, 5, TRXTexts.Trading.SWAP_SHORT, form.swapShort);
-		addRow(grid, 6, TRXTexts.Trading.STOP_LOSS, form.stopLoss);
-		addRow(grid, 7, TRXTexts.Trading.STOP_PROFIT, form.stopProfit);
-		addRow(grid, 8, TRXTexts.Trading.MULTIPLIER, form.multiplier);
+		addRow(grid, 6, TRXTexts.Trading.COMMISSION, form.commission);
+		addRow(grid, 7, TRXTexts.Trading.STOP_LOSS, form.stopLoss);
+		addRow(grid, 8, TRXTexts.Trading.STOP_PROFIT, form.stopProfit);
+		addRow(grid, 9, TRXTexts.Trading.MULTIPLIER, form.multiplier);
 		String unitText = session.getString(TRXTexts.Trading.UNIT);
 		Label unit = new Label(unitText);
 		unit.setTextFill(MUTED);

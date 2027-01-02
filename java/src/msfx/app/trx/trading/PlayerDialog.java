@@ -41,9 +41,9 @@ import msfx.lib.app.Text;
 import msfx.lib.ui.Forms;
 
 /**
- * The dialog that opens the player of the images: the series, any with quotes (see
- * {@link SeriesFields}), the bars back of an image and the interval of its grid. OK
- * checks them, and a problem keeps the dialog open with its message. First stage,
+ * The dialog that opens the player of the images, and the sessions of a person who
+ * trades on them: the series, one of those given (see {@link SeriesFields}), the
+ * bars back of an image and the interval of its grid. OK checks them, and a problem keeps the dialog open with its message. First stage,
  * until the forms built from metadata.
  *
  * @author Miquel Sas
@@ -213,12 +213,13 @@ public final class PlayerDialog {
 	 * Shows the dialog and waits until it is closed.
 	 *
 	 * @param owner   The window that owns the dialog.
+	 * @param title   The title of the dialog.
 	 * @param series  The series that can be chosen, not empty.
 	 * @param initial The choice shown when it opens, or null for the first series
 	 *                and the values proposed.
 	 * @return The choice, or null if the dialog was cancelled.
 	 */
-	public static Choice ask(Window owner, List<Series> series, Choice initial) {
+	public static Choice ask(Window owner, Text title, List<Series> series, Choice initial) {
 		Session session = Session.getMaster();
 		Series start = initial != null ? initial.series() : null;
 		SeriesFields fields = new SeriesFields(series, start);
@@ -244,10 +245,10 @@ public final class PlayerDialog {
 		VBox content = new VBox(12, grid, form.problem);
 		content.setPadding(new Insets(16));
 
-		String title = session.getString(TRXTexts.Player.TITLE);
+		String titleText = session.getString(title);
 		Dialog<ButtonType> dialog = new Dialog<>();
 		dialog.initOwner(owner);
-		dialog.setTitle(title);
+		dialog.setTitle(titleText);
 		DialogPane pane = dialog.getDialogPane();
 		pane.getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
 		pane.setContent(content);

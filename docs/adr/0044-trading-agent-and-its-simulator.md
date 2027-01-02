@@ -1,7 +1,8 @@
 # 0044. The trading agent on an image of the chart, and its simulator
 
 - Date: 2026-12-31
-- Status: Accepted
+- Status: Accepted; completed by [0045](0045-rules-of-a-position-in-java-and-python.md),
+  the commission and the rules of a position in Java too
 
 ## Context
 

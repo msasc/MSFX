@@ -251,6 +251,18 @@ public class TaskGenerateForecastData extends Task {
 	}
 
 	/**
+	 * Returns the end of the training period of a series, by the cut of its
+	 * dataset.
+	 *
+	 * @param times The start times of its bars, ascending.
+	 * @return The index after the last bar of the training period.
+	 */
+	public static int findTrainingEnd(long[] times) {
+		int end = boundary(times, TRAINING_SHARE);
+		return end;
+	}
+
+	/**
 	 * Returns the first bar of a period of the cut: the bar at a share of the
 	 * bars, moved back to the first bar of its UTC day.
 	 *

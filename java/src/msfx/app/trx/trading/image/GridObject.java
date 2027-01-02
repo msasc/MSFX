@@ -62,34 +62,37 @@ public class GridObject extends ImageObject {
 	}
 
 	/**
-	 * @param from The first bar.
-	 * @param to   The last one, included.
+	 * @param from     The first bar.
+	 * @param to       The last one, included.
+	 * @param position Not used.
 	 * @return Minus infinity, the grid follows the limits.
 	 */
 	@Override
-	protected double getHighest(int from, int to) {
+	protected double getHighest(int from, int to, ImagePosition position) {
 		return Double.NEGATIVE_INFINITY;
 	}
 
 	/**
-	 * @param from The first bar.
-	 * @param to   The last one, included.
+	 * @param from     The first bar.
+	 * @param to       The last one, included.
+	 * @param position Not used.
 	 * @return Infinity, the grid follows the limits.
 	 */
 	@Override
-	protected double getLowest(int from, int to) {
+	protected double getLowest(int from, int to, ImagePosition position) {
 		return Double.POSITIVE_INFINITY;
 	}
 
 	/**
 	 * Draws the lines.
 	 *
-	 * @param sheet The sheet.
-	 * @param scale The scales.
-	 * @param from  The first bar of the image.
+	 * @param sheet    The sheet.
+	 * @param scale    The scales.
+	 * @param from     The first bar of the image.
+	 * @param position Not used.
 	 */
 	@Override
-	protected void draw(Sheet sheet, ImageScale scale, int from) {
+	protected void draw(Sheet sheet, ImageScale scale, int from, ImagePosition position) {
 		List<Level> levels = getLevels(scale);
 		for (Level level : levels) {
 			int dots = level.change() == 0 ? 1 : DOTS;

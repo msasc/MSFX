@@ -24,7 +24,7 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
-FIELDS = ("spread", "slippage", "swapLong", "swapShort")
+FIELDS = ("spread", "slippage", "swapLong", "swapShort", "commission")
 """The costs of a request, in points."""
 
 
@@ -39,6 +39,8 @@ class Costs:
             loss, never at a stop profit.
         swap_long: Paid by a long for each night.
         swap_short: Paid by a short for each night.
+        commission: Paid at every execution, the entry and any exit, apart from
+            the price filled.
     """
 
     point: float
@@ -46,6 +48,7 @@ class Costs:
     slippage: float
     swap_long: float
     swap_short: float
+    commission: float
 
 
 def read(content: dict[str, Any], multiplier: float) -> Costs:
@@ -74,6 +77,6 @@ def read(content: dict[str, Any], multiplier: float) -> Costs:
             raise ValueError(f"the cost {field} can not be {points}")
         price = points * point * multiplier
         prices.append(price)
-    spread, slippage, swap_long, swap_short = prices
-    costs = Costs(point, spread, slippage, swap_long, swap_short)
+    spread, slippage, swap_long, swap_short, commission = prices
+    costs = Costs(point, spread, slippage, swap_long, swap_short, commission)
     return costs

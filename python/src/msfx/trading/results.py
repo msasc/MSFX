@@ -36,7 +36,8 @@ class Summary:
         won: The share that won, after costs, in percentage.
         result: The result of all, after costs, in percentage.
         fall: The worst fall from the highest result before, in percentage.
-        costs: The spread, the slippage and the swap of all, in percentage.
+        costs: The spread, the slippage, the swap and the commission of all, in
+            percentage.
         bars: The bars of a trade, on average.
         busy: The share of the bars with a position, in percentage.
         stop_loss: The trades ended by the stop loss.
@@ -82,7 +83,9 @@ def summarize(trades: Sequence[Trade], fall: float, steps: int, point: float) ->
     count = len(trades)
     if count == 0:
         return Summary(*([0.0] * len(fields(Summary))))
-    costs = sum((trade.spread + trade.slippage + trade.swap) * point / trade.entry_price for trade in trades)
+    costs = sum(
+        (trade.spread + trade.slippage + trade.swap + trade.commission) * point / trade.entry_price for trade in trades
+    )
     held = sum(trade.bars for trade in trades)
     ends = {reason: sum(trade.reason == reason for trade in trades) for reason in Reason}
     summary = Summary(

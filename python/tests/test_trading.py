@@ -45,15 +45,15 @@ from msfx.trading.policy import Situation
 from msfx.trading.position import Action, Reason, Trade
 from msfx.trading.simulator import Orders, Simulator
 
-FREE = Costs(point=1.0, spread=0.0, slippage=0.0, swap_long=0.0, swap_short=0.0)
+FREE = Costs(point=1.0, spread=0.0, slippage=0.0, swap_long=0.0, swap_short=0.0, commission=0.0)
 """No costs."""
-CHARGED = Costs(point=0.1, spread=0.2, slippage=0.1, swap_long=0.05, swap_short=0.03)
-"""Costs easy to follow by hand."""
+CHARGED = Costs(point=0.1, spread=0.2, slippage=0.1, swap_long=0.05, swap_short=0.03, commission=0.0)
+"""Costs easy to follow by hand, without a commission."""
 ORDERS = Orders(stop_loss=2, stop_profit=4)
 """The distances of the orders."""
 SIZE = 8
 """The bars of a series written by hand."""
-SHAPE = {"spread": 1, "slippage": 0.5, "swapLong": 0.5, "swapShort": 0.5, "point": 0.0001}
+SHAPE = {"spread": 0.5, "slippage": 0.5, "swapLong": 0.5, "swapShort": 0.5, "commission": 0.35, "point": 0.0001}
 """The costs of EURUSD, as TRX gives them."""
 
 
@@ -180,7 +180,7 @@ def test_orders_of_a_short(bar: tuple[float, ...], price: float, reason: Reason)
 
 def test_slippage_only_against_a_stop_loss() -> None:
     """A stop loss slips, within the bar and at an open beyond it; a stop profit never does."""
-    slips = Costs(point=1.0, spread=0.0, slippage=0.5, swap_long=0.0, swap_short=0.0)
+    slips = Costs(point=1.0, spread=0.0, slippage=0.5, swap_long=0.0, swap_short=0.0, commission=0.0)
     entry = 100.5
     within = _one(_market({3: (100, 100, 98, 99)}), slips, [Action.OPEN_LONG])
     assert within.exit_price == pytest.approx(entry * 0.98 - 0.5)
@@ -222,6 +222,29 @@ def test_the_swap_of_each_night_held() -> None:
     assert long.points == pytest.approx(-(3 + 1 + 2))
     short = _one(market, CHARGED, [Action.OPEN_SHORT], finish=True)
     assert short.swap == pytest.approx(4 * 0.3)
+
+
+def test_the_commission_of_each_execution() -> None:
+    """It is paid at the entry and at any exit, the stop profit too, and moves neither the prices nor the orders."""
+    costs = Costs(point=0.1, spread=0.0, slippage=0.0, swap_long=0.0, swap_short=0.0, commission=0.04)
+    market = _market({3: (100, 105, 100, 104)})
+    profit = _one(market, costs, [Action.OPEN_LONG])
+    assert (profit.entry_price, profit.stop_loss, profit.stop_profit) == pytest.approx((100, 98, 104))
+    assert profit.exit_price == pytest.approx(104)
+    assert profit.commission == pytest.approx(0.8)
+    assert profit.points == pytest.approx(40 - 0.8)
+    loss = _one(market, costs, [Action.OPEN_SHORT])
+    assert loss.reason == Reason.STOP_LOSS
+    assert loss.points == pytest.approx(-20 - 0.8)
+    closed = _one(market, costs, [Action.OPEN_LONG, Action.CLOSE])
+    assert closed.points == pytest.approx(-0.8)
+    left_open = _one(_market({}), costs, [Action.OPEN_LONG], finish=True)
+    assert left_open.points == pytest.approx(-0.8)
+    simulator = Simulator(market, costs, ORDERS, np.array([0]), SIZE - 1)
+    rewards = [float(simulator.step(np.array([action]))[0]) for action in (Action.OPEN_LONG, Action.CLOSE)]
+    assert rewards == pytest.approx([-0.0004, -0.0004])
+    same_bar = _one(_market({1: (100, 100, 97, 99)}), costs, [Action.OPEN_LONG])
+    assert same_bar.points == pytest.approx(-20 - 0.8)
 
 
 def test_a_position_open_at_the_end() -> None:
@@ -301,8 +324,9 @@ def test_the_nights() -> None:
 def test_the_costs_of_a_request() -> None:
     """The points become prices, multiplied, and a swap is never a payment."""
     costs = trading_costs.read(SHAPE, 2)
-    assert costs.spread == pytest.approx(0.0002)
+    assert costs.spread == pytest.approx(0.0001)
     assert costs.slippage == pytest.approx(0.0001)
+    assert costs.commission == pytest.approx(0.00007)
     with pytest.raises(ValueError, match="swapLong"):
         trading_costs.read(dict(SHAPE, swapLong=-0.5), 1)
     with pytest.raises(ValueError, match="multiplier"):

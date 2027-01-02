@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import msfx.app.trx.md.CatalogProviderTRX;
+import msfx.app.trx.trading.position.TradingCosts;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.query.QSelect;
 import msfx.lib.md.Column;
@@ -42,12 +43,14 @@ import msfx.lib.util.json.JSONObject;
  *                     zero.
  * @param swapShort    The swap of each night of a short position, a charge or
  *                     zero.
+ * @param commission   The commission of each execution, the entry and any exit,
+ *                     or zero.
  * @param point        The price of a point.
  *
  * @author Miquel Sas
  */
 public record TradingParameters(String serverId, String instrumentId, double spread, double slippage, double swapLong,
-		double swapShort, double point) {
+		double swapShort, double commission, double point) {
 
 	/**
 	 * Reads the parameters of every instrument that has them.
@@ -66,6 +69,7 @@ public record TradingParameters(String serverId, String instrumentId, double spr
 		Column slippageColumn = columns.get(CatalogProviderTRX.TRADING_PARAMETERS_SLIPPAGE);
 		Column swapLongColumn = columns.get(CatalogProviderTRX.TRADING_PARAMETERS_SWAP_LONG);
 		Column swapShortColumn = columns.get(CatalogProviderTRX.TRADING_PARAMETERS_SWAP_SHORT);
+		Column commissionColumn = columns.get(CatalogProviderTRX.TRADING_PARAMETERS_COMMISSION);
 		Column pipColumn = instruments.columns().get(CatalogProviderTRX.INSTRUMENTS_PIP_DECIMALS);
 		QSelect select = new QSelect(db);
 		select.from(table, "P");
@@ -76,6 +80,7 @@ public record TradingParameters(String serverId, String instrumentId, double spr
 		select.addColumn("P.SLIPPAGE", CatalogProviderTRX.TRADING_PARAMETERS_SLIPPAGE, slippageColumn);
 		select.addColumn("P.SWAP_LONG", CatalogProviderTRX.TRADING_PARAMETERS_SWAP_LONG, swapLongColumn);
 		select.addColumn("P.SWAP_SHORT", CatalogProviderTRX.TRADING_PARAMETERS_SWAP_SHORT, swapShortColumn);
+		select.addColumn("P.COMMISSION", CatalogProviderTRX.TRADING_PARAMETERS_COMMISSION, commissionColumn);
 		select.addColumn("I.PIP_DECIMALS", CatalogProviderTRX.INSTRUMENTS_PIP_DECIMALS, pipColumn);
 		select.orderBy(CatalogProviderTRX.SERVER_ID, CatalogProviderTRX.INSTRUMENT_ID);
 		List<Record> records = select.readList();
@@ -87,10 +92,11 @@ public record TradingParameters(String serverId, String instrumentId, double spr
 			double slippage = record.getValue(3).getDouble();
 			double swapLong = record.getValue(4).getDouble();
 			double swapShort = record.getValue(5).getDouble();
-			int pipDecimals = record.getValue(6).getInteger();
+			double commission = record.getValue(6).getDouble();
+			int pipDecimals = record.getValue(7).getInteger();
 			double point = BigDecimal.ONE.movePointLeft(pipDecimals).doubleValue();
 			TradingParameters one = new TradingParameters(serverId, instrumentId, spread, slippage, swapLong, swapShort,
-					point);
+					commission, point);
 			all.add(one);
 		}
 		return all;
@@ -114,6 +120,23 @@ public record TradingParameters(String serverId, String instrumentId, double spr
 	}
 
 	/**
+	 * Turns the points into prices.
+	 *
+	 * @param multiplier What the costs are multiplied by, 1 to leave them.
+	 * @return The costs, as prices.
+	 */
+	public TradingCosts createCosts(double multiplier) {
+		double spreadPrice = spread * point * multiplier;
+		double slippagePrice = slippage * point * multiplier;
+		double swapLongPrice = swapLong * point * multiplier;
+		double swapShortPrice = swapShort * point * multiplier;
+		double commissionPrice = commission * point * multiplier;
+		TradingCosts costs = new TradingCosts(point, spreadPrice, slippagePrice, swapLongPrice, swapShortPrice,
+				commissionPrice);
+		return costs;
+	}
+
+	/**
 	 * @return The costs and the point, as the launcher of Python reads them.
 	 */
 	public JSONObject toJSON() {
@@ -122,6 +145,7 @@ public record TradingParameters(String serverId, String instrumentId, double spr
 		costs.put("slippage", slippage);
 		costs.put("swapLong", swapLong);
 		costs.put("swapShort", swapShort);
+		costs.put("commission", commission);
 		costs.put("point", point);
 		return costs;
 	}

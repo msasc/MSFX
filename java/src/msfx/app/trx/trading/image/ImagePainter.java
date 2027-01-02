@@ -34,7 +34,7 @@ import msfx.lib.ui.chart.indicators.BarSequence;
  * count too: at the left edge they come from bars before the image, and may be
  * beyond all its prices.
  * <p>
- * An image depends only on its bar, and drawing one changes nothing here, so
+ * An image depends only on its bar and the position given, and drawing one changes nothing here, so
  * several threads can draw at once.
  *
  * @author Miquel Sas
@@ -113,7 +113,7 @@ public class ImagePainter {
 	}
 
 	/**
-	 * Draws the image of a bar, with what is known at its close.
+	 * Draws the image of a bar without a position, with what is known at its close.
 	 *
 	 * @param index  The bar, from the first one to the last one with an image.
 	 * @param width  The width of the image, in pixels.
@@ -121,12 +121,26 @@ public class ImagePainter {
 	 * @return The sheets, in the order of the objects.
 	 */
 	public List<Sheet> draw(int index, int width, int height) {
-		ImageScale scale = createScale(index, width, height);
+		List<Sheet> sheets = draw(index, null, width, height);
+		return sheets;
+	}
+
+	/**
+	 * Draws the image of a bar, with what is known at its close.
+	 *
+	 * @param index    The bar, from the first one to the last one with an image.
+	 * @param position The position, or null when out.
+	 * @param width    The width of the image, in pixels.
+	 * @param height   The height of the image, in pixels, at least three.
+	 * @return The sheets, in the order of the objects.
+	 */
+	public List<Sheet> draw(int index, ImagePosition position, int width, int height) {
+		ImageScale scale = createScale(index, position, width, height);
 		int from = index - count + 1;
 		List<Sheet> sheets = new ArrayList<>();
 		for (ImageObject object : objects) {
 			Sheet sheet = new Sheet(width, height);
-			object.draw(sheet, scale, from);
+			object.draw(sheet, scale, from, position);
 			sheets.add(sheet);
 		}
 		return sheets;
@@ -135,12 +149,13 @@ public class ImagePainter {
 	/**
 	 * Creates the scales of the image of a bar.
 	 *
-	 * @param index  The bar, from the first one to the last one with an image.
-	 * @param width  The width of the image, in pixels.
-	 * @param height The height of the image, in pixels, at least three.
+	 * @param index    The bar, from the first one to the last one with an image.
+	 * @param position The position, or null when out.
+	 * @param width    The width of the image, in pixels.
+	 * @param height   The height of the image, in pixels, at least three.
 	 * @return The scales.
 	 */
-	public ImageScale createScale(int index, int width, int height) {
+	public ImageScale createScale(int index, ImagePosition position, int width, int height) {
 		if (width < 1 || height < 3) {
 			throw new IllegalArgumentException("An image needs a column and three rows at least");
 		}
@@ -154,8 +169,8 @@ public class ImagePainter {
 		double highest = Double.NEGATIVE_INFINITY;
 		double lowest = Double.POSITIVE_INFINITY;
 		for (ImageObject object : objects) {
-			double high = object.getHighest(from, index);
-			double low = object.getLowest(from, index);
+			double high = object.getHighest(from, index, position);
+			double low = object.getLowest(from, index, position);
 			highest = Math.max(highest, high);
 			lowest = Math.min(lowest, low);
 		}

@@ -210,6 +210,11 @@ public class CatalogProviderTRX implements CatalogProvider {
 	 * points a night.
 	 */
 	public static final String TRADING_PARAMETERS_SWAP_SHORT = "SWAP_SHORT";
+	/**
+	 * Column of {@link #TRADING_PARAMETERS}: the commission of each execution, in
+	 * points.
+	 */
+	public static final String TRADING_PARAMETERS_COMMISSION = "COMMISSION";
 
 	/**
 	 * Length of the code of a server.
@@ -520,6 +525,12 @@ public class CatalogProviderTRX implements CatalogProvider {
 		swapShort.setLabelDefault("Swap of a short position");
 		swapShort.setDescriptionDefault("Points charged for each night a short position stays open, zero for none");
 		table.columns().add(swapShort);
+
+		Column commission = new Column(TRADING_PARAMETERS_COMMISSION, Types.DOUBLE, -1, -1);
+		commission.setHeaderDefault("Commission");
+		commission.setLabelDefault("Commission of an execution");
+		commission.setDescriptionDefault("Points charged at the entry and at the exit, zero for none");
+		table.columns().add(commission);
 
 		Index primaryKey = new Index(table);
 		primaryKey.addColumns(SERVER_ID, INSTRUMENT_ID);

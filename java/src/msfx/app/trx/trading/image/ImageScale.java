@@ -93,6 +93,28 @@ public class ImageScale {
 	}
 
 	/**
+	 * Returns where a price goes, for what is drawn over the image and not in it.
+	 *
+	 * @param price A price.
+	 * @return Its height from the top, in rows, the middle of a row being a half.
+	 */
+	public double heightOf(double price) {
+		double height = middle + 0.5 + (close - Math.log(price)) * middle / reach;
+		return height;
+	}
+
+	/**
+	 * The opposite of {@link #heightOf(double)}.
+	 *
+	 * @param height A height from the top, in rows.
+	 * @return Its price.
+	 */
+	public double priceAt(double height) {
+		double price = Math.exp(close + (middle + 0.5 - height) * reach / middle);
+		return price;
+	}
+
+	/**
 	 * @param row A row.
 	 * @return Whether it is inside the image.
 	 */

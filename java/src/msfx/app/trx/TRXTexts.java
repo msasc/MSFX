@@ -89,6 +89,10 @@ public final class TRXTexts {
 		 */
 		public static final Text PLAY_IMAGES = new Text("trx.menu.training.play_images", "Player of images...");
 		/**
+		 * A person trades on the images, in the place of the agent.
+		 */
+		public static final Text TRADE_IMAGES = new Text("trx.menu.training.trade_images", "Trade on the images...");
+		/**
 		 * The folder of the system utilities.
 		 */
 		public static final Text SYSTEM = new Text("trx.menu.system", "System utilities");
@@ -263,6 +267,11 @@ public final class TRXTexts {
 		public static final Text SWAP_SHORT = new Text("trx.trading.simulate.swap_short",
 				"Swap short, points a night");
 		/**
+		 * The label of the commission.
+		 */
+		public static final Text COMMISSION = new Text("trx.trading.simulate.commission",
+				"Commission, points an execution");
+		/**
 		 * The label of the distance of the stop loss.
 		 */
 		public static final Text STOP_LOSS = new Text("trx.trading.simulate.stop_loss", "Stop loss, units");
@@ -378,6 +387,164 @@ public final class TRXTexts {
 		 * The sheet of the grid.
 		 */
 		public static final Text GRID = new Text("trx.player.sheet.grid", "Grid");
+		/**
+		 * The sheet of the entry of the position.
+		 */
+		public static final Text ENTRY = new Text("trx.player.sheet.entry", "Entry");
+		/**
+		 * The sheet of the stop loss.
+		 */
+		public static final Text STOP_LOSS = new Text("trx.player.sheet.stop_loss", "Stop loss");
+		/**
+		 * The sheet of the stop profit.
+		 */
+		public static final Text STOP_PROFIT = new Text("trx.player.sheet.stop_profit", "Stop profit");
+	}
+
+	/**
+	 * The texts of the sessions where a person trades on the images.
+	 */
+	public static final class Practice {
+		private Practice() { }
+
+		/**
+		 * The title of the dialog, and the start of the title of the view, followed by
+		 * the series.
+		 */
+		public static final Text TITLE = new Text("trx.practice.title", "Trade on the images");
+		/**
+		 * The message when no series has the costs of its instrument.
+		 */
+		public static final Text NO_SERIES = new Text("trx.practice.no_series",
+				"No instrument with quotes has costs in the table of the trading parameters.");
+		/**
+		 * The message when the training period of the series is too short.
+		 */
+		public static final Text TOO_SHORT = new Text("trx.practice.too_short",
+				"The training period of the series has too few bars");
+		/**
+		 * The message at the start.
+		 */
+		public static final Text READY = new Text("trx.practice.ready", "Space plays and pauses, B buys, S sells");
+		/**
+		 * The button that prepares a long.
+		 */
+		public static final Text BUY = new Text("trx.practice.buy", "Buy");
+		/**
+		 * The hint of the button that prepares a long.
+		 */
+		public static final Text BUY_HINT = new Text("trx.practice.buy_hint", "Prepare to open a long (B)");
+		/**
+		 * The button that prepares a short.
+		 */
+		public static final Text SELL = new Text("trx.practice.sell", "Sell");
+		/**
+		 * The hint of the button that prepares a short.
+		 */
+		public static final Text SELL_HINT = new Text("trx.practice.sell_hint", "Prepare to open a short (S)");
+		/**
+		 * The button that prepares to close the position.
+		 */
+		public static final Text CLOSE = new Text("trx.practice.close", "Close");
+		/**
+		 * The hint of the button that prepares to close the position.
+		 */
+		public static final Text CLOSE_HINT = new Text("trx.practice.close_hint", "Prepare to close the position (C)");
+		/**
+		 * The button that accepts what is prepared.
+		 */
+		public static final Text ACCEPT = new Text("trx.practice.accept", "Accept");
+		/**
+		 * The hint of the button that accepts.
+		 */
+		public static final Text ACCEPT_HINT = new Text("trx.practice.accept_hint",
+				"Execute it at the open of the next bar, and play that bar (Enter)");
+		/**
+		 * The button that cancels what is prepared.
+		 */
+		public static final Text CANCEL = new Text("trx.practice.cancel", "Cancel");
+		/**
+		 * The hint of the button that cancels.
+		 */
+		public static final Text CANCEL_HINT = new Text("trx.practice.cancel_hint", "Leave it as it was (Esc)");
+		/**
+		 * The button that ends the session.
+		 */
+		public static final Text END = new Text("trx.practice.end", "End session");
+		/**
+		 * The hint of the button that ends the session.
+		 */
+		public static final Text END_HINT = new Text("trx.practice.end_hint", "End the session and see its dates");
+		/**
+		 * What to do with the orders prepared.
+		 */
+		public static final Text DRAG = new Text("trx.practice.drag", "Drag the orders; Enter accepts, Esc cancels");
+		/**
+		 * What to do with the close prepared.
+		 */
+		public static final Text CLOSING = new Text("trx.practice.closing",
+				"Close at the next open: Enter accepts, Esc cancels");
+		/**
+		 * The message after cancelling.
+		 */
+		public static final Text CANCELLED = new Text("trx.practice.cancelled", "Cancelled");
+		/**
+		 * The message when a position is not opened.
+		 */
+		public static final Text NOT_OPENED = new Text("trx.practice.not_opened",
+				"Not opened: the next bar opened beyond an order");
+		/**
+		 * How a trade closed by the person ended.
+		 */
+		public static final Text CLOSED = new Text("trx.practice.closed", "Closed");
+		/**
+		 * The message at the end of the session, followed by its dates.
+		 */
+		public static final Text ENDED = new Text("trx.practice.ended", "Session ended, from and to:");
+		/**
+		 * The state without a position.
+		 */
+		public static final Text OUT = new Text("trx.practice.out", "Out");
+		/**
+		 * The state in a long.
+		 */
+		public static final Text LONG = new Text("trx.practice.long", "Long");
+		/**
+		 * The state in a short.
+		 */
+		public static final Text SHORT = new Text("trx.practice.short", "Short");
+		/**
+		 * The name of the bars of a position.
+		 */
+		public static final Text BARS = new Text("trx.practice.bars", "Bars");
+		/**
+		 * The name of the result of a position.
+		 */
+		public static final Text RESULT = new Text("trx.practice.result", "Result");
+		/**
+		 * The name of the distance from the price to the stop loss.
+		 */
+		public static final Text TO_STOP_LOSS = new Text("trx.practice.to_stop_loss", "To stop loss");
+		/**
+		 * The name of the distance from the price to the stop profit.
+		 */
+		public static final Text TO_STOP_PROFIT = new Text("trx.practice.to_stop_profit", "To stop profit");
+		/**
+		 * The name of the trades of the session.
+		 */
+		public static final Text TRADES = new Text("trx.practice.trades", "Trades");
+		/**
+		 * The name of the trades won.
+		 */
+		public static final Text WON = new Text("trx.practice.won", "Won");
+		/**
+		 * The name of the result of the session.
+		 */
+		public static final Text TOTAL = new Text("trx.practice.total", "Total");
+		/**
+		 * The name of the bars played in the session.
+		 */
+		public static final Text PLAYED = new Text("trx.practice.played", "Bars played");
 	}
 
 	/**

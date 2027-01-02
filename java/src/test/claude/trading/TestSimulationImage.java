@@ -77,7 +77,9 @@ import msfx.lib.util.json.JSONArray;
  * </ol>
  * The outcome of each one and the files of its folder are printed. Launched from
  * the module path of JavaFX, with the file of the image as argument: each step
- * adds its name to it.
+ * adds its name to it. With "dialog" as the second argument it ends after the
+ * dialog, with a dataset and costs written here: it needs neither the database
+ * nor Python, and leaves no runs.
  *
  * @author Miquel Sas
  */
@@ -88,6 +90,17 @@ public class TestSimulationImage extends Application {
 	 */
 	private static final PriceDataset WITHOUT_COSTS = new PriceDataset("TD-NOCOSTS-H01",
 			"NOCOSTS H01 of TD, 1,000 bars", "TD", "NOCOSTS");
+
+	/**
+	 * A dataset whose instrument has costs, for the dialog alone.
+	 */
+	private static final PriceDataset WITH_COSTS = new PriceDataset("TD-EURUSD-H01", "EURUSD H01 of TD, 147,487 bars",
+			"TD", "EURUSD");
+	/**
+	 * Its costs.
+	 */
+	private static final TradingParameters COSTS = new TradingParameters("TD", "EURUSD", 0.5, 0.5, 0.5, 0.5, 0.35,
+			0.0001);
 
 	/**
 	 * The pool of the simulations, one at a time as in TRX.
@@ -119,7 +132,16 @@ public class TestSimulationImage extends Application {
 		stage.setX(-3000);
 		stage.setY(-3000);
 		stage.show();
-		path = getParameters().getRaw().get(0);
+		List<String> arguments = getParameters().getRaw();
+		path = arguments.get(0);
+		if (arguments.size() > 1 && arguments.get(1).equals("dialog")) {
+			List<PriceDataset> shownDatasets = List.of(WITH_COSTS, WITHOUT_COSTS);
+			SimulationDialog.Choice chosen = askWithSteps(stage, shownDatasets, List.of(COSTS));
+			System.out.println(chosen);
+			pool.shutdown();
+			Platform.exit();
+			return;
+		}
 
 		PythonLauncher launcher;
 		List<PriceDataset> datasets;
@@ -138,12 +160,7 @@ public class TestSimulationImage extends Application {
 		}
 		datasets.add(WITHOUT_COSTS);
 
-		// The steps in the dialog run while it waits, in its own loop.
-		PauseTransition shown = new PauseTransition(javafx.util.Duration.millis(1500));
-		EventHandler<ActionEvent> steps = event -> runDialogSteps(stage);
-		shown.setOnFinished(steps);
-		shown.play();
-		SimulationDialog.Choice choice = SimulationDialog.ask(stage, datasets, parameters, null);
+		SimulationDialog.Choice choice = askWithSteps(stage, datasets, parameters);
 		System.out.println(choice);
 		if (choice == null) {
 			Platform.exit();
@@ -173,6 +190,25 @@ public class TestSimulationImage extends Application {
 		};
 		running.setOnFinished(stopFirst);
 		running.play();
+	}
+
+	/**
+	 * Shows the dialog and goes through its steps, which run while it waits, in its
+	 * own loop.
+	 *
+	 * @param stage      The main window.
+	 * @param datasets   The datasets.
+	 * @param parameters The costs.
+	 * @return The simulation chosen, or null.
+	 */
+	private SimulationDialog.Choice askWithSteps(Stage stage, List<PriceDataset> datasets,
+			List<TradingParameters> parameters) {
+		PauseTransition shown = new PauseTransition(javafx.util.Duration.millis(1500));
+		EventHandler<ActionEvent> steps = event -> runDialogSteps(stage);
+		shown.setOnFinished(steps);
+		shown.play();
+		SimulationDialog.Choice choice = SimulationDialog.ask(stage, datasets, parameters, null);
+		return choice;
 	}
 
 	/**
