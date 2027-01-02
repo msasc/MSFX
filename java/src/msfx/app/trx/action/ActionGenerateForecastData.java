@@ -21,19 +21,18 @@ import java.util.List;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXApp;
 import msfx.app.trx.TRXTexts;
-import msfx.app.trx.chart.Series;
-import msfx.app.trx.chart.SeriesChooser;
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.app.trx.training.ForecastDataDialog;
 import msfx.app.trx.training.TaskGenerateForecastData;
 import msfx.lib.app.Session;
-import msfx.lib.db.DBEngine;
 import msfx.lib.log.Log;
 import msfx.lib.task.Task;
 import msfx.lib.task.TaskGroup;
 import msfx.lib.task.TaskPool;
+import msfx.lib.trade.market.Series;
+import msfx.lib.trade.market.SeriesReader;
+import msfx.lib.trade.md.CatalogProviderTrade;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
@@ -57,6 +56,10 @@ import msfx.lib.ui.task.ExecutionView;
 public class ActionGenerateForecastData extends Action {
 
 	/**
+	 * The database of the trading.
+	 */
+	private final TradeDatabase database;
+	/**
 	 * The key of the executions.
 	 */
 	private static final String EXECUTION_KEY = "trx.generate_forecast";
@@ -76,10 +79,12 @@ public class ActionGenerateForecastData extends Action {
 	private Series lastSeries;
 
 	/**
-	 * @param desktop The desktop.
+	 * @param desktop  The desktop.
+	 * @param database The database of the trading.
 	 */
-	public ActionGenerateForecastData(Desktop desktop) {
+	public ActionGenerateForecastData(Desktop desktop, TradeDatabase database) {
 		super(desktop);
+		this.database = database;
 	}
 
 	/**
@@ -92,16 +97,15 @@ public class ActionGenerateForecastData extends Action {
 	@Override
 	protected void perform() throws SQLException {
 		Session session = Session.getMaster();
-		DBEngine db = session.getDBEngine(TRXApp.DB_MSFX);
 		Desktop desktop = getDesktop();
 		Stage frame = desktop.getFrame();
-		SeriesChooser chooser = new SeriesChooser(db);
-		List<Series> all = chooser.readSeries();
+		SeriesReader reader = new SeriesReader(database);
+		List<Series> all = reader.readSeries();
 		List<Series> intraday = new ArrayList<>();
 		for (Series one : all) {
 			String unit = one.timeFrameUnit();
-			boolean minutesOrHours = CatalogProviderTRX.UNIT_MINUTE.equals(unit)
-					|| CatalogProviderTRX.UNIT_HOUR.equals(unit);
+			boolean minutesOrHours = CatalogProviderTrade.UNIT_MINUTE.equals(unit)
+					|| CatalogProviderTrade.UNIT_HOUR.equals(unit);
 			if (minutesOrHours) {
 				intraday.add(one);
 			}
@@ -125,7 +129,7 @@ public class ActionGenerateForecastData extends Action {
 			Log log = session.getLog();
 			pool = new TaskPool(POOL_NAME, 1, log);
 		}
-		Task generation = new TaskGenerateForecastData(db, chosen);
+		Task generation = new TaskGenerateForecastData(database, chosen);
 		List<Task> tasks = List.of(generation);
 		String title = session.getString(TRXTexts.Training.GENERATE_TITLE);
 		TaskGroup group = new TaskGroup(EXECUTION_KEY, title, tasks);

@@ -40,20 +40,20 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.transform.Transform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import msfx.app.trx.chart.QuotesBarSource;
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.app.Session;
 import msfx.lib.db.DBEngine;
-import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.md.Record;
 import msfx.lib.md.Value;
 import msfx.lib.trade.forecast.ForecastModels;
 import msfx.lib.trade.indicator.IndicatorKind;
+import msfx.lib.trade.market.QuotesBarSource;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.trade.ui.chart.ChartView;
 import msfx.lib.trade.ui.chart.TimeAxisMode;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 import msfx.lib.util.Images;
+import test.claude.trading.TradeFixture;
 
 /**
  * Renders a chart of EURUSD H01 of the test server, from the local msfx
@@ -82,13 +82,12 @@ public class TestAveragesImage extends Application {
 		List<String> arguments = getParameters().getRaw();
 		String path = arguments.get(0);
 		List<String> averages = arguments.subList(1, arguments.size());
-		DBEngine db = new DBEngineSQLServer();
-		db.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
-		db.addSchema(CatalogProviderTRX.SCHEMA_DAT);
-		db.getCatalog().addProvider(new CatalogProviderTRX());
+		DBEngine db;
 		QuotesBarSource source;
 		try {
-			source = new QuotesBarSource(db, "TD", "EURUSD", "H01");
+			TradeDatabase database = TradeFixture.connect();
+			db = database.getEngine();
+			source = new QuotesBarSource(database, "TD", "EURUSD", "H01");
 		} catch (SQLException exc) {
 			exc.printStackTrace();
 			Platform.exit();

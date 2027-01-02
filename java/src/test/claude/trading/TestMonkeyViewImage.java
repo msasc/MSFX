@@ -49,12 +49,12 @@ import javafx.scene.layout.VBox;
 import javafx.scene.transform.Transform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import msfx.app.trx.chart.Series;
 import msfx.app.trx.trading.MonkeyDialog;
 import msfx.app.trx.trading.MonkeyView;
-import msfx.app.trx.trading.TradingParameters;
 import msfx.lib.app.Session;
-import msfx.lib.db.DBEngine;
+import msfx.lib.trade.market.Series;
+import msfx.lib.trade.md.TradeDatabase;
+import msfx.lib.trade.position.TradingParameters;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 import msfx.lib.util.Images;
@@ -109,11 +109,11 @@ public class TestMonkeyViewImage extends Application {
 		stage.show();
 		path = getParameters().getRaw().get(0);
 
-		DBEngine db;
+		TradeDatabase database;
 		TradingParameters parameters;
 		try {
-			db = RunTradingParameters.createEngine();
-			List<TradingParameters> all = TradingParameters.readAll(db);
+			database = TradeFixture.connect();
+			List<TradingParameters> all = TradingParameters.readAll(database);
 			parameters = TradingParameters.find(all, "TD", "EURUSD");
 		} catch (SQLException exc) {
 			exc.printStackTrace();
@@ -129,7 +129,7 @@ public class TestMonkeyViewImage extends Application {
 		MonkeyDialog.Choice choice = MonkeyDialog.ask(stage, List.of(series), null);
 		System.out.println(choice);
 
-		MonkeyView view = new MonkeyView(desktop, db, choice, parameters);
+		MonkeyView view = new MonkeyView(desktop, database, choice, parameters);
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 		content = view.getContent();

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.trading.position;
+package msfx.lib.trade.position;
 
 /**
  * What is decided at the close of a bar, by a person or a rule, and executed from

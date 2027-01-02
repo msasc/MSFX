@@ -19,15 +19,15 @@ package test.claude.training;
 import java.sql.SQLException;
 import java.util.List;
 
-import msfx.app.trx.chart.Series;
-import msfx.app.trx.chart.SeriesChooser;
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.app.trx.training.TaskGenerateForecastData;
 import msfx.lib.db.DBEngine;
-import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.task.ConsoleLines;
 import msfx.lib.task.Execution;
 import msfx.lib.task.TaskPool;
+import msfx.lib.trade.market.Series;
+import msfx.lib.trade.market.SeriesReader;
+import msfx.lib.trade.md.TradeDatabase;
+import test.claude.trading.TradeFixture;
 
 /**
  * Runs the generation of the forecast training data without the desktop, on
@@ -62,17 +62,15 @@ public class RunGenerateForecastData {
 	 * @throws SQLException         If the series can not be read.
 	 */
 	public static void main(String[] args) throws InterruptedException, SQLException {
-		DBEngine db = new DBEngineSQLServer();
-		db.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
-		db.addSchema(CatalogProviderTRX.SCHEMA_DAT);
-		db.getCatalog().addProvider(new CatalogProviderTRX());
+		TradeDatabase database = TradeFixture.connect();
+		DBEngine db = database.getEngine();
 		TaskPool pool = new TaskPool("GENERATE-FORECAST", 1);
 		try {
-			SeriesChooser chooser = new SeriesChooser(db);
-			List<Series> all = chooser.readSeries();
+			SeriesReader reader = new SeriesReader(database);
+			List<Series> all = reader.readSeries();
 			for (String[] dataset : DATASETS) {
 				Series series = find(all, dataset[0], dataset[1]);
-				TaskGenerateForecastData generation = new TaskGenerateForecastData(db, series);
+				TaskGenerateForecastData generation = new TaskGenerateForecastData(database, series);
 				Execution execution = pool.submit("GENERATE", "Generation of forecast training data", generation);
 				execution.await();
 				ConsoleLines lines = execution.getConsole(0);

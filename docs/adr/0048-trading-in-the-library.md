@@ -26,10 +26,10 @@ package of the user interface.
   | Package | What it holds |
   |---|---|
   | `md` | The catalog provider of its tables |
-  | `market` | The series, the bars, the slots, the sources of the quotes, the costs |
+  | `market` | The series, the bars, the slots, the sources of the quotes |
   | `indicator` | The indicators and the averages |
   | `forecast` | The forecast at a bar and the models that give it |
-  | `position` | The rules of a position |
+  | `position` | The rules of a position, and the costs of an instrument |
   | `image` | The images the agent sees |
   | `strategy` | The strategies and their sessions |
   | `training` | The datasets, and the training in Python |

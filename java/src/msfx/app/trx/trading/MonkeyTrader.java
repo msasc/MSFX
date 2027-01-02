@@ -17,9 +17,9 @@ package msfx.app.trx.trading;
 
 import java.util.Random;
 
-import msfx.app.trx.trading.position.Decision;
-import msfx.app.trx.trading.position.Side;
-import msfx.app.trx.trading.position.Trade;
+import msfx.lib.trade.position.Decision;
+import msfx.lib.trade.position.Side;
+import msfx.lib.trade.position.Trade;
 
 /**
  * A trader without any judgement, the monkey, to see what luck and the costs give

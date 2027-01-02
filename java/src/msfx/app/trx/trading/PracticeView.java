@@ -46,22 +46,23 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import msfx.app.trx.TRXTexts;
-import msfx.app.trx.chart.QuotesBarSource;
-import msfx.app.trx.chart.Series;
 import msfx.app.trx.trading.image.ImageObject;
 import msfx.app.trx.trading.image.ImagePainter;
 import msfx.app.trx.trading.image.ImagePosition;
 import msfx.app.trx.trading.image.RangeUnit;
-import msfx.app.trx.trading.position.Position;
-import msfx.app.trx.trading.position.Side;
-import msfx.app.trx.trading.position.TradingCosts;
 import msfx.app.trx.training.TaskGenerateForecastData;
 import msfx.app.trx.training.TrainingFolders;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
-import msfx.lib.db.DBEngine;
 import msfx.lib.trade.market.BarSequence;
+import msfx.lib.trade.market.QuotesBarSource;
+import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.Slots;
+import msfx.lib.trade.md.TradeDatabase;
+import msfx.lib.trade.position.Position;
+import msfx.lib.trade.position.Side;
+import msfx.lib.trade.position.TradingCosts;
+import msfx.lib.trade.position.TradingParameters;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.View;
 
@@ -255,10 +256,10 @@ abstract class PracticeView extends View {
 	/**
 	 * Completes the view and starts reading the quotes.
 	 *
-	 * @param db     The engine of the application database.
-	 * @param groups The controls of the view, by groups.
+	 * @param database The database of the trading.
+	 * @param groups   The controls of the view, by groups.
 	 */
-	final void open(DBEngine db, List<Region> groups) {
+	final void open(TradeDatabase database, List<Region> groups) {
 		Runnable place = () -> placeLines();
 		imagePane.setOnDrawn(place);
 		BorderPane layout = (BorderPane) getContent();
@@ -276,7 +277,7 @@ abstract class PracticeView extends View {
 		layout.addEventFilter(KeyEvent.KEY_PRESSED, key);
 
 		enableControls();
-		Runnable read = () -> read(db);
+		Runnable read = () -> read(database);
 		Thread thread = new Thread(read, THREAD);
 		thread.setDaemon(true);
 		thread.start();
@@ -393,12 +394,12 @@ abstract class PracticeView extends View {
 	 * Reads the quotes and prepares the session, in the background, and gives it to
 	 * the view.
 	 *
-	 * @param db The engine of the application database.
+	 * @param database The database of the trading.
 	 */
-	private void read(DBEngine db) {
+	private void read(TradeDatabase database) {
 		Prepared prepared;
 		try {
-			prepared = prepare(db);
+			prepared = prepare(database);
 		} catch (SQLException | IOException exc) {
 			String name = getClass().getName();
 			Runnable report = () -> desktop.report(name, exc);
@@ -412,15 +413,15 @@ abstract class PracticeView extends View {
 	/**
 	 * Reads the quotes and prepares a session in their training period.
 	 *
-	 * @param db The engine of the application database.
+	 * @param database The database of the trading.
 	 * @return The session, its files and its images.
 	 * @throws SQLException If the quotes can not be read.
 	 * @throws IOException  If the root of the training data, where the files are
 	 *                      written, is not found.
 	 */
-	private Prepared prepare(DBEngine db) throws SQLException, IOException {
+	private Prepared prepare(TradeDatabase database) throws SQLException, IOException {
 		Series series = choice.series();
-		QuotesBarSource source = new QuotesBarSource(db, series.serverId(), series.instrumentId(),
+		QuotesBarSource source = new QuotesBarSource(database, series.serverId(), series.instrumentId(),
 				series.timeFrameId());
 		BarSequence bars = source.readSequence();
 		long period = source.getPeriod().toMillis();

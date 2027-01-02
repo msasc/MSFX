@@ -21,15 +21,14 @@ import java.util.Random;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXApp;
 import msfx.app.trx.TRXTexts;
-import msfx.app.trx.chart.Series;
-import msfx.app.trx.chart.SeriesChooser;
 import msfx.app.trx.trading.ImageTradingView;
 import msfx.app.trx.trading.PlayerDialog;
-import msfx.app.trx.trading.TradingParameters;
 import msfx.lib.app.Session;
-import msfx.lib.db.DBEngine;
+import msfx.lib.trade.market.Series;
+import msfx.lib.trade.market.SeriesReader;
+import msfx.lib.trade.md.TradeDatabase;
+import msfx.lib.trade.position.TradingParameters;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
@@ -46,15 +45,21 @@ import msfx.lib.ui.DockManager;
 public class ActionTradeImages extends Action {
 
 	/**
+	 * The database of the trading.
+	 */
+	private final TradeDatabase database;
+	/**
 	 * What was chosen last, or null.
 	 */
 	private PlayerDialog.Choice lastChoice;
 
 	/**
-	 * @param desktop The desktop.
+	 * @param desktop  The desktop.
+	 * @param database The database of the trading.
 	 */
-	public ActionTradeImages(Desktop desktop) {
+	public ActionTradeImages(Desktop desktop, TradeDatabase database) {
 		super(desktop);
+		this.database = database;
 	}
 
 	/**
@@ -66,12 +71,11 @@ public class ActionTradeImages extends Action {
 	@Override
 	protected void perform() throws SQLException {
 		Session session = Session.getMaster();
-		DBEngine db = session.getDBEngine(TRXApp.DB_MSFX);
 		Desktop desktop = getDesktop();
 		Stage frame = desktop.getFrame();
-		List<TradingParameters> parameters = TradingParameters.readAll(db);
-		SeriesChooser chooser = new SeriesChooser(db);
-		List<Series> series = TradingParameters.findSeries(parameters, chooser.readSeries());
+		List<TradingParameters> parameters = TradingParameters.readAll(database);
+		SeriesReader reader = new SeriesReader(database);
+		List<Series> series = TradingParameters.findSeries(parameters, reader.readSeries());
 		if (series.isEmpty()) {
 			String message = session.getString(TRXTexts.Practice.NO_SERIES);
 			Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -90,7 +94,7 @@ public class ActionTradeImages extends Action {
 		Series chosen = choice.series();
 		TradingParameters costs = TradingParameters.find(parameters, chosen.serverId(), chosen.instrumentId());
 		Random random = new Random();
-		ImageTradingView view = new ImageTradingView(desktop, db, choice, costs, random);
+		ImageTradingView view = new ImageTradingView(desktop, database, choice, costs, random);
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 	}

@@ -23,20 +23,20 @@ import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Random;
 
-import msfx.app.trx.chart.Series;
 import msfx.app.trx.trading.ImageParameters;
 import msfx.app.trx.trading.PlayerDialog;
 import msfx.app.trx.trading.PracticeFiles;
 import msfx.app.trx.trading.PracticeSession;
-import msfx.app.trx.trading.TradingParameters;
-import msfx.app.trx.trading.position.Decision;
-import msfx.app.trx.trading.position.EndReason;
-import msfx.app.trx.trading.position.Side;
-import msfx.app.trx.trading.position.Trade;
-import msfx.app.trx.trading.position.TradingCosts;
 import msfx.lib.trade.market.BarSequence;
 import msfx.lib.trade.market.Bars;
+import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.Slots;
+import msfx.lib.trade.position.Decision;
+import msfx.lib.trade.position.EndReason;
+import msfx.lib.trade.position.Side;
+import msfx.lib.trade.position.Trade;
+import msfx.lib.trade.position.TradingCosts;
+import msfx.lib.trade.position.TradingParameters;
 import test.claude.Check;
 
 /**

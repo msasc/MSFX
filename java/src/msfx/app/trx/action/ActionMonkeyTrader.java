@@ -20,15 +20,14 @@ import java.util.List;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXApp;
 import msfx.app.trx.TRXTexts;
-import msfx.app.trx.chart.Series;
-import msfx.app.trx.chart.SeriesChooser;
 import msfx.app.trx.trading.MonkeyDialog;
 import msfx.app.trx.trading.MonkeyView;
-import msfx.app.trx.trading.TradingParameters;
 import msfx.lib.app.Session;
-import msfx.lib.db.DBEngine;
+import msfx.lib.trade.market.Series;
+import msfx.lib.trade.market.SeriesReader;
+import msfx.lib.trade.md.TradeDatabase;
+import msfx.lib.trade.position.TradingParameters;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
@@ -44,15 +43,21 @@ import msfx.lib.ui.DockManager;
 public class ActionMonkeyTrader extends Action {
 
 	/**
+	 * The database of the trading.
+	 */
+	private final TradeDatabase database;
+	/**
 	 * What was chosen last, or null.
 	 */
 	private MonkeyDialog.Choice lastChoice;
 
 	/**
-	 * @param desktop The desktop.
+	 * @param desktop  The desktop.
+	 * @param database The database of the trading.
 	 */
-	public ActionMonkeyTrader(Desktop desktop) {
+	public ActionMonkeyTrader(Desktop desktop, TradeDatabase database) {
 		super(desktop);
+		this.database = database;
 	}
 
 	/**
@@ -64,12 +69,11 @@ public class ActionMonkeyTrader extends Action {
 	@Override
 	protected void perform() throws SQLException {
 		Session session = Session.getMaster();
-		DBEngine db = session.getDBEngine(TRXApp.DB_MSFX);
 		Desktop desktop = getDesktop();
 		Stage frame = desktop.getFrame();
-		List<TradingParameters> parameters = TradingParameters.readAll(db);
-		SeriesChooser chooser = new SeriesChooser(db);
-		List<Series> series = TradingParameters.findSeries(parameters, chooser.readSeries());
+		List<TradingParameters> parameters = TradingParameters.readAll(database);
+		SeriesReader reader = new SeriesReader(database);
+		List<Series> series = TradingParameters.findSeries(parameters, reader.readSeries());
 		if (series.isEmpty()) {
 			String message = session.getString(TRXTexts.Practice.NO_SERIES);
 			Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -87,7 +91,7 @@ public class ActionMonkeyTrader extends Action {
 		lastChoice = choice;
 		Series chosen = choice.series();
 		TradingParameters costs = TradingParameters.find(parameters, chosen.serverId(), chosen.instrumentId());
-		MonkeyView view = new MonkeyView(desktop, db, choice, costs);
+		MonkeyView view = new MonkeyView(desktop, database, choice, costs);
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 	}

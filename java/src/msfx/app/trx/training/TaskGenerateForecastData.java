@@ -29,12 +29,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 
-import msfx.app.trx.chart.QuotesBarSource;
-import msfx.app.trx.chart.Series;
-import msfx.lib.db.DBEngine;
 import msfx.lib.task.Task;
 import msfx.lib.trade.market.BarSequence;
+import msfx.lib.trade.market.QuotesBarSource;
+import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.Slots;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.util.Dates;
 import msfx.lib.util.NumPy;
 import msfx.lib.util.json.JSONArray;
@@ -94,21 +94,21 @@ public class TaskGenerateForecastData extends Task {
 	private static final double VALIDATION_SHARE = 0.15;
 
 	/**
-	 * The engine of the application database.
+	 * The database of the trading.
 	 */
-	private final DBEngine db;
+	private final TradeDatabase database;
 	/**
 	 * The series, an instrument of a server in a time frame.
 	 */
 	private final Series series;
 
 	/**
-	 * @param db     The engine of the application database.
-	 * @param series The series, an instrument of a server in a time frame.
+	 * @param database The database of the trading.
+	 * @param series   The series, an instrument of a server in a time frame.
 	 */
-	public TaskGenerateForecastData(DBEngine db, Series series) {
+	public TaskGenerateForecastData(TradeDatabase database, Series series) {
 		super(true);
-		this.db = db;
+		this.database = database;
 		this.series = series;
 	}
 
@@ -161,7 +161,7 @@ public class TaskGenerateForecastData extends Task {
 		String serverId = series.serverId();
 		String instrumentId = series.instrumentId();
 		String timeFrameId = series.timeFrameId();
-		QuotesBarSource source = new QuotesBarSource(db, serverId, instrumentId, timeFrameId);
+		QuotesBarSource source = new QuotesBarSource(database, serverId, instrumentId, timeFrameId);
 		BarSequence sequence = source.readSequence();
 		int size = sequence.size();
 		long periodMillis = source.getPeriod().toMillis();

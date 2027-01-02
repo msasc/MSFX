@@ -29,12 +29,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import msfx.app.trx.chart.Series;
-import msfx.app.trx.trading.position.Decision;
-import msfx.app.trx.trading.position.OrdersChange;
-import msfx.app.trx.trading.position.Side;
-import msfx.app.trx.trading.position.Trade;
 import msfx.app.trx.training.TaskGenerateForecastData;
+import msfx.lib.trade.market.Series;
+import msfx.lib.trade.position.Decision;
+import msfx.lib.trade.position.OrdersChange;
+import msfx.lib.trade.position.Side;
+import msfx.lib.trade.position.Trade;
+import msfx.lib.trade.position.TradingParameters;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONObject;
 import msfx.lib.util.json.JSONWriter;

@@ -25,7 +25,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
 import msfx.lib.app.md.CatalogProviderSYS;
@@ -45,13 +44,14 @@ import msfx.lib.md.Record;
 import msfx.lib.md.Table;
 import msfx.lib.md.Types;
 import msfx.lib.md.Value;
+import msfx.lib.trade.md.CatalogProviderTrade;
 import test.claude.Check;
 import test.claude.Fixture;
 
 /**
  * Tests {@link Session}: engines by alias, ignoring case, and closing; the
  * system tables of {@link CatalogProviderSYS} and the tables of
- * {@link CatalogProviderTRX}, written but not executed; and
+ * {@link CatalogProviderTrade}, written but not executed; and
  * the localized strings, the users and the log, without database and, with
  * it, on the msfx database, with the test rows deleted before and after.
  *
@@ -147,11 +147,11 @@ public class TestSession {
 
 		section("TRX tables");
 		Catalog trx = new Catalog();
-		trx.addProvider(new CatalogProviderTRX());
+		trx.addProvider(new CatalogProviderTrade("TRX_DAT"));
 		equal("Tables of the data schema", trx.getAllTableNames("TRX_DAT").toString(),
 				"[SERVERS, INSTRUMENTS, TIME_FRAMES, QUOTES, TRADING_PARAMETERS]");
 		equal("None in the system schema", trx.getAllTableNames("TRX_SYS").toString(), "[]");
-		Table quotes = trx.getTable("TRX_DAT", CatalogProviderTRX.QUOTES);
+		Table quotes = trx.getTable("TRX_DAT", CatalogProviderTrade.QUOTES);
 		QCreateTable quotesSQLServer = new QCreateTable(Fixture.SQLSERVER, quotes);
 		StringBuilder quotesSQLServerDDL = new StringBuilder();
 		quotesSQLServerDDL.append("CREATE TABLE [TRX_DAT].[QUOTES] (");
@@ -176,7 +176,7 @@ public class TestSession {
 		quotesOracleDDL.append("ALTER TABLE \"TRX_DAT\".\"QUOTES\" ADD CONSTRAINT \"QUOTES_PK\" PRIMARY KEY ");
 		quotesOracleDDL.append("(\"SERVER_ID\", \"INSTRUMENT_ID\", \"TIME_FRAME_ID\", \"BAR_TIME\");\n");
 		equal("Quotes table, Oracle", quotesOracle.toString(), quotesOracleDDL.toString());
-		Table parameters = trx.getTable("TRX_DAT", CatalogProviderTRX.TRADING_PARAMETERS);
+		Table parameters = trx.getTable("TRX_DAT", CatalogProviderTrade.TRADING_PARAMETERS);
 		QCreateTable parametersSQLServer = new QCreateTable(Fixture.SQLSERVER, parameters);
 		StringBuilder parametersDDL = new StringBuilder();
 		parametersDDL.append("CREATE TABLE [TRX_DAT].[TRADING_PARAMETERS] (");
@@ -196,8 +196,8 @@ public class TestSession {
 		parametersDDL.append("ALTER TABLE [TRX_DAT].[TRADING_PARAMETERS] ADD CONSTRAINT [TRADING_PARAMETERS_PK] ");
 		parametersDDL.append("PRIMARY KEY CLUSTERED ([SERVER_ID], [INSTRUMENT_ID]);\n");
 		equal("Trading parameters table, SQL Server", parametersSQLServer.toString(), parametersDDL.toString());
-		Table timeFrames = trx.getTable("TRX_DAT", CatalogProviderTRX.TIME_FRAMES);
-		Column unit = timeFrames.columns().get(CatalogProviderTRX.TIME_FRAMES_UNIT);
+		Table timeFrames = trx.getTable("TRX_DAT", CatalogProviderTrade.TIME_FRAMES);
+		Column unit = timeFrames.columns().get(CatalogProviderTrade.TIME_FRAMES_UNIT);
 		equal("Units of the time frames", unit.getPossibleValues().keySet().toString(), "[M, H, D, W]");
 
 		section("Strings without system tables");

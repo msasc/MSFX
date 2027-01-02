@@ -34,9 +34,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.stage.Window;
 import msfx.app.trx.TRXTexts;
-import msfx.app.trx.chart.Series;
 import msfx.app.trx.chart.SeriesFields;
 import msfx.lib.app.Session;
+import msfx.lib.trade.market.Series;
 import msfx.lib.ui.Forms;
 
 /**

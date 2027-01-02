@@ -44,15 +44,15 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import msfx.app.trx.TRXTexts;
-import msfx.app.trx.chart.QuotesBarSource;
-import msfx.app.trx.chart.Series;
 import msfx.app.trx.trading.image.ImageObject;
 import msfx.app.trx.trading.image.ImagePainter;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
-import msfx.lib.db.DBEngine;
 import msfx.lib.trade.market.BarSequence;
+import msfx.lib.trade.market.QuotesBarSource;
+import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.Slots;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.View;
 import msfx.lib.util.Dates;
@@ -179,11 +179,11 @@ public class ImagePlayerView extends View {
 	/**
 	 * Creates the view and starts reading the quotes.
 	 *
-	 * @param desktop The desktop.
-	 * @param db      The engine of the application database.
-	 * @param choice  What the dialog prepared.
+	 * @param desktop  The desktop.
+	 * @param database The database of the trading.
+	 * @param choice   What the dialog prepared.
 	 */
-	public ImagePlayerView(Desktop desktop, DBEngine db, PlayerDialog.Choice choice) {
+	public ImagePlayerView(Desktop desktop, TradeDatabase database, PlayerDialog.Choice choice) {
 		super(createTitle(choice), new BorderPane());
 		this.desktop = desktop;
 		Session session = Session.getMaster();
@@ -207,7 +207,7 @@ public class ImagePlayerView extends View {
 
 		setDisabled(true);
 		showMessage(TRXTexts.Player.READING, STATUS);
-		Runnable read = () -> read(db, choice);
+		Runnable read = () -> read(database, choice);
 		Thread thread = new Thread(read, THREAD);
 		thread.setDaemon(true);
 		thread.start();
@@ -265,15 +265,15 @@ public class ImagePlayerView extends View {
 	 * Reads the quotes and prepares the images, in the background, and gives them
 	 * to the view.
 	 *
-	 * @param db     The engine of the application database.
-	 * @param choice What the dialog prepared.
+	 * @param database The database of the trading.
+	 * @param choice   What the dialog prepared.
 	 */
-	private void read(DBEngine db, PlayerDialog.Choice choice) {
+	private void read(TradeDatabase database, PlayerDialog.Choice choice) {
 		Series series = choice.series();
 		BarSequence sequence;
 		long millis;
 		try {
-			QuotesBarSource source = new QuotesBarSource(db, series.serverId(), series.instrumentId(),
+			QuotesBarSource source = new QuotesBarSource(database, series.serverId(), series.instrumentId(),
 					series.timeFrameId());
 			sequence = source.readSequence();
 			millis = source.getPeriod().toMillis();

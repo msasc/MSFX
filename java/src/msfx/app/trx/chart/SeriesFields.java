@@ -29,6 +29,7 @@ import javafx.scene.layout.GridPane;
 import javafx.util.StringConverter;
 import msfx.app.trx.TRXTexts;
 import msfx.lib.app.Session;
+import msfx.lib.trade.market.Series;
 
 /**
  * The fields that choose a series in a dialog: a combo box for the server, one

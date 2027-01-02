@@ -55,13 +55,13 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Transform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import msfx.app.trx.chart.Series;
 import msfx.app.trx.trading.ImageParameters;
 import msfx.app.trx.trading.ImageTradingView;
 import msfx.app.trx.trading.PlayerDialog;
-import msfx.app.trx.trading.TradingParameters;
 import msfx.lib.app.Session;
-import msfx.lib.db.DBEngine;
+import msfx.lib.trade.market.Series;
+import msfx.lib.trade.md.TradeDatabase;
+import msfx.lib.trade.position.TradingParameters;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 import msfx.lib.util.Images;
@@ -125,11 +125,11 @@ public class TestTradingViewImage extends Application {
 		stage.show();
 		path = getParameters().getRaw().get(0);
 
-		DBEngine db;
+		TradeDatabase database;
 		TradingParameters parameters;
 		try {
-			db = RunTradingParameters.createEngine();
-			List<TradingParameters> all = TradingParameters.readAll(db);
+			database = TradeFixture.connect();
+			List<TradingParameters> all = TradingParameters.readAll(database);
 			parameters = TradingParameters.find(all, "TD", "EURUSD");
 		} catch (SQLException exc) {
 			exc.printStackTrace();
@@ -139,7 +139,7 @@ public class TestTradingViewImage extends Application {
 		Series series = new Series("TD", "", "EURUSD", "", "H01", "", "");
 		PlayerDialog.Choice choice = new PlayerDialog.Choice(series, ImageParameters.PROPOSED);
 		Random random = new Random(3);
-		ImageTradingView view = new ImageTradingView(desktop, db, choice, parameters, random);
+		ImageTradingView view = new ImageTradingView(desktop, database, choice, parameters, random);
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 		content = view.getContent();

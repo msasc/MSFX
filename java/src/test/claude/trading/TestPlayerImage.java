@@ -50,13 +50,13 @@ import javafx.scene.transform.Transform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import msfx.app.trx.TRXTexts;
-import msfx.app.trx.chart.Series;
-import msfx.app.trx.chart.SeriesChooser;
 import msfx.app.trx.trading.ImageParameters;
 import msfx.app.trx.trading.ImagePlayerView;
 import msfx.app.trx.trading.PlayerDialog;
 import msfx.lib.app.Session;
-import msfx.lib.db.DBEngine;
+import msfx.lib.trade.market.Series;
+import msfx.lib.trade.market.SeriesReader;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 import msfx.lib.util.Images;
@@ -115,12 +115,12 @@ public class TestPlayerImage extends Application {
 		stage.show();
 		path = getParameters().getRaw().get(0);
 
-		DBEngine db;
+		TradeDatabase database;
 		List<Series> all;
 		try {
-			db = RunTradingParameters.createEngine();
-			SeriesChooser chooser = new SeriesChooser(db);
-			all = chooser.readSeries();
+			database = TradeFixture.connect();
+			SeriesReader reader = new SeriesReader(database);
+			all = reader.readSeries();
 		} catch (SQLException exc) {
 			exc.printStackTrace();
 			Platform.exit();
@@ -133,7 +133,7 @@ public class TestPlayerImage extends Application {
 		PlayerDialog.Choice choice = PlayerDialog.ask(stage, TRXTexts.Player.TITLE, all, find(all));
 		System.out.println(choice);
 
-		ImagePlayerView view = new ImagePlayerView(desktop, db, choice);
+		ImagePlayerView view = new ImagePlayerView(desktop, database, choice);
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 		content = view.getContent();

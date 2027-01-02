@@ -18,11 +18,9 @@ package test.claude.trading;
 import java.sql.SQLException;
 import java.util.List;
 
-import msfx.app.trx.md.CatalogProviderTRX;
-import msfx.app.trx.trading.TradingParameters;
+import msfx.app.trx.TRXApp;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.DBMetadata;
-import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.db.query.QAddColumn;
 import msfx.lib.db.query.QInsert;
 import msfx.lib.db.query.QUpdate;
@@ -31,6 +29,9 @@ import msfx.lib.md.ColumnList;
 import msfx.lib.md.Record;
 import msfx.lib.md.Table;
 import msfx.lib.md.Value;
+import msfx.lib.trade.md.CatalogProviderTrade;
+import msfx.lib.trade.md.TradeDatabase;
+import msfx.lib.trade.position.TradingParameters;
 
 /**
  * Leaves the table of the trading parameters of the local msfx database as it is
@@ -61,7 +62,8 @@ public class RunTradingParameters {
 	 * @throws SQLException If the table can not be created, written or read.
 	 */
 	public static void main(String[] args) throws SQLException {
-		DBEngine db = createEngine();
+		TradeDatabase database = TradeFixture.connect();
+		DBEngine db = database.getEngine();
 		try {
 			List<Table> created = db.createMissingTables();
 			for (Table table : created) {
@@ -70,12 +72,12 @@ public class RunTradingParameters {
 				msg.append(table.getName());
 				System.out.println(msg);
 			}
-			addCommission(db);
-			List<TradingParameters> before = TradingParameters.readAll(db);
+			addCommission(database);
+			List<TradingParameters> before = TradingParameters.readAll(database);
 			print("Before:", before);
 			TradingParameters found = TradingParameters.find(before, SERVER, INSTRUMENT);
-			write(db, found != null);
-			List<TradingParameters> after = TradingParameters.readAll(db);
+			write(database, found != null);
+			List<TradingParameters> after = TradingParameters.readAll(database);
 			print("After:", after);
 		} finally {
 			db.close();
@@ -83,37 +85,25 @@ public class RunTradingParameters {
 	}
 
 	/**
-	 * @return The engine of the local msfx database, with the catalog of the data
-	 *         of TRX.
-	 * @throws SQLException If it can not connect.
-	 */
-	static DBEngine createEngine() throws SQLException {
-		DBEngine db = new DBEngineSQLServer();
-		db.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
-		db.addSchema(CatalogProviderTRX.SCHEMA_DAT);
-		db.getCatalog().addProvider(new CatalogProviderTRX());
-		return db;
-	}
-
-	/**
 	 * Adds the column of the commission if the table does not have it: the startup
 	 * creates missing tables, and does not change those that exist.
 	 *
-	 * @param db The engine.
+	 * @param database The database of the trading.
 	 * @throws SQLException If the table can not be read or changed.
 	 */
-	private static void addCommission(DBEngine db) throws SQLException {
-		Table table = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.TRADING_PARAMETERS);
+	private static void addCommission(TradeDatabase database) throws SQLException {
+		DBEngine db = database.getEngine();
+		Table table = database.getTable(CatalogProviderTrade.TRADING_PARAMETERS);
 		DBMetadata metadata = new DBMetadata(db);
-		List<Record> existing = metadata.getColumns(CatalogProviderTRX.SCHEMA_DAT,
-				CatalogProviderTRX.TRADING_PARAMETERS);
+		List<Record> existing = metadata.getColumns(TRXApp.SCHEMA_DAT,
+				CatalogProviderTrade.TRADING_PARAMETERS);
 		for (Record one : existing) {
 			String name = one.getValue(DBMetadata.COLUMN_NAME).getString();
-			if (CatalogProviderTRX.TRADING_PARAMETERS_COMMISSION.equalsIgnoreCase(name)) {
+			if (CatalogProviderTrade.TRADING_PARAMETERS_COMMISSION.equalsIgnoreCase(name)) {
 				return;
 			}
 		}
-		Column column = table.columns().get(CatalogProviderTRX.TRADING_PARAMETERS_COMMISSION);
+		Column column = table.columns().get(CatalogProviderTrade.TRADING_PARAMETERS_COMMISSION);
 		QAddColumn add = new QAddColumn(db, table, column);
 		System.out.println(add);
 		add.execute();
@@ -135,21 +125,22 @@ public class RunTradingParameters {
 	/**
 	 * Writes the row of EURUSD.
 	 *
-	 * @param db     The engine.
-	 * @param exists Whether the row exists, to update it instead of inserting it.
+	 * @param database The database of the trading.
+	 * @param exists   Whether the row exists, to update it instead of inserting it.
 	 * @throws SQLException If the row can not be written.
 	 */
-	private static void write(DBEngine db, boolean exists) throws SQLException {
-		Table table = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.TRADING_PARAMETERS);
+	private static void write(TradeDatabase database, boolean exists) throws SQLException {
+		DBEngine db = database.getEngine();
+		Table table = database.getTable(CatalogProviderTrade.TRADING_PARAMETERS);
 		ColumnList columns = table.columns();
 		Value[] values = new Value[columns.size()];
-		values[columns.indexOf(CatalogProviderTRX.SERVER_ID)] = new Value(SERVER);
-		values[columns.indexOf(CatalogProviderTRX.INSTRUMENT_ID)] = new Value(INSTRUMENT);
-		values[columns.indexOf(CatalogProviderTRX.TRADING_PARAMETERS_SPREAD)] = new Value(0.5);
-		values[columns.indexOf(CatalogProviderTRX.TRADING_PARAMETERS_SLIPPAGE)] = new Value(0.5);
-		values[columns.indexOf(CatalogProviderTRX.TRADING_PARAMETERS_SWAP_LONG)] = new Value(0.5);
-		values[columns.indexOf(CatalogProviderTRX.TRADING_PARAMETERS_SWAP_SHORT)] = new Value(0.5);
-		values[columns.indexOf(CatalogProviderTRX.TRADING_PARAMETERS_COMMISSION)] = new Value(0.35);
+		values[columns.indexOf(CatalogProviderTrade.SERVER_ID)] = new Value(SERVER);
+		values[columns.indexOf(CatalogProviderTrade.INSTRUMENT_ID)] = new Value(INSTRUMENT);
+		values[columns.indexOf(CatalogProviderTrade.TRADING_PARAMETERS_SPREAD)] = new Value(0.5);
+		values[columns.indexOf(CatalogProviderTrade.TRADING_PARAMETERS_SLIPPAGE)] = new Value(0.5);
+		values[columns.indexOf(CatalogProviderTrade.TRADING_PARAMETERS_SWAP_LONG)] = new Value(0.5);
+		values[columns.indexOf(CatalogProviderTrade.TRADING_PARAMETERS_SWAP_SHORT)] = new Value(0.5);
+		values[columns.indexOf(CatalogProviderTrade.TRADING_PARAMETERS_COMMISSION)] = new Value(0.35);
 		Record record = new Record(columns, values);
 		int written;
 		if (exists) {

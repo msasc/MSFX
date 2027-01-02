@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.chart;
+package msfx.lib.trade.market;
 
 import java.sql.SQLException;
 import java.time.Duration;
@@ -21,7 +21,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.LongStream;
 
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.query.Logical;
 import msfx.lib.db.query.QSelect;
@@ -33,10 +32,8 @@ import msfx.lib.md.Record;
 import msfx.lib.md.Table;
 import msfx.lib.md.Types;
 import msfx.lib.md.Value;
-import msfx.lib.trade.market.BarSequence;
-import msfx.lib.trade.market.BarSource;
-import msfx.lib.trade.market.Bars;
-import msfx.lib.trade.market.Slots;
+import msfx.lib.trade.md.CatalogProviderTrade;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.util.Dates;
 
 /**
@@ -58,7 +55,7 @@ public class QuotesBarSource implements BarSource {
 	private static final String TIME = "BOUND_TIME";
 
 	/**
-	 * The engine of the application database.
+	 * The engine of the database.
 	 */
 	private final DBEngine db;
 	/**
@@ -90,38 +87,41 @@ public class QuotesBarSource implements BarSource {
 	 * Creates the source, reading the unit and the size of the time frame and
 	 * the decimals of the prices of the instrument.
 	 *
-	 * @param db           The engine of the application database.
+	 * @param database     The database of the trading.
 	 * @param serverId     The code of the server.
 	 * @param instrumentId The code of the instrument.
 	 * @param timeFrameId  The code of the time frame.
 	 * @throws SQLException If the time frame or the instrument can not be read
 	 *                      or does not exist.
 	 */
-	public QuotesBarSource(DBEngine db, String serverId, String instrumentId, String timeFrameId) throws SQLException {
-		this.db = db;
-		this.quotes = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.QUOTES);
+	public QuotesBarSource(TradeDatabase database, String serverId, String instrumentId, String timeFrameId)
+			throws SQLException {
+		this.db = database.getEngine();
+		this.quotes = database.getTable(CatalogProviderTrade.QUOTES);
 		this.serverId = new Value(serverId);
 		this.instrumentId = new Value(instrumentId);
 		this.timeFrameId = new Value(timeFrameId);
-		this.period = readPeriod(timeFrameId);
-		this.priceDecimals = readPriceDecimals(serverId, instrumentId);
+		Table timeFrames = database.getTable(CatalogProviderTrade.TIME_FRAMES);
+		this.period = readPeriod(timeFrames, timeFrameId);
+		Table instruments = database.getTable(CatalogProviderTrade.INSTRUMENTS);
+		this.priceDecimals = readPriceDecimals(instruments, serverId, instrumentId);
 	}
 
 	/**
 	 * Reads the number of decimals of the prices of the instrument.
 	 *
-	 * @param server     The code of the server.
-	 * @param instrument The code of the instrument.
+	 * @param instruments The table of the instruments.
+	 * @param server      The code of the server.
+	 * @param instrument  The code of the instrument.
 	 * @return The decimals.
 	 * @throws SQLException If the instrument can not be read or does not exist.
 	 */
-	private int readPriceDecimals(String server, String instrument) throws SQLException {
-		Table instruments = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.INSTRUMENTS);
+	private int readPriceDecimals(Table instruments, String server, String instrument) throws SQLException {
 		ColumnList columns = instruments.columns();
-		Column decimalsColumn = columns.get(CatalogProviderTRX.INSTRUMENTS_PRICE_DECIMALS);
+		Column decimalsColumn = columns.get(CatalogProviderTrade.INSTRUMENTS_PRICE_DECIMALS);
 		QSelect select = new QSelect(db);
 		select.from(instruments, "I");
-		select.addColumn("I.PRICE_DECIMALS", CatalogProviderTRX.INSTRUMENTS_PRICE_DECIMALS, decimalsColumn);
+		select.addColumn("I.PRICE_DECIMALS", CatalogProviderTrade.INSTRUMENTS_PRICE_DECIMALS, decimalsColumn);
 		QWhere where = select.getWhere();
 		where.cond("I.SERVER_ID = ?", serverId);
 		where.cond(Logical.AND, "I.INSTRUMENT_ID = ?", instrumentId);
@@ -144,19 +144,19 @@ public class QuotesBarSource implements BarSource {
 	/**
 	 * Reads the period of a time frame from its unit and size.
 	 *
-	 * @param id The code of the time frame.
+	 * @param timeFrames The table of the time frames.
+	 * @param id         The code of the time frame.
 	 * @return The period.
 	 * @throws SQLException If the time frame can not be read or does not exist.
 	 */
-	private Duration readPeriod(String id) throws SQLException {
-		Table timeFrames = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.TIME_FRAMES);
+	private Duration readPeriod(Table timeFrames, String id) throws SQLException {
 		ColumnList columns = timeFrames.columns();
-		Column unitColumn = columns.get(CatalogProviderTRX.TIME_FRAMES_UNIT);
-		Column sizeColumn = columns.get(CatalogProviderTRX.TIME_FRAMES_SIZE);
+		Column unitColumn = columns.get(CatalogProviderTrade.TIME_FRAMES_UNIT);
+		Column sizeColumn = columns.get(CatalogProviderTrade.TIME_FRAMES_SIZE);
 		QSelect select = new QSelect(db);
 		select.from(timeFrames, "T");
-		select.addColumn("T.UNIT", CatalogProviderTRX.TIME_FRAMES_UNIT, unitColumn);
-		select.addColumn("T.SIZE", CatalogProviderTRX.TIME_FRAMES_SIZE, sizeColumn);
+		select.addColumn("T.UNIT", CatalogProviderTrade.TIME_FRAMES_UNIT, unitColumn);
+		select.addColumn("T.SIZE", CatalogProviderTrade.TIME_FRAMES_SIZE, sizeColumn);
 		QWhere where = select.getWhere();
 		where.cond("T.TIME_FRAME_ID = ?", timeFrameId);
 		List<Record> records = select.readList();
@@ -173,13 +173,13 @@ public class QuotesBarSource implements BarSource {
 		String unit = unitValue.getString();
 		int size = sizeValue.getInteger();
 		Duration duration = switch (unit) {
-			case CatalogProviderTRX.UNIT_MINUTE:
+			case CatalogProviderTrade.UNIT_MINUTE:
 				yield Duration.ofMinutes(size);
-			case CatalogProviderTRX.UNIT_HOUR:
+			case CatalogProviderTrade.UNIT_HOUR:
 				yield Duration.ofHours(size);
-			case CatalogProviderTRX.UNIT_DAY:
+			case CatalogProviderTrade.UNIT_DAY:
 				yield Duration.ofDays(size);
-			case CatalogProviderTRX.UNIT_WEEK:
+			case CatalogProviderTrade.UNIT_WEEK:
 				yield Duration.ofDays(7L * size);
 			default: {
 				StringBuilder msg = new StringBuilder();
@@ -269,13 +269,13 @@ public class QuotesBarSource implements BarSource {
 	@Override
 	public long[] readTimes() throws SQLException {
 		ColumnList columns = quotes.columns();
-		Column timeColumn = columns.get(CatalogProviderTRX.QUOTES_BAR_TIME);
+		Column timeColumn = columns.get(CatalogProviderTrade.QUOTES_BAR_TIME);
 		QSelect select = new QSelect(db);
 		select.from(quotes, ALIAS);
-		select.addColumn("Q.BAR_TIME", CatalogProviderTRX.QUOTES_BAR_TIME, timeColumn);
+		select.addColumn("Q.BAR_TIME", CatalogProviderTrade.QUOTES_BAR_TIME, timeColumn);
 		QWhere where = select.getWhere();
 		addSeries(where);
-		select.orderBy(CatalogProviderTRX.QUOTES_BAR_TIME);
+		select.orderBy(CatalogProviderTrade.QUOTES_BAR_TIME);
 		LongStream.Builder times = LongStream.builder();
 		QSelect.Callback addTime = rs -> {
 			Value[] values = select.getValues(rs);
@@ -328,18 +328,18 @@ public class QuotesBarSource implements BarSource {
 	@Override
 	public void readBars(Bars bars) throws SQLException {
 		ColumnList columns = quotes.columns();
-		Column timeColumn = columns.get(CatalogProviderTRX.QUOTES_BAR_TIME);
-		Column openColumn = columns.get(CatalogProviderTRX.QUOTES_OPEN);
-		Column highColumn = columns.get(CatalogProviderTRX.QUOTES_HIGH);
-		Column lowColumn = columns.get(CatalogProviderTRX.QUOTES_LOW);
-		Column closeColumn = columns.get(CatalogProviderTRX.QUOTES_CLOSE);
+		Column timeColumn = columns.get(CatalogProviderTrade.QUOTES_BAR_TIME);
+		Column openColumn = columns.get(CatalogProviderTrade.QUOTES_OPEN);
+		Column highColumn = columns.get(CatalogProviderTrade.QUOTES_HIGH);
+		Column lowColumn = columns.get(CatalogProviderTrade.QUOTES_LOW);
+		Column closeColumn = columns.get(CatalogProviderTrade.QUOTES_CLOSE);
 		QSelect select = new QSelect(db);
 		select.from(quotes, ALIAS);
-		select.addColumn("Q.BAR_TIME", CatalogProviderTRX.QUOTES_BAR_TIME, timeColumn);
-		select.addColumn("Q.OPEN", CatalogProviderTRX.QUOTES_OPEN, openColumn);
-		select.addColumn("Q.HIGH", CatalogProviderTRX.QUOTES_HIGH, highColumn);
-		select.addColumn("Q.LOW", CatalogProviderTRX.QUOTES_LOW, lowColumn);
-		select.addColumn("Q.CLOSE", CatalogProviderTRX.QUOTES_CLOSE, closeColumn);
+		select.addColumn("Q.BAR_TIME", CatalogProviderTrade.QUOTES_BAR_TIME, timeColumn);
+		select.addColumn("Q.OPEN", CatalogProviderTrade.QUOTES_OPEN, openColumn);
+		select.addColumn("Q.HIGH", CatalogProviderTrade.QUOTES_HIGH, highColumn);
+		select.addColumn("Q.LOW", CatalogProviderTrade.QUOTES_LOW, lowColumn);
+		select.addColumn("Q.CLOSE", CatalogProviderTrade.QUOTES_CLOSE, closeColumn);
 		QWhere where = select.getWhere();
 		addSeries(where);
 		long fromMillis = bars.getFromTime();

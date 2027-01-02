@@ -20,20 +20,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import msfx.app.trx.chart.QuotesBarSource;
-import msfx.app.trx.chart.Series;
-import msfx.app.trx.chart.SeriesChooser;
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.app.trx.training.ModelCatalog;
 import msfx.lib.db.DBEngine;
-import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.trade.forecast.Forecast;
 import msfx.lib.trade.forecast.ForecastModel;
 import msfx.lib.trade.forecast.Forecaster;
+import msfx.lib.trade.market.QuotesBarSource;
+import msfx.lib.trade.market.Series;
+import msfx.lib.trade.market.SeriesReader;
 import msfx.lib.trade.market.Slots;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONEntry;
 import msfx.lib.util.json.JSONObject;
+import test.claude.trading.TradeFixture;
 
 /**
  * Checks the whole chain of a forecast between Java and Python, on the local
@@ -62,18 +62,16 @@ public class CheckForecastChain {
 	 * @throws Exception If the models, the bars or the contracts can not be read.
 	 */
 	public static void main(String[] args) throws Exception {
-		DBEngine db = new DBEngineSQLServer();
-		db.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
-		db.addSchema(CatalogProviderTRX.SCHEMA_DAT);
-		db.getCatalog().addProvider(new CatalogProviderTRX());
+		TradeDatabase database = TradeFixture.connect();
+		DBEngine db = database.getEngine();
 		boolean passed = true;
 		int checked = 0;
 		try {
-			SeriesChooser chooser = new SeriesChooser(db);
-			List<Series> all = chooser.readSeries();
+			SeriesReader reader = new SeriesReader(database);
+			List<Series> all = reader.readSeries();
 			ModelCatalog catalog = new ModelCatalog();
 			for (Series series : all) {
-				checked += checkSeries(db, catalog, series);
+				checked += checkSeries(database, catalog, series);
 			}
 			if (checked == 0) {
 				System.out.println("No models of any series: FAILED");
@@ -91,16 +89,16 @@ public class CheckForecastChain {
 	/**
 	 * Checks the samples of every model of a series.
 	 *
-	 * @param db      The engine of the database.
-	 * @param catalog The catalog of the models.
-	 * @param series  The series.
+	 * @param database The database of the trading.
+	 * @param catalog  The catalog of the models.
+	 * @param series   The series.
 	 * @return The number of models checked.
 	 * @throws Exception             If the models, the bars or the contracts can
 	 *                               not be read.
 	 * @throws IllegalStateException If a sample differs, after printing every
 	 *                               sample of the series.
 	 */
-	private static int checkSeries(DBEngine db, ModelCatalog catalog, Series series) throws Exception {
+	private static int checkSeries(TradeDatabase database, ModelCatalog catalog, Series series) throws Exception {
 		String serverId = series.serverId();
 		String instrumentId = series.instrumentId();
 		String timeFrameId = series.timeFrameId();
@@ -117,7 +115,7 @@ public class CheckForecastChain {
 		if (listed.isEmpty()) {
 			return 0;
 		}
-		QuotesBarSource source = new QuotesBarSource(db, serverId, instrumentId, timeFrameId);
+		QuotesBarSource source = new QuotesBarSource(database, serverId, instrumentId, timeFrameId);
 		long period = source.getPeriod().toMillis();
 		long seriesFirstSlot = Slots.slotOf(source.getFirstTime(), period);
 		long seriesLastSlot = Slots.slotOf(source.getLastTime(), period);

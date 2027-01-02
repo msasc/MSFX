@@ -18,7 +18,6 @@ package msfx.app.trx.action.tmp;
 import java.sql.SQLException;
 import java.util.List;
 
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.query.QSaveBatch;
 import msfx.lib.md.ColumnList;
@@ -26,6 +25,8 @@ import msfx.lib.md.Record;
 import msfx.lib.md.Table;
 import msfx.lib.md.Value;
 import msfx.lib.task.Task;
+import msfx.lib.trade.md.CatalogProviderTrade;
+import msfx.lib.trade.md.TradeDatabase;
 
 /**
  * Writes the rows of the test server in the reference tables: the server, the
@@ -47,9 +48,9 @@ class TaskUploadReferences extends Task {
 	 * The units of the time frames, in the order of the codes.
 	 */
 	private static final String[] TIME_FRAME_UNITS = {
-			CatalogProviderTRX.UNIT_MINUTE, CatalogProviderTRX.UNIT_MINUTE, CatalogProviderTRX.UNIT_MINUTE,
-			CatalogProviderTRX.UNIT_MINUTE, CatalogProviderTRX.UNIT_HOUR, CatalogProviderTRX.UNIT_HOUR,
-			CatalogProviderTRX.UNIT_DAY, CatalogProviderTRX.UNIT_WEEK };
+			CatalogProviderTrade.UNIT_MINUTE, CatalogProviderTrade.UNIT_MINUTE, CatalogProviderTrade.UNIT_MINUTE,
+			CatalogProviderTrade.UNIT_MINUTE, CatalogProviderTrade.UNIT_HOUR, CatalogProviderTrade.UNIT_HOUR,
+			CatalogProviderTrade.UNIT_DAY, CatalogProviderTrade.UNIT_WEEK };
 	/**
 	 * The sizes of the time frames, in the order of the codes.
 	 */
@@ -65,17 +66,22 @@ class TaskUploadReferences extends Task {
 	 */
 	private final DBEngine db;
 	/**
+	 * The database of the trading.
+	 */
+	private final TradeDatabase database;
+	/**
 	 * The instruments of the test server.
 	 */
 	private final List<TestInstrument> instruments;
 
 	/**
-	 * @param db          The engine of the application database.
+	 * @param database    The database of the trading.
 	 * @param instruments The instruments of the test server.
 	 */
-	TaskUploadReferences(DBEngine db, List<TestInstrument> instruments) {
+	TaskUploadReferences(TradeDatabase database, List<TestInstrument> instruments) {
 		super(true);
-		this.db = db;
+		this.database = database;
+		this.db = database.getEngine();
 		this.instruments = instruments;
 	}
 
@@ -107,10 +113,10 @@ class TaskUploadReferences extends Task {
 	 * @throws SQLException If the row can not be saved.
 	 */
 	private void saveServer() throws SQLException {
-		Table table = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.SERVERS);
+		Table table = database.getTable(CatalogProviderTrade.SERVERS);
 		ColumnList columns = table.columns();
-		int idIndex = columns.indexOf(CatalogProviderTRX.SERVER_ID);
-		int descriptionIndex = columns.indexOf(CatalogProviderTRX.SERVERS_DESCRIPTION);
+		int idIndex = columns.indexOf(CatalogProviderTrade.SERVER_ID);
+		int descriptionIndex = columns.indexOf(CatalogProviderTrade.SERVERS_DESCRIPTION);
 		Value[] values = new Value[columns.size()];
 		values[idIndex] = new Value(ActionUploadTestServer.SERVER_ID);
 		values[descriptionIndex] = new Value(ActionUploadTestServer.SERVER_NAME);
@@ -126,7 +132,7 @@ class TaskUploadReferences extends Task {
 	 * @throws SQLException If a row can not be saved.
 	 */
 	private void saveTimeFrames() throws SQLException {
-		Table table = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.TIME_FRAMES);
+		Table table = database.getTable(CatalogProviderTrade.TIME_FRAMES);
 		ColumnList columns = table.columns();
 		try (QSaveBatch batch = new QSaveBatch(db)) {
 			for (int i = 0; i < TIME_FRAME_IDS.length; i++) {
@@ -148,10 +154,10 @@ class TaskUploadReferences extends Task {
 	 * @return The record.
 	 */
 	private static Record timeFrame(ColumnList columns, String id, String unit, int size, String description) {
-		int idIndex = columns.indexOf(CatalogProviderTRX.TIME_FRAME_ID);
-		int unitIndex = columns.indexOf(CatalogProviderTRX.TIME_FRAMES_UNIT);
-		int sizeIndex = columns.indexOf(CatalogProviderTRX.TIME_FRAMES_SIZE);
-		int descriptionIndex = columns.indexOf(CatalogProviderTRX.TIME_FRAMES_DESCRIPTION);
+		int idIndex = columns.indexOf(CatalogProviderTrade.TIME_FRAME_ID);
+		int unitIndex = columns.indexOf(CatalogProviderTrade.TIME_FRAMES_UNIT);
+		int sizeIndex = columns.indexOf(CatalogProviderTrade.TIME_FRAMES_SIZE);
+		int descriptionIndex = columns.indexOf(CatalogProviderTrade.TIME_FRAMES_DESCRIPTION);
 		Value[] values = new Value[columns.size()];
 		values[idIndex] = new Value(id);
 		values[unitIndex] = new Value(unit);
@@ -167,15 +173,15 @@ class TaskUploadReferences extends Task {
 	 * @throws SQLException If a row can not be saved.
 	 */
 	private void saveInstruments() throws SQLException {
-		Table table = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.INSTRUMENTS);
+		Table table = database.getTable(CatalogProviderTrade.INSTRUMENTS);
 		ColumnList columns = table.columns();
-		int serverIndex = columns.indexOf(CatalogProviderTRX.SERVER_ID);
-		int idIndex = columns.indexOf(CatalogProviderTRX.INSTRUMENT_ID);
-		int serverKeyIndex = columns.indexOf(CatalogProviderTRX.INSTRUMENTS_SERVER_KEY);
-		int descriptionIndex = columns.indexOf(CatalogProviderTRX.INSTRUMENTS_DESCRIPTION);
-		int typeIndex = columns.indexOf(CatalogProviderTRX.INSTRUMENTS_INSTRUMENT_TYPE);
-		int priceDecimalsIndex = columns.indexOf(CatalogProviderTRX.INSTRUMENTS_PRICE_DECIMALS);
-		int pipDecimalsIndex = columns.indexOf(CatalogProviderTRX.INSTRUMENTS_PIP_DECIMALS);
+		int serverIndex = columns.indexOf(CatalogProviderTrade.SERVER_ID);
+		int idIndex = columns.indexOf(CatalogProviderTrade.INSTRUMENT_ID);
+		int serverKeyIndex = columns.indexOf(CatalogProviderTrade.INSTRUMENTS_SERVER_KEY);
+		int descriptionIndex = columns.indexOf(CatalogProviderTrade.INSTRUMENTS_DESCRIPTION);
+		int typeIndex = columns.indexOf(CatalogProviderTrade.INSTRUMENTS_INSTRUMENT_TYPE);
+		int priceDecimalsIndex = columns.indexOf(CatalogProviderTrade.INSTRUMENTS_PRICE_DECIMALS);
+		int pipDecimalsIndex = columns.indexOf(CatalogProviderTrade.INSTRUMENTS_PIP_DECIMALS);
 		Value server = new Value(ActionUploadTestServer.SERVER_ID);
 		try (QSaveBatch batch = new QSaveBatch(db)) {
 			for (TestInstrument instrument : instruments) {

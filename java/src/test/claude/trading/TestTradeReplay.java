@@ -20,19 +20,19 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-import msfx.app.trx.trading.TradingParameters;
-import msfx.app.trx.trading.position.Decision;
-import msfx.app.trx.trading.position.EndReason;
-import msfx.app.trx.trading.position.OrdersChange;
-import msfx.app.trx.trading.position.Position;
-import msfx.app.trx.trading.position.Side;
-import msfx.app.trx.trading.position.Trade;
-import msfx.app.trx.trading.position.TradeReplay;
-import msfx.app.trx.trading.position.TradingCosts;
-import msfx.app.trx.trading.position.TradingNights;
 import msfx.lib.trade.market.BarSequence;
 import msfx.lib.trade.market.Bars;
 import msfx.lib.trade.market.Slots;
+import msfx.lib.trade.position.Decision;
+import msfx.lib.trade.position.EndReason;
+import msfx.lib.trade.position.OrdersChange;
+import msfx.lib.trade.position.Position;
+import msfx.lib.trade.position.Side;
+import msfx.lib.trade.position.Trade;
+import msfx.lib.trade.position.TradeReplay;
+import msfx.lib.trade.position.TradingCosts;
+import msfx.lib.trade.position.TradingNights;
+import msfx.lib.trade.position.TradingParameters;
 import test.claude.Check;
 
 /**

@@ -13,7 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.chart;
+package msfx.lib.trade.market;
+
+import msfx.lib.trade.md.CatalogProviderTrade;
 
 /**
  * A series of quotes that can be charted: an instrument of a server in a time
@@ -25,7 +27,7 @@ package msfx.app.trx.chart;
  * @param instrumentDescription The description of the instrument.
  * @param timeFrameId           The code of the time frame.
  * @param timeFrameUnit         The unit of the time frame, one of the units of
- *                              <code>CatalogProviderTRX</code>, like M or H.
+ *                              {@link CatalogProviderTrade}, like M or H.
  * @param timeFrameDescription  The description of the time frame.
  * @author Miquel Sas
  */

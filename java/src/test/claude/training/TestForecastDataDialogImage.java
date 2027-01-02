@@ -43,10 +43,10 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.transform.Transform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import msfx.app.trx.chart.Series;
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.app.trx.training.ForecastDataDialog;
 import msfx.lib.app.Session;
+import msfx.lib.trade.market.Series;
+import msfx.lib.trade.md.CatalogProviderTrade;
 import msfx.lib.util.Images;
 
 /**
@@ -98,8 +98,8 @@ public class TestForecastDataDialogImage extends Application {
 		}));
 		steps.play();
 		List<Series> series = new ArrayList<>();
-		String minute = CatalogProviderTRX.UNIT_MINUTE;
-		String hour = CatalogProviderTRX.UNIT_HOUR;
+		String minute = CatalogProviderTrade.UNIT_MINUTE;
+		String hour = CatalogProviderTrade.UNIT_HOUR;
 		series.add(new Series("TD", "Test data", "EURUSD", "Euro against US dollar", "M30", minute, "30 minutes"));
 		series.add(new Series("TD", "Test data", "EURUSD", "Euro against US dollar", "H01", hour, "1 hour"));
 		series.add(new Series("TD", "Test data", "SP500", "US 500 index", "M30", minute, "30 minutes"));

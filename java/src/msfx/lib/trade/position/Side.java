@@ -13,17 +13,40 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.trading.position;
+package msfx.lib.trade.position;
 
 /**
- * A change of the orders of a position.
- *
- * @param index      The bar from whose open they work.
- * @param time       Its start, in milliseconds since the epoch.
- * @param stopLoss   The price of the stop loss from then on.
- * @param stopProfit The price of the stop profit from then on.
+ * The side of a position. Its sign lets each formula of the rules be written
+ * once for both.
  *
  * @author Miquel Sas
  */
-public record OrdersChange(int index, long time, double stopLoss, double stopProfit) {
+public enum Side {
+	/**
+	 * Bought: it wins when the price goes up.
+	 */
+	LONG(1),
+	/**
+	 * Sold: it wins when the price goes down.
+	 */
+	SHORT(-1);
+
+	/**
+	 * The sign.
+	 */
+	private final int sign;
+
+	/**
+	 * @param sign The sign.
+	 */
+	private Side(int sign) {
+		this.sign = sign;
+	}
+
+	/**
+	 * @return The sign, 1 long and -1 short.
+	 */
+	public int getSign() {
+		return sign;
+	}
 }

@@ -13,27 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.trading;
+package msfx.lib.trade.position;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-import msfx.app.trx.chart.Series;
-import msfx.app.trx.md.CatalogProviderTRX;
-import msfx.app.trx.trading.position.TradingCosts;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.query.QSelect;
 import msfx.lib.md.Column;
 import msfx.lib.md.ColumnList;
 import msfx.lib.md.Record;
 import msfx.lib.md.Table;
+import msfx.lib.trade.market.Series;
+import msfx.lib.trade.md.CatalogProviderTrade;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.util.json.JSONObject;
 
 /**
  * The costs of trading an instrument of a server, in points, as the table
- * {@link CatalogProviderTRX#TRADING_PARAMETERS} keeps them, with the price of a
+ * {@link CatalogProviderTrade#TRADING_PARAMETERS} keeps them, with the price of a
  * point: a pip in forex, a unit of the price in the rest.
  *
  * @param serverId     The code of the server.
@@ -56,34 +56,35 @@ public record TradingParameters(String serverId, String instrumentId, double spr
 	/**
 	 * Reads the parameters of every instrument that has them.
 	 *
-	 * @param db The engine of the application database.
+	 * @param database The database of the trading.
 	 * @return The parameters, ordered by server and instrument.
 	 * @throws SQLException If the tables can not be read.
 	 */
-	public static List<TradingParameters> readAll(DBEngine db) throws SQLException {
-		Table table = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.TRADING_PARAMETERS);
-		Table instruments = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.INSTRUMENTS);
+	public static List<TradingParameters> readAll(TradeDatabase database) throws SQLException {
+		DBEngine db = database.getEngine();
+		Table table = database.getTable(CatalogProviderTrade.TRADING_PARAMETERS);
+		Table instruments = database.getTable(CatalogProviderTrade.INSTRUMENTS);
 		ColumnList columns = table.columns();
-		Column serverColumn = columns.get(CatalogProviderTRX.SERVER_ID);
-		Column instrumentColumn = columns.get(CatalogProviderTRX.INSTRUMENT_ID);
-		Column spreadColumn = columns.get(CatalogProviderTRX.TRADING_PARAMETERS_SPREAD);
-		Column slippageColumn = columns.get(CatalogProviderTRX.TRADING_PARAMETERS_SLIPPAGE);
-		Column swapLongColumn = columns.get(CatalogProviderTRX.TRADING_PARAMETERS_SWAP_LONG);
-		Column swapShortColumn = columns.get(CatalogProviderTRX.TRADING_PARAMETERS_SWAP_SHORT);
-		Column commissionColumn = columns.get(CatalogProviderTRX.TRADING_PARAMETERS_COMMISSION);
-		Column pipColumn = instruments.columns().get(CatalogProviderTRX.INSTRUMENTS_PIP_DECIMALS);
+		Column serverColumn = columns.get(CatalogProviderTrade.SERVER_ID);
+		Column instrumentColumn = columns.get(CatalogProviderTrade.INSTRUMENT_ID);
+		Column spreadColumn = columns.get(CatalogProviderTrade.TRADING_PARAMETERS_SPREAD);
+		Column slippageColumn = columns.get(CatalogProviderTrade.TRADING_PARAMETERS_SLIPPAGE);
+		Column swapLongColumn = columns.get(CatalogProviderTrade.TRADING_PARAMETERS_SWAP_LONG);
+		Column swapShortColumn = columns.get(CatalogProviderTrade.TRADING_PARAMETERS_SWAP_SHORT);
+		Column commissionColumn = columns.get(CatalogProviderTrade.TRADING_PARAMETERS_COMMISSION);
+		Column pipColumn = instruments.columns().get(CatalogProviderTrade.INSTRUMENTS_PIP_DECIMALS);
 		QSelect select = new QSelect(db);
 		select.from(table, "P");
 		select.innerJoin(instruments, "I", "P.SERVER_ID = I.SERVER_ID AND P.INSTRUMENT_ID = I.INSTRUMENT_ID");
-		select.addColumn("P.SERVER_ID", CatalogProviderTRX.SERVER_ID, serverColumn);
-		select.addColumn("P.INSTRUMENT_ID", CatalogProviderTRX.INSTRUMENT_ID, instrumentColumn);
-		select.addColumn("P.SPREAD", CatalogProviderTRX.TRADING_PARAMETERS_SPREAD, spreadColumn);
-		select.addColumn("P.SLIPPAGE", CatalogProviderTRX.TRADING_PARAMETERS_SLIPPAGE, slippageColumn);
-		select.addColumn("P.SWAP_LONG", CatalogProviderTRX.TRADING_PARAMETERS_SWAP_LONG, swapLongColumn);
-		select.addColumn("P.SWAP_SHORT", CatalogProviderTRX.TRADING_PARAMETERS_SWAP_SHORT, swapShortColumn);
-		select.addColumn("P.COMMISSION", CatalogProviderTRX.TRADING_PARAMETERS_COMMISSION, commissionColumn);
-		select.addColumn("I.PIP_DECIMALS", CatalogProviderTRX.INSTRUMENTS_PIP_DECIMALS, pipColumn);
-		select.orderBy(CatalogProviderTRX.SERVER_ID, CatalogProviderTRX.INSTRUMENT_ID);
+		select.addColumn("P.SERVER_ID", CatalogProviderTrade.SERVER_ID, serverColumn);
+		select.addColumn("P.INSTRUMENT_ID", CatalogProviderTrade.INSTRUMENT_ID, instrumentColumn);
+		select.addColumn("P.SPREAD", CatalogProviderTrade.TRADING_PARAMETERS_SPREAD, spreadColumn);
+		select.addColumn("P.SLIPPAGE", CatalogProviderTrade.TRADING_PARAMETERS_SLIPPAGE, slippageColumn);
+		select.addColumn("P.SWAP_LONG", CatalogProviderTrade.TRADING_PARAMETERS_SWAP_LONG, swapLongColumn);
+		select.addColumn("P.SWAP_SHORT", CatalogProviderTrade.TRADING_PARAMETERS_SWAP_SHORT, swapShortColumn);
+		select.addColumn("P.COMMISSION", CatalogProviderTrade.TRADING_PARAMETERS_COMMISSION, commissionColumn);
+		select.addColumn("I.PIP_DECIMALS", CatalogProviderTrade.INSTRUMENTS_PIP_DECIMALS, pipColumn);
+		select.orderBy(CatalogProviderTrade.SERVER_ID, CatalogProviderTrade.INSTRUMENT_ID);
 		List<Record> records = select.readList();
 		List<TradingParameters> all = new ArrayList<>();
 		for (Record record : records) {

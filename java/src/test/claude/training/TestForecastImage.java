@@ -57,18 +57,18 @@ import javafx.scene.layout.Pane;
 import javafx.scene.transform.Transform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import msfx.app.trx.chart.QuotesBarSource;
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.app.trx.training.ModelCatalog;
 import msfx.lib.app.Session;
 import msfx.lib.db.DBEngine;
-import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.trade.forecast.ForecastModel;
+import msfx.lib.trade.market.QuotesBarSource;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.trade.ui.chart.ChartView;
 import msfx.lib.trade.ui.chart.TimeAxisMode;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 import msfx.lib.util.Images;
+import test.claude.trading.TradeFixture;
 
 /**
  * Shows the forecast on a chart of the local msfx database, out of the screen,
@@ -118,13 +118,11 @@ public class TestForecastImage extends Application {
 		modelName = arguments.size() > 1 ? arguments.get(1) : null;
 		String instrumentId = arguments.size() > 2 ? arguments.get(2) : "EURUSD";
 		String timeFrameId = arguments.size() > 3 ? arguments.get(3) : "H01";
-		db = new DBEngineSQLServer();
-		db.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
-		db.addSchema(CatalogProviderTRX.SCHEMA_DAT);
-		db.getCatalog().addProvider(new CatalogProviderTRX());
 		QuotesBarSource source;
 		try {
-			source = new QuotesBarSource(db, "TD", instrumentId, timeFrameId);
+			TradeDatabase database = TradeFixture.connect();
+			db = database.getEngine();
+			source = new QuotesBarSource(database, "TD", instrumentId, timeFrameId);
 		} catch (SQLException exc) {
 			exc.printStackTrace();
 			Platform.exit();

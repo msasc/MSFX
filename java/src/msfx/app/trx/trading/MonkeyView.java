@@ -21,8 +21,9 @@ import java.util.List;
 import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;
 import msfx.app.trx.TRXTexts;
-import msfx.app.trx.trading.position.Trade;
-import msfx.lib.db.DBEngine;
+import msfx.lib.trade.md.TradeDatabase;
+import msfx.lib.trade.position.Trade;
+import msfx.lib.trade.position.TradingParameters;
 import msfx.lib.ui.Desktop;
 
 /**
@@ -61,16 +62,17 @@ public class MonkeyView extends PracticeView {
 	 * Creates the view and starts reading the quotes.
 	 *
 	 * @param desktop    The desktop.
-	 * @param db         The engine of the application database.
+	 * @param database   The database of the trading.
 	 * @param choice     What was chosen in the dialog.
 	 * @param parameters The costs of the instrument chosen.
 	 */
-	public MonkeyView(Desktop desktop, DBEngine db, MonkeyDialog.Choice choice, TradingParameters parameters) {
+	public MonkeyView(Desktop desktop, TradeDatabase database, MonkeyDialog.Choice choice,
+			TradingParameters parameters) {
 		super(desktop, TRXTexts.Monkey.TITLE, createImages(choice), parameters);
 		this.choice = choice;
 		this.parameters = parameters;
 		prepare(runAll, TRXTexts.Monkey.RUN_ALL, TRXTexts.Monkey.RUN_ALL_HINT, () -> playAll());
-		open(db, List.of(runAll));
+		open(database, List.of(runAll));
 	}
 
 	/**

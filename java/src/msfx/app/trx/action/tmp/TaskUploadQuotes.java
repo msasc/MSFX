@@ -27,7 +27,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.query.Logical;
 import msfx.lib.db.query.QDelete;
@@ -38,6 +37,8 @@ import msfx.lib.md.Record;
 import msfx.lib.md.Table;
 import msfx.lib.md.Value;
 import msfx.lib.task.Task;
+import msfx.lib.trade.md.CatalogProviderTrade;
+import msfx.lib.trade.md.TradeDatabase;
 
 /**
  * Uploads the quotes of an instrument of the test server from its Dukascopy
@@ -117,6 +118,10 @@ class TaskUploadQuotes extends Task {
 	 */
 	private final DBEngine db;
 	/**
+	 * The database of the trading.
+	 */
+	private final TradeDatabase database;
+	/**
 	 * The folder of the files.
 	 */
 	private final File folder;
@@ -126,13 +131,14 @@ class TaskUploadQuotes extends Task {
 	private final TestInstrument instrument;
 
 	/**
-	 * @param db         The engine of the application database.
+	 * @param database   The database of the trading.
 	 * @param folder     The folder of the files.
 	 * @param instrument The instrument.
 	 */
-	TaskUploadQuotes(DBEngine db, File folder, TestInstrument instrument) {
+	TaskUploadQuotes(TradeDatabase database, File folder, TestInstrument instrument) {
 		super(true);
-		this.db = db;
+		this.database = database;
+		this.db = database.getEngine();
 		this.folder = folder;
 		this.instrument = instrument;
 	}
@@ -175,7 +181,7 @@ class TaskUploadQuotes extends Task {
 		}
 		print(msg.toString());
 
-		Table table = db.getCatalog().getTable(CatalogProviderTRX.SCHEMA_DAT, CatalogProviderTRX.QUOTES);
+		Table table = database.getTable(CatalogProviderTrade.QUOTES);
 		int deleted = delete(table);
 		msg = new StringBuilder();
 		msg.append(instrument.id());
@@ -367,14 +373,14 @@ class TaskUploadQuotes extends Task {
 	private long load(Table table, File file, String timeFrame, LocalDate start) throws IOException, SQLException {
 		long timeStart = System.nanoTime();
 		ColumnList columns = table.columns();
-		int serverIndex = columns.indexOf(CatalogProviderTRX.SERVER_ID);
-		int instrumentIndex = columns.indexOf(CatalogProviderTRX.INSTRUMENT_ID);
-		int timeFrameIndex = columns.indexOf(CatalogProviderTRX.TIME_FRAME_ID);
-		int timeIndex = columns.indexOf(CatalogProviderTRX.QUOTES_BAR_TIME);
-		int openIndex = columns.indexOf(CatalogProviderTRX.QUOTES_OPEN);
-		int highIndex = columns.indexOf(CatalogProviderTRX.QUOTES_HIGH);
-		int lowIndex = columns.indexOf(CatalogProviderTRX.QUOTES_LOW);
-		int closeIndex = columns.indexOf(CatalogProviderTRX.QUOTES_CLOSE);
+		int serverIndex = columns.indexOf(CatalogProviderTrade.SERVER_ID);
+		int instrumentIndex = columns.indexOf(CatalogProviderTrade.INSTRUMENT_ID);
+		int timeFrameIndex = columns.indexOf(CatalogProviderTrade.TIME_FRAME_ID);
+		int timeIndex = columns.indexOf(CatalogProviderTrade.QUOTES_BAR_TIME);
+		int openIndex = columns.indexOf(CatalogProviderTrade.QUOTES_OPEN);
+		int highIndex = columns.indexOf(CatalogProviderTrade.QUOTES_HIGH);
+		int lowIndex = columns.indexOf(CatalogProviderTrade.QUOTES_LOW);
+		int closeIndex = columns.indexOf(CatalogProviderTrade.QUOTES_CLOSE);
 		Value server = new Value(ActionUploadTestServer.SERVER_ID);
 		Value instrumentId = new Value(instrument.id());
 		Value timeFrameId = new Value(timeFrame);

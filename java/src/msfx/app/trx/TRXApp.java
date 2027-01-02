@@ -43,7 +43,6 @@ import msfx.app.trx.action.ActionTradeImages;
 import msfx.app.trx.action.ActionTrainModel;
 import msfx.app.trx.action.tmp.ActionUploadTestServer;
 import msfx.app.trx.md.CatalogProviderCMA;
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.app.Session;
 import msfx.lib.app.md.CatalogProviderSYS;
 import msfx.lib.db.DBEngine;
@@ -51,6 +50,8 @@ import msfx.lib.db.adapters.DBEngineOracle;
 import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.log.Log;
 import msfx.lib.md.CatalogProvider;
+import msfx.lib.trade.md.CatalogProviderTrade;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.ActionExit;
 import msfx.lib.ui.Desktop;
@@ -93,6 +94,10 @@ public class TRXApp extends Application {
 	 * huge tables.
 	 */
 	public static final String DB_CMA = "CMA";
+	/**
+	 * The schema of the application database that holds the tables of the trading.
+	 */
+	public static final String SCHEMA_DAT = "TRX_DAT";
 	/**
 	 * The schema of the application database that holds the system tables of
 	 * the library.
@@ -183,7 +188,9 @@ public class TRXApp extends Application {
 		KeyCombination newViewKeys = new KeyCodeCombination(KeyCode.N, KeyCombination.SHORTCUT_DOWN);
 		Runnable newViewAction = () -> addSampleView();
 		docks.addAccelerator(newViewKeys, newViewAction);
-		MenuView menu = createMenu();
+		DBEngine db = session.getDBEngine(DB_MSFX);
+		TradeDatabase database = new TradeDatabase(db, SCHEMA_DAT);
+		MenuView menu = createMenu(database);
 		docks.addView(menu);
 		stage.show();
 	}
@@ -192,16 +199,17 @@ public class TRXApp extends Application {
 	 * Creates the tree menu of the application. First stage, a skeleton with a
 	 * folder of samples, the training, the system utilities and the exit.
 	 *
+	 * @param database The database of the trading.
 	 * @return The view of the menu.
 	 */
-	private MenuView createMenu() {
+	private MenuView createMenu(TradeDatabase database) {
 		MenuOption root = new MenuOption(TRXTexts.Menu.ROOT);
 
 		MenuOption samples = new MenuOption(TRXTexts.Menu.SAMPLES);
 		Action messageAction = new ActionSampleMessage(desktop);
 		MenuOption message = new MenuOption(TRXTexts.Menu.SAMPLE_MESSAGE, messageAction);
 		samples.add(message);
-		Action chartAction = new ActionSampleChart(desktop);
+		Action chartAction = new ActionSampleChart(desktop, database);
 		MenuOption chart = new MenuOption(TRXTexts.Menu.SAMPLE_CHART, chartAction);
 		samples.add(chart);
 		Action taskAction = new ActionSampleTask(desktop);
@@ -210,25 +218,25 @@ public class TRXApp extends Application {
 		root.add(samples);
 
 		MenuOption training = new MenuOption(TRXTexts.Menu.TRAINING);
-		Action generateAction = new ActionGenerateForecastData(desktop);
+		Action generateAction = new ActionGenerateForecastData(desktop, database);
 		MenuOption generate = new MenuOption(TRXTexts.Menu.GENERATE_FORECAST, generateAction);
 		training.add(generate);
 		Action trainAction = new ActionTrainModel(desktop);
 		MenuOption train = new MenuOption(TRXTexts.Menu.TRAIN_MODEL, trainAction);
 		training.add(train);
-		Action playAction = new ActionPlayImages(desktop);
+		Action playAction = new ActionPlayImages(desktop, database);
 		MenuOption play = new MenuOption(TRXTexts.Menu.PLAY_IMAGES, playAction);
 		training.add(play);
-		Action tradeAction = new ActionTradeImages(desktop);
+		Action tradeAction = new ActionTradeImages(desktop, database);
 		MenuOption trade = new MenuOption(TRXTexts.Menu.TRADE_IMAGES, tradeAction);
 		training.add(trade);
-		Action monkeyAction = new ActionMonkeyTrader(desktop);
+		Action monkeyAction = new ActionMonkeyTrader(desktop, database);
 		MenuOption monkey = new MenuOption(TRXTexts.Menu.MONKEY, monkeyAction);
 		training.add(monkey);
 		root.add(training);
 
 		MenuOption system = new MenuOption(TRXTexts.Menu.SYSTEM);
-		Action uploadTestAction = new ActionUploadTestServer(desktop);
+		Action uploadTestAction = new ActionUploadTestServer(desktop, database);
 		MenuOption uploadTest = new MenuOption(TRXTexts.Menu.UPLOAD_TEST, uploadTestAction);
 		system.add(uploadTest);
 		root.add(system);
@@ -368,9 +376,9 @@ public class TRXApp extends Application {
 
 	/**
 	 * Creates the catalog providers of the engine of an alias. The application
-	 * database gets the provider of the TRX tables and the provider of the
-	 * system tables of the library, in the schema TRX_SYS; the CMA database
-	 * gets only the provider of the CMA tables.
+	 * database gets the two providers of the library, that of the tables of the
+	 * trading, in the schema TRX_DAT, and that of the system tables, in the schema
+	 * TRX_SYS; the CMA database gets only the provider of the CMA tables.
 	 *
 	 * @param alias The alias of the engine.
 	 * @return The providers, in the order the catalog asks them.
@@ -378,9 +386,9 @@ public class TRXApp extends Application {
 	 */
 	private List<CatalogProvider> createProviders(String alias) throws IOException {
 		if (alias.equalsIgnoreCase(DB_MSFX)) {
-			CatalogProvider trx = new CatalogProviderTRX();
+			CatalogProvider trade = new CatalogProviderTrade(SCHEMA_DAT);
 			CatalogProvider sys = new CatalogProviderSYS(SCHEMA_SYS);
-			return List.of(trx, sys);
+			return List.of(trade, sys);
 		}
 		if (alias.equalsIgnoreCase(DB_CMA)) {
 			CatalogProvider cma = new CatalogProviderCMA();

@@ -61,7 +61,6 @@ import msfx.lib.ui.DockManager;
 import msfx.lib.ui.task.ExecutionView;
 import msfx.lib.util.Images;
 import msfx.lib.util.json.JSONArray;
-import msfx.lib.util.json.JSONEntry;
 import msfx.lib.util.json.JSONObject;
 
 /**

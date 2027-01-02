@@ -30,11 +30,12 @@ import msfx.app.trx.trading.image.EntryObject;
 import msfx.app.trx.trading.image.ImageObject;
 import msfx.app.trx.trading.image.ImagePosition;
 import msfx.app.trx.trading.image.PositionObject;
-import msfx.app.trx.trading.position.Decision;
-import msfx.app.trx.trading.position.Position;
-import msfx.app.trx.trading.position.Side;
-import msfx.app.trx.trading.position.Trade;
-import msfx.lib.db.DBEngine;
+import msfx.lib.trade.md.TradeDatabase;
+import msfx.lib.trade.position.Decision;
+import msfx.lib.trade.position.Position;
+import msfx.lib.trade.position.Side;
+import msfx.lib.trade.position.Trade;
+import msfx.lib.trade.position.TradingParameters;
 import msfx.lib.ui.Desktop;
 
 /**
@@ -110,13 +111,13 @@ public class ImageTradingView extends PracticeView {
 	 * Creates the view and starts reading the quotes.
 	 *
 	 * @param desktop    The desktop.
-	 * @param db         The engine of the application database.
+	 * @param database   The database of the trading.
 	 * @param choice     What was chosen in the dialog.
 	 * @param parameters The costs of the instrument chosen.
 	 * @param random     The random numbers that choose the start.
 	 */
-	public ImageTradingView(Desktop desktop, DBEngine db, PlayerDialog.Choice choice, TradingParameters parameters,
-			Random random) {
+	public ImageTradingView(Desktop desktop, TradeDatabase database, PlayerDialog.Choice choice,
+			TradingParameters parameters, Random random) {
 		super(desktop, TRXTexts.Practice.TITLE, choice, parameters);
 		this.choice = choice;
 		this.parameters = parameters;
@@ -136,7 +137,7 @@ public class ImageTradingView extends PracticeView {
 		prepare(end, TRXTexts.Practice.END, TRXTexts.Practice.END_HINT, () -> finish());
 		HBox actions = new HBox(2, buy, sell, close);
 		HBox answers = new HBox(2, accept, cancel);
-		open(db, List.of(actions, answers, end));
+		open(database, List.of(actions, answers, end));
 	}
 
 	/**

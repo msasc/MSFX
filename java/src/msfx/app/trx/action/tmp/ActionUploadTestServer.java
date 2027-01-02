@@ -22,11 +22,8 @@ import java.util.List;
 import javafx.application.Platform;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXApp;
 import msfx.app.trx.TRXTexts;
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.lib.app.Session;
-import msfx.lib.db.DBEngine;
 import msfx.lib.log.Log;
 import msfx.lib.task.Execution;
 import msfx.lib.task.ExecutionState;
@@ -34,6 +31,8 @@ import msfx.lib.task.Snapshot;
 import msfx.lib.task.Task;
 import msfx.lib.task.TaskGroup;
 import msfx.lib.task.TaskPool;
+import msfx.lib.trade.md.CatalogProviderTrade;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.Desktop;
 
@@ -66,12 +65,12 @@ public class ActionUploadTestServer extends Action {
 	 * The instruments of the test server.
 	 */
 	private static final List<TestInstrument> INSTRUMENTS = List.of(
-			new TestInstrument("EURUSD", "EUR/USD", "Euro against US dollar", CatalogProviderTRX.TYPE_FOREX, 5, 4),
-			new TestInstrument("EURJPY", "EUR/JPY", "Euro against Japanese yen", CatalogProviderTRX.TYPE_FOREX, 3, 2),
-			new TestInstrument("SP500", "USA500.IDX/USD", "US 500 index", CatalogProviderTRX.TYPE_INDEX, 3, 1),
-			new TestInstrument("NASDAQ100", "USATECH.IDX/USD", "US Tech 100 index", CatalogProviderTRX.TYPE_INDEX, 3,
+			new TestInstrument("EURUSD", "EUR/USD", "Euro against US dollar", CatalogProviderTrade.TYPE_FOREX, 5, 4),
+			new TestInstrument("EURJPY", "EUR/JPY", "Euro against Japanese yen", CatalogProviderTrade.TYPE_FOREX, 3, 2),
+			new TestInstrument("SP500", "USA500.IDX/USD", "US 500 index", CatalogProviderTrade.TYPE_INDEX, 3, 1),
+			new TestInstrument("NASDAQ100", "USATECH.IDX/USD", "US Tech 100 index", CatalogProviderTrade.TYPE_INDEX, 3,
 					1),
-			new TestInstrument("DAX", "DEU.IDX/EUR", "Germany 40 index", CatalogProviderTRX.TYPE_INDEX, 3, 1));
+			new TestInstrument("DAX", "DEU.IDX/EUR", "Germany 40 index", CatalogProviderTrade.TYPE_INDEX, 3, 1));
 
 	/**
 	 * The key of the execution.
@@ -97,10 +96,17 @@ public class ActionUploadTestServer extends Action {
 	private Execution execution;
 
 	/**
-	 * @param desktop The desktop.
+	 * The database of the trading.
 	 */
-	public ActionUploadTestServer(Desktop desktop) {
+	private final TradeDatabase database;
+
+	/**
+	 * @param desktop  The desktop.
+	 * @param database The database of the trading.
+	 */
+	public ActionUploadTestServer(Desktop desktop, TradeDatabase database) {
 		super(desktop);
+		this.database = database;
 	}
 
 	/**
@@ -124,12 +130,11 @@ public class ActionUploadTestServer extends Action {
 			return;
 		}
 
-		DBEngine db = session.getDBEngine(TRXApp.DB_MSFX);
 		List<Task> tasks = new ArrayList<>();
-		Task references = new TaskUploadReferences(db, INSTRUMENTS);
+		Task references = new TaskUploadReferences(database, INSTRUMENTS);
 		tasks.add(references);
 		for (TestInstrument instrument : INSTRUMENTS) {
-			Task quotes = new TaskUploadQuotes(db, folder, instrument);
+			Task quotes = new TaskUploadQuotes(database, folder, instrument);
 			tasks.add(quotes);
 		}
 		Log log = session.getLog();

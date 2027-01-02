@@ -13,9 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.md;
+package msfx.lib.trade.md;
 
 import java.util.List;
+import java.util.Objects;
 
 import msfx.lib.md.CatalogProvider;
 import msfx.lib.md.Column;
@@ -26,8 +27,10 @@ import msfx.lib.md.Types;
 import msfx.lib.md.Value;
 
 /**
- * Catalog provider of the domains and tables of the TRX application, in its
- * data schema TRX_DAT. The tables of the charting data:
+ * Catalog provider of the domains and tables of the trading, shared by every
+ * application that trades. The library does not know the schemas of each
+ * application, so the provider defines its tables only in the schema given when
+ * it is created. The tables of the charting data:
  * <ul>
  * <li>{@link #SERVERS}: the servers (brokers) the quotes come from.</li>
  * <li>{@link #INSTRUMENTS}: the instruments of each server.</li>
@@ -45,12 +48,7 @@ import msfx.lib.md.Value;
  *
  * @author Miquel Sas
  */
-public class CatalogProviderTRX implements CatalogProvider {
-
-	/**
-	 * The data schema of the application.
-	 */
-	public static final String SCHEMA_DAT = "TRX_DAT";
+public class CatalogProviderTrade implements CatalogProvider {
 
 	/**
 	 * Domain of the code of a server.
@@ -234,6 +232,10 @@ public class CatalogProviderTRX implements CatalogProvider {
 	private static final int DESCRIPTION_LENGTH = 200;
 
 	/**
+	 * The schema of the tables in the database of the application.
+	 */
+	private final String schema;
+	/**
 	 * The domain of the code of a server.
 	 */
 	private final Domain serverId;
@@ -267,9 +269,11 @@ public class CatalogProviderTRX implements CatalogProvider {
 	private final Table tradingParameters;
 
 	/**
-	 * Creates the provider.
+	 * @param schema The schema of the tables in the database of the application.
+	 * @throws NullPointerException If the schema is null.
 	 */
-	public CatalogProviderTRX() {
+	public CatalogProviderTrade(String schema) {
+		this.schema = Objects.requireNonNull(schema, "Schema can not be null");
 		serverId = createServerId();
 		instrumentId = createInstrumentId();
 		timeFrameId = createTimeFrameId();
@@ -539,11 +543,11 @@ public class CatalogProviderTRX implements CatalogProvider {
 	}
 
 	/**
-	 * @return The namespace of the TRX tables in the keys of their texts, trx.
+	 * @return The namespace of the tables in the keys of their texts, lib.trade.
 	 */
 	@Override
 	public String getNamespace() {
-		return "trx";
+		return "lib.trade";
 	}
 
 	/**
@@ -568,11 +572,11 @@ public class CatalogProviderTRX implements CatalogProvider {
 	 * @param schema The schema.
 	 * @param name   The table name.
 	 * @return The design of the table, or null if it is not a table of the
-	 *         provider or the schema is not the data schema.
+	 *         provider or the schema is not the one of the provider.
 	 */
 	@Override
 	public Table getTable(String schema, String name) {
-		if (!SCHEMA_DAT.equalsIgnoreCase(schema)) {
+		if (!this.schema.equalsIgnoreCase(schema)) {
 			return null;
 		}
 		if (SERVERS.equalsIgnoreCase(name)) {
@@ -603,12 +607,12 @@ public class CatalogProviderTRX implements CatalogProvider {
 
 	/**
 	 * @param schema The schema.
-	 * @return The names of the tables if the schema is the data schema,
+	 * @return The names of the tables if the schema is the one of the provider,
 	 *         otherwise an empty list.
 	 */
 	@Override
 	public List<String> getAllTableNames(String schema) {
-		if (!SCHEMA_DAT.equalsIgnoreCase(schema)) {
+		if (!this.schema.equalsIgnoreCase(schema)) {
 			return List.of();
 		}
 		return List.of(SERVERS, INSTRUMENTS, TIME_FRAMES, QUOTES, TRADING_PARAMETERS);

@@ -18,11 +18,11 @@ package msfx.lib.trade.market;
 import java.time.Duration;
 
 /**
- * The source of the bars of a chart: one series, an instrument in a period,
- * implemented by the application over its data, so the library never sees
- * where the bars are stored. The chart reads the range it shows each time it
- * draws, through a {@link CachedBarSource} that keeps the blocks of slots
- * read, so an implementation reads what it is asked, with no cache of its own.
+ * The source of the bars of a chart: one series, an instrument in a period. The
+ * chart does not know where the bars are stored: {@link QuotesBarSource} reads
+ * those of the table of quotes. The chart reads the range it shows each time it
+ * draws, through a {@link CachedBarSource} that keeps the blocks of slots read,
+ * so an implementation reads what it is asked, with no cache of its own.
  * <p>
  * Times are milliseconds since the epoch, in UTC, the start of the bars.
  *

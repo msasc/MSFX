@@ -58,17 +58,17 @@ import javafx.scene.layout.Pane;
 import javafx.scene.transform.Transform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import msfx.app.trx.chart.QuotesBarSource;
-import msfx.app.trx.md.CatalogProviderTRX;
 import msfx.app.trx.training.ModelCatalog;
 import msfx.lib.app.Session;
 import msfx.lib.db.DBEngine;
-import msfx.lib.db.adapters.DBEngineSQLServer;
+import msfx.lib.trade.market.QuotesBarSource;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.trade.ui.chart.ChartView;
 import msfx.lib.trade.ui.chart.TimeAxisMode;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 import msfx.lib.util.Images;
+import test.claude.trading.TradeFixture;
 
 /**
  * Places the drawings on a chart of the local msfx database, out of the
@@ -118,13 +118,11 @@ public class TestDrawingsImage extends Application {
 		Session session = new Session(Session.MASTER);
 		Session.register(session);
 		path = getParameters().getRaw().get(0);
-		db = new DBEngineSQLServer();
-		db.connectTo("localhost:1433;databaseName=msfx", "sa", "SqlPassword2026!");
-		db.addSchema(CatalogProviderTRX.SCHEMA_DAT);
-		db.getCatalog().addProvider(new CatalogProviderTRX());
 		QuotesBarSource source;
 		try {
-			source = new QuotesBarSource(db, "TD", "EURUSD", "H01");
+			TradeDatabase database = TradeFixture.connect();
+			db = database.getEngine();
+			source = new QuotesBarSource(database, "TD", "EURUSD", "H01");
 		} catch (SQLException exc) {
 			exc.printStackTrace();
 			Platform.exit();

@@ -28,10 +28,10 @@ import javafx.scene.control.Separator;
 import javafx.scene.layout.HBox;
 import javafx.scene.paint.Color;
 import msfx.app.trx.TRXTexts;
-import msfx.app.trx.trading.position.Side;
-import msfx.app.trx.trading.position.Trade;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
+import msfx.lib.trade.position.Side;
+import msfx.lib.trade.position.Trade;
 
 /**
  * How a session of a person who trades is going, a row of the toolbar of its view:

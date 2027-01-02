@@ -20,15 +20,15 @@ import java.util.List;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXApp;
 import msfx.app.trx.TRXTexts;
-import msfx.app.trx.chart.QuotesBarSource;
-import msfx.app.trx.chart.Series;
 import msfx.app.trx.chart.SeriesChooser;
 import msfx.app.trx.training.ModelCatalog;
 import msfx.lib.app.Session;
-import msfx.lib.db.DBEngine;
 import msfx.lib.trade.market.BarSource;
+import msfx.lib.trade.market.QuotesBarSource;
+import msfx.lib.trade.market.Series;
+import msfx.lib.trade.market.SeriesReader;
+import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.trade.ui.chart.ChartView;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.Desktop;
@@ -46,6 +46,10 @@ import msfx.lib.ui.DockManager;
 public class ActionSampleChart extends Action {
 
 	/**
+	 * The database of the trading.
+	 */
+	private final TradeDatabase database;
+	/**
 	 * The series and the slots of the time axis chosen last, or null if none
 	 * was chosen yet.
 	 */
@@ -57,10 +61,12 @@ public class ActionSampleChart extends Action {
 	private final ModelCatalog catalog = new ModelCatalog();
 
 	/**
-	 * @param desktop The desktop.
+	 * @param desktop  The desktop.
+	 * @param database The database of the trading.
 	 */
-	public ActionSampleChart(Desktop desktop) {
+	public ActionSampleChart(Desktop desktop, TradeDatabase database) {
 		super(desktop);
+		this.database = database;
 	}
 
 	/**
@@ -72,11 +78,10 @@ public class ActionSampleChart extends Action {
 	@Override
 	protected void perform() throws SQLException {
 		Session session = Session.getMaster();
-		DBEngine db = session.getDBEngine(TRXApp.DB_MSFX);
 		Desktop desktop = getDesktop();
 		Stage frame = desktop.getFrame();
-		SeriesChooser chooser = new SeriesChooser(db);
-		List<Series> series = chooser.readSeries();
+		SeriesReader reader = new SeriesReader(database);
+		List<Series> series = reader.readSeries();
 		if (series.isEmpty()) {
 			String message = session.getString(TRXTexts.Chart.NO_QUOTES);
 			Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -87,14 +92,15 @@ public class ActionSampleChart extends Action {
 			alert.showAndWait();
 			return;
 		}
-		SeriesChooser.Choice choice = chooser.choose(frame, series, lastChoice);
+		SeriesChooser.Choice choice = SeriesChooser.choose(frame, series, lastChoice);
 		if (choice == null) {
 			return;
 		}
 		lastChoice = choice;
 		Series chosen = choice.series();
 
-		BarSource source = new QuotesBarSource(db, chosen.serverId(), chosen.instrumentId(), chosen.timeFrameId());
+		BarSource source = new QuotesBarSource(database, chosen.serverId(), chosen.instrumentId(),
+				chosen.timeFrameId());
 		StringBuilder title = new StringBuilder();
 		title.append(chosen.serverId());
 		title.append(" ");
