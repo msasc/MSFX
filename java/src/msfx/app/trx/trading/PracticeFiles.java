@@ -124,6 +124,15 @@ public final class PracticeFiles {
 	}
 
 	/**
+	 * Keeps the longest wait of the monkey after a trade.
+	 *
+	 * @param waitFactor The wait, in times the bars of the trade.
+	 */
+	public void putWaitFactor(BigDecimal waitFactor) {
+		settings.put("waitFactor", waitFactor);
+	}
+
+	/**
 	 * @return The folder of the session.
 	 */
 	public File getFolder() {

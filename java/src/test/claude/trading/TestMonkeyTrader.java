@@ -82,6 +82,9 @@ public class TestMonkeyTrader {
 		Check.start("Monkey trader");
 		BarSequence bars = createBars();
 		testSession(bars);
+		testWait(bars, 0);
+		testWait(bars, 0.5);
+		testWait(bars, 3.5);
 		testSeeds(bars);
 		testNotOpened();
 	}
@@ -147,6 +150,38 @@ public class TestMonkeyTrader {
 	}
 
 	/**
+	 * The wait with another factor: never beyond it, and half of it on average.
+	 *
+	 * @param bars       The bars.
+	 * @param waitFactor The longest wait, in times the bars of the trade.
+	 */
+	private static void testWait(BarSequence bars, double waitFactor) {
+		StringBuilder section = new StringBuilder();
+		section.append("A wait of up to ");
+		section.append(waitFactor);
+		section.append(" times the trade");
+		Check.section(section.toString());
+		PracticeSession session = play(bars, waitFactor, 1);
+		List<Trade> trades = session.getTrades();
+		boolean inRange = true;
+		double waited = 0;
+		double held = 0;
+		for (int i = 0; i < trades.size() - 1; i++) {
+			Trade trade = trades.get(i);
+			int wait = trades.get(i + 1).entryIndex() - trade.exitIndex() - 1;
+			long most = Math.round(waitFactor * trade.getBars());
+			inRange &= wait >= 0 && wait <= most;
+			waited += wait;
+			held += trade.getBars();
+		}
+		Check.report(inRange, "Never beyond the factor", String.valueOf(inRange), "true");
+		double ratio = waited / held;
+		double expected = waitFactor / 2;
+		boolean near = Math.abs(ratio - expected) <= 0.15 * expected;
+		Check.report(near, "Half the factor on average", String.valueOf(ratio), String.valueOf(expected));
+	}
+
+	/**
 	 * The same seed does the same, and another seed something else.
 	 *
 	 * @param bars The bars.
@@ -158,8 +193,10 @@ public class TestMonkeyTrader {
 		Check.report(same, "The same seed", String.valueOf(same), "true");
 		boolean other = !one.equals(play(bars, 6).getTrades());
 		Check.report(other, "Another seed", String.valueOf(other), "true");
-		Check.Action none = () -> new MonkeyTrader(null, 0, 4, 1);
+		Check.Action none = () -> new MonkeyTrader(null, 0, 4, MonkeyTrader.WAIT_FACTOR, 1);
 		Check.error("An order without distance", IllegalArgumentException.class, none);
+		Check.Action negative = () -> new MonkeyTrader(null, 2, 4, -1, 1);
+		Check.error("A negative wait", IllegalArgumentException.class, negative);
 	}
 
 	/**
@@ -178,7 +215,7 @@ public class TestMonkeyTrader {
 			all.set(time, open, open, 100, 100);
 		}
 		PracticeSession session = createSession(new BarSequence(all));
-		MonkeyTrader monkey = new MonkeyTrader(session, STOP_LOSS, STOP_PROFIT, 1);
+		MonkeyTrader monkey = new MonkeyTrader(session, STOP_LOSS, STOP_PROFIT, MonkeyTrader.WAIT_FACTOR, 1);
 		Check.equal("Nothing advanced at the start", String.valueOf(session.getProgress()), "0.0");
 		monkey.next();
 		double advanced = 1.0 / (size - 1 - START);
@@ -191,15 +228,27 @@ public class TestMonkeyTrader {
 	}
 
 	/**
-	 * Lets a monkey play a whole session.
+	 * Lets a monkey play a whole session, with the wait proposed.
 	 *
 	 * @param bars The bars.
 	 * @param seed Its seed.
 	 * @return The session, ended.
 	 */
 	private static PracticeSession play(BarSequence bars, long seed) {
+		return play(bars, MonkeyTrader.WAIT_FACTOR, seed);
+	}
+
+	/**
+	 * Lets a monkey play a whole session.
+	 *
+	 * @param bars       The bars.
+	 * @param waitFactor Its longest wait, in times the bars of the trade.
+	 * @param seed       Its seed.
+	 * @return The session, ended.
+	 */
+	private static PracticeSession play(BarSequence bars, double waitFactor, long seed) {
 		PracticeSession session = createSession(bars);
-		MonkeyTrader monkey = new MonkeyTrader(session, STOP_LOSS, STOP_PROFIT, seed);
+		MonkeyTrader monkey = new MonkeyTrader(session, STOP_LOSS, STOP_PROFIT, waitFactor, seed);
 		while (session.hasNext()) {
 			monkey.next();
 		}

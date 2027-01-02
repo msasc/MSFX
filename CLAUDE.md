@@ -297,8 +297,9 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   session a folder in `runs/trading`
   ([0046](docs/adr/0046-a-person-trades-on-the-images.md)). The monkey, a trader that
   opens at random with the orders suggested to a person, holds until one of them
-  and waits at random up to twice the trade, over the whole training period, in a view
-  with a common parent ([0047](docs/adr/0047-the-monkey-trader.md)).
+  and waits at random up to the trade by a factor chosen at the start (2 by default),
+  over the whole training period, in a view with a common parent
+  ([0047](docs/adr/0047-the-monkey-trader.md)).
 - **Sessions.** Self-contained, nothing shared between them; a static
   registry by identifier, the desktop session as `MASTER`
   ([0012](docs/adr/0012-sessions-self-contained.md)). Desktop code uses

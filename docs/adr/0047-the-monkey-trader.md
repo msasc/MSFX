@@ -14,8 +14,9 @@ existed in Python among the simple rules, removed on 2027-01-02.
 
 - **What it does** (the author): at the first close it opens a long or a short at random, and
   holds it until one of its two orders ends it. Then it waits a number of bars at
-  random, from none to twice those of the trade, all equally likely, and starts
-  again. A position not opened, because the bar opens beyond one of its orders,
+  random, from none to those of the trade by a factor, all equally likely, and starts
+  again. The factor is chosen when it starts, 2 by default, and kept in the settings
+  (until later on 2027-01-02 it was fixed at 2). A position not opened, because the bar opens beyond one of its orders,
   is decided again at the next close.
 - **Its orders by the same criterion as those suggested to a person** (the author): 2 and 4 units
   by default, changeable when it starts and the same for the whole session, with
@@ -26,7 +27,7 @@ existed in Python among the simple rules, removed on 2027-01-02.
 - **The whole training period**, from the first bar with an image, and a seed, kept in the
   settings, that repeats the same monkey. The first bar with an image depends on the
   averages and the bars back, chosen at the start, so the seed repeats it only with
-  the same ones.
+  the same ones, and with the same orders and wait.
 - **A view of its own with a common parent**: `PracticeView` holds what both have (the
   reading, the playback, the image, the lines of the position, the results, the
   files); `ImageTradingView` adds the decisions of a person, and `MonkeyView` a button

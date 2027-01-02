@@ -509,6 +509,14 @@ public final class TRXTexts {
 		 */
 		public static final Text STOP_RANGE = new Text("trx.monkey.stop_range", "a number from 0.1 to 10");
 		/**
+		 * The label of the longest wait after a trade.
+		 */
+		public static final Text WAIT_FACTOR = new Text("trx.monkey.wait_factor", "Longest wait, times the last trade");
+		/**
+		 * What the longest wait requires.
+		 */
+		public static final Text WAIT_RANGE = new Text("trx.monkey.wait_range", "a number from 0 to 10");
+		/**
 		 * The label of the seed.
 		 */
 		public static final Text SEED = new Text("trx.monkey.seed", "Seed, to repeat a monkey");

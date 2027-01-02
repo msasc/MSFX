@@ -43,10 +43,12 @@ where a person trades, step 3.3
 
 **What comes next**
 
-The author tries **the monkey trader** (Training > Monkey trader...). The four points of
-step 3.3 that Claude chose at their request are still to be discussed. Then, as the
-author decides, many monkeys at once, to see the spread of luck, or the plan of
-**step 3.4**, the trades on the normal chart.
+**Step 3.4**, the trades on the normal chart, chosen by the author on 2027-01-02. It starts
+with the strategies as programs and their sessions in two tables of the database, whose
+design is agreed and not built (section 9, "The strategies and their sessions"). The
+points still to answer are at the end of that section. Of the four points of step 3.3
+that Claude chose at the request of the author, the folders of the sessions are
+replaced by the tables, and the other three are still to be discussed.
 
 **Open**
 
@@ -82,7 +84,7 @@ section 8 with its reason, so what was discarded, and why, is not lost.
 | Reward | Agreed for stage 1 | A percentage of the position, the change of each bar, less the costs (section 6) | | Actions, transition |
 | Policy and algorithm | First version | A small convolutional network, its eye trained first, then PPO (section 9) | | All the others |
 | Training and evaluation | First version; to review | The periods, the trials, the rules to accept a result (section 9) | Who it is compared with, and the numbers of the acceptance, before the first run | All the others |
-| Record and display of the trades | Required by the author; the record of a person built | Every trade recorded and shown on a normal chart of the same instrument and time frame (section 9) | The display, step 3: how it is drawn and chosen | Position |
+| Record and display of the trades | Required by the author; the record of a person built, in files; its tables agreed | Every trade recorded and shown on a normal chart of the same instrument and time frame; the sessions and their trades in two tables (section 9) | The tables, to build; the display, step 3.4: how it is drawn and chosen | Position |
 
 Agreed on 2026-12-30: the reinforcement learning algorithm is the next target,
 the transition is discussed first, and the development is incremental. On
@@ -743,6 +745,8 @@ What was agreed and later changed, with its reason, the newest last.
 | 2027-01-02 | Training and evaluation | No trader at random after the removal of the rules | The monkey trader, in Java, watched on the images | Asked by the author |
 | 2027-01-02 | Observation, averages and bars back | Fixed averages, fast and slow; the bars back of the monkey fixed | Chosen at the start, without labels: the slowest by its period plus smoothing | Asked by the author |
 | 2027-01-02 | Training and evaluation | Simple rules as the rivals of the agent, with an option of TRX to simulate them | Removed; who the agent is compared with is open | The remains of an earlier approach, that the author did not like |
+| 2027-01-02 | Record of the trades | A folder of files for each session, in `runs/trading` | Two tables, `TRADING_SESSIONS` and `TRADING_TRADES` (to build) | The sessions have to be chosen, listed and compared, and there will be more strategies (author) |
+| 2027-01-02 | Strategies | A table of strategies and their versions | No table: the program owns its definition, and the session keeps what explains it | It would only copy what the programs say (author) |
 
 ## 9. The first version
 
@@ -757,7 +761,8 @@ and time frame, to analyze the result by eye.** This is not negotiable.
 
 - **The record**: a file of trades in the folder of each run, with the data of
   section 4 (what a position keeps), for the training, the validation and the
-  final test apart.
+  final test apart. Since 2027-01-02, by design, in tables of the database ("The
+  strategies and their sessions").
 - **On the chart (first version)**: a layer with the entry and the exit of each
   trade as marks, up for a long and down for a short, a line that joins them, in
   one color if it won and another if it lost, and the levels of the stop loss
@@ -1122,9 +1127,10 @@ give by themselves. What it does (agreed):
   the whole session, with the unit of the moment, as those suggested to a person. They
   do not move.
 - **The exit**: only by one of the two orders.
-- **The wait**: a number of bars at random, from none to twice those of the trade that
-  ended, all equally likely, so on average as long as the trade lasted. Then it tosses
-  the coin again.
+- **The wait**: a number of bars at random, from none to those of the trade that ended by
+  a factor, all equally likely, so on average half the factor by what the trade lasted.
+  The factor is chosen at the start, from 0, never to wait, to 10, and 2 is proposed: on
+  average, as long as the trade. Then it tosses the coin again.
 - **The period**: the whole training period from the first bar with an image.
 - **The costs and the files**: those of a person, the files under the name `monkey`.
 
@@ -1132,12 +1138,13 @@ If the next bar opens beyond one of the orders there is no entry, and it tosses 
 the next close.
 
 **How to use it**: in TRX, Training > Monkey trader..., the series, the averages and the bars
-back, the two distances and the seed, a number proposed at random that repeats the
-same monkey when written again.
+back, the two distances, the longest wait and the seed, a number proposed at random that
+repeats the same monkey when written again with the same values.
 Space plays and pauses, the right arrow plays one bar, and "Run to the end" plays all
 the bars left at once. When a trade ends it goes on.
 
-**Checked** on EURUSD H01 with 300 monkeys, seeds 0 to 299, 2 and 4 units:
+**Checked** on EURUSD H01 with 300 monkeys, seeds 0 to 299, 2 and 4 units, a wait of up
+to twice the trade:
 
 | | With costs | Without costs |
 |---|---|---|
@@ -1151,6 +1158,94 @@ A third of the trades won is what a walk at random gives with these distances. A
 them trade on the same prices, so they are far from 300 independent cases, and the
 -10 % without costs may be only that. Nothing in TRX shows this table: running many
 monkeys at once is a second step, if the author wants it.
+
+### The strategies and their sessions (agreed on 2027-01-02, not built)
+
+The person and the monkey are the first two strategies, and the agent will be the next.
+The author expects to develop and investigate others, perhaps with defined rules, like
+the crossing of averages. All of them have parameters, with default values or set for the
+execution, and each one is supported by a program, that may change even after it is
+considered finished.
+
+**The strategies are programs** (agreed):
+
+- **The code owns the definition.** Each program gives its identifier, its version, a title, a
+  detailed description, and its parameters with their labels, descriptions, types and
+  accepted values.
+- **There is no table of strategies** (the author's question, after a first design with one).
+  It would hold the same information in two places, and a row without its program
+  cannot be executed. What it gave, to understand an old session whose program has
+  changed or gone, is given by the session itself. If notes or states of a strategy are
+  wanted later, the table can be added then.
+- **All the programs are under one package**, and the strategy to execute is chosen from the
+  list of programs.
+- **The versions are decided by us**, the author and Claude, and not by rules. TRX checks
+  nothing about them. So two sessions of the same version may come from different code,
+  and the moment they started is the only clue.
+- **Shared functionality goes wherever it avoids repeating it**, a parent class or a separate
+  piece. A version may extend the one before.
+
+**The tables**, in `TRX_DAT`, to be defined in `CatalogProviderTRX` (agreed):
+
+`TRADING_SESSIONS`, one row for each session executed, with `SESSION_ID` as its key:
+
+| Column | Content |
+|---|---|
+| `SESSION_ID` | Generated, in order of time, like the `LOG_ID` of `LOGS` |
+| `STRATEGY_ID`, `STRATEGY_VERSION`, `STRATEGY_TITLE` | What was executed; the identifier a short code, like `PERSON`, `MONKEY` or `AGENT`, and the version an integer |
+| `USER_ID`, `START_TIME` | Who and when |
+| `SERVER_ID`, `INSTRUMENT_ID`, `TIME_FRAME_ID` | The series |
+| `PERIOD` | Training, validation or test |
+| `FROM_TIME`, `TO_TIME`, `ENDED` | The bars played, and whether the session reached its end |
+| `PARAMETERS` | JSON: the name, label and value of every parameter, those left by default too |
+| `COSTS` | JSON: the costs applied, with the size of a point |
+
+`TRADING_TRADES`, one row for each trade, with the session and the number of the trade as its
+key:
+
+| Column | Content |
+|---|---|
+| `SESSION_ID`, `TRADE_NUMBER` | The session, and the number of the trade in it |
+| `SIDE` | Long or short |
+| `ENTRY_TIME`, `ENTRY_PRICE`, `STOP_LOSS`, `STOP_PROFIT` | The entry, with its two orders as they were then |
+| `EXIT_TIME`, `EXIT_PRICE`, `EXIT_REASON`, `BARS` | The exit, and the bars the trade lasted |
+| `SPREAD`, `SLIPPAGE`, `SWAP`, `COMMISSION` | The costs paid, in points |
+| `RESULT_POINTS`, `RESULT_PERCENT` | The result |
+| `DETAILS` | JSON: the changes of the two orders and, later, why the strategy entered |
+
+- **The series, the dates and the costs are of the session**, not parameters of the strategy.
+  The bars back and the averages are parameters, of the monkey too, because they decide
+  its first bar.
+- **All the values are kept, those by default too**, and the costs are copied from
+  `TRADING_PARAMETERS`: a default or a cost changed later does not alter what an old
+  session means.
+- **JSON for what differs from a strategy to another**, in columns of type `OBJECT`. The query
+  classes cannot filter by a value inside it, so TRX reads the sessions and filters
+  them in Java, enough for some thousands.
+- **The startup creates tables but does not change them**, so the columns have to be right
+  before they are created.
+
+**Proposed by Claude, without an answer yet**:
+
+1. That TRX creates the two tables at its next start, which needs the permission of the
+   author.
+2. One option, Training > Strategies..., in place of the two of today, with one dialog for
+   all: the strategy, its description, the series and its parameters. For it, `Column` would
+   get a minimum and a maximum, which it does not have.
+3. The sessions already made stay out of the tables, with their files where they are: they
+   were trials, and the older ones lack some parameters.
+4. A trade is written once, when it ends; one still open when the view is closed is written
+   then, as open. An entry accepted and not filled is no longer kept.
+5. The trades of the agent, which trains in Python, are imported by Java, only those of the
+   runs worth keeping.
+6. The chart of a session, at its end, opened with a button and not by itself.
+7. The package `app.trx.trading.strategy`, and one class that lists the programs, as
+   `TradingImages` lists the objects of the images.
+
+**The order of step 3.4 (proposed)**: the tables and the strategies that save to them; the
+trades drawn on the chart; the view with the chart and its list of trades; an option to
+open any session saved. An ADR is written when it is built, and it will replace what
+[ADR 0046](adr/0046-a-person-trades-on-the-images.md) says of the files.
 
 ### How a result is judged
 

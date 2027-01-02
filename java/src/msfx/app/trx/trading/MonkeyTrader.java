@@ -25,13 +25,19 @@ import msfx.app.trx.trading.position.Trade;
  * A trader without any judgement, the monkey, to see what luck and the costs give
  * by themselves. Out, it opens a long or a short at random, with its orders at
  * the units it was given, like those suggested to a person, and holds it until
- * one of the two ends it. Then it waits, at random too, from no bar to twice
- * those of the trade, so on average as long as it lasted, and starts again. With
- * the same seed it does the same.
+ * one of the two ends it. Then it waits, at random too, from no bar to those of
+ * the trade by a factor, so on average half the factor by what it lasted, and
+ * starts again. With the same seed it does the same.
  *
  * @author Miquel Sas
  */
 public final class MonkeyTrader {
+
+	/**
+	 * The factor of the longest wait proposed: on average, it waits as long as the
+	 * trade lasted.
+	 */
+	public static final double WAIT_FACTOR = 2;
 
 	/**
 	 * The session where it trades.
@@ -46,6 +52,10 @@ public final class MonkeyTrader {
 	 */
 	private final double stopProfit;
 	/**
+	 * The longest wait after a trade, in times the bars of the trade.
+	 */
+	private final double waitFactor;
+	/**
 	 * The random numbers.
 	 */
 	private final Random random;
@@ -58,15 +68,21 @@ public final class MonkeyTrader {
 	 * @param session    The session, out.
 	 * @param stopLoss   The distance of the stop loss, in units.
 	 * @param stopProfit The distance of the stop profit, in units.
+	 * @param waitFactor The longest wait after a trade, in times the bars of the
+	 *                   trade, zero to never wait.
 	 * @param seed       The seed of the random numbers.
 	 */
-	public MonkeyTrader(PracticeSession session, double stopLoss, double stopProfit, long seed) {
+	public MonkeyTrader(PracticeSession session, double stopLoss, double stopProfit, double waitFactor, long seed) {
 		if (!(stopLoss > 0 && stopProfit > 0)) {
 			throw new IllegalArgumentException("The distances of the orders must be positive");
+		}
+		if (!(waitFactor >= 0)) {
+			throw new IllegalArgumentException("The factor of the wait can not be negative");
 		}
 		this.session = session;
 		this.stopLoss = stopLoss;
 		this.stopProfit = stopProfit;
+		this.waitFactor = waitFactor;
 		random = new Random(seed);
 	}
 
@@ -80,7 +96,7 @@ public final class MonkeyTrader {
 		Decision decision = decide();
 		Trade ended = session.next(decision);
 		if (ended != null) {
-			int most = 2 * ended.getBars();
+			int most = (int) Math.round(waitFactor * ended.getBars());
 			waiting = random.nextInt(most + 1);
 		}
 		return ended;

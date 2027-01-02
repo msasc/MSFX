@@ -44,9 +44,9 @@ import msfx.lib.ui.Forms;
 /**
  * The dialog that starts the monkey: the series (see {@link SeriesFields}), the
  * averages and the bars back of its images (see {@link ImageFields}), the
- * distances of its two orders, in units, and the seed of its random numbers. OK
- * checks them, and a problem keeps the dialog open with its message. First stage,
- * until the forms built from metadata.
+ * distances of its two orders, in units, its longest wait after a trade and the
+ * seed of its random numbers. OK checks them, and a problem keeps the dialog open
+ * with its message. First stage, until the forms built from metadata.
  *
  * @author Miquel Sas
  */
@@ -61,6 +61,14 @@ public final class MonkeyDialog {
 	 * The most distance of an order, in units.
 	 */
 	private static final BigDecimal MAXIMUM_STOP = BigDecimal.TEN;
+	/**
+	 * The least factor of the longest wait, never to wait.
+	 */
+	private static final BigDecimal MINIMUM_WAIT = BigDecimal.ZERO;
+	/**
+	 * The most factor of the longest wait.
+	 */
+	private static final BigDecimal MAXIMUM_WAIT = BigDecimal.TEN;
 	/**
 	 * The seeds, from zero to this one, not included.
 	 */
@@ -81,9 +89,12 @@ public final class MonkeyDialog {
 	 * @param images     How the images are.
 	 * @param stopLoss   The distance of the stop loss, in units.
 	 * @param stopProfit The distance of the stop profit, in units.
+	 * @param waitFactor The longest wait after a trade, in times the bars of the
+	 *                   trade.
 	 * @param seed       The seed of the random numbers.
 	 */
-	public record Choice(Series series, ImageParameters images, BigDecimal stopLoss, BigDecimal stopProfit, long seed) {
+	public record Choice(Series series, ImageParameters images, BigDecimal stopLoss, BigDecimal stopProfit,
+			BigDecimal waitFactor, long seed) {
 	}
 
 	/**
@@ -107,6 +118,10 @@ public final class MonkeyDialog {
 		 */
 		private final TextField stopProfit = new TextField();
 		/**
+		 * The field of the longest wait.
+		 */
+		private final TextField waitFactor = new TextField();
+		/**
 		 * The field of the seed.
 		 */
 		private final TextField seed = new TextField();
@@ -129,12 +144,14 @@ public final class MonkeyDialog {
 		}
 
 		/**
-		 * Reads the distance of an order.
+		 * Reads a number with decimals.
 		 *
-		 * @param field Its field.
+		 * @param field   Its field.
+		 * @param minimum The least it can be.
+		 * @param maximum The most it can be.
 		 * @return The number, or null if it is not one or it is out of its range.
 		 */
-		private static BigDecimal readStop(TextField field) {
+		private static BigDecimal readDecimal(TextField field, BigDecimal minimum, BigDecimal maximum) {
 			// A decimal comma, as many languages write it, is taken as the point.
 			String text = field.getText().trim().replace(',', '.');
 			BigDecimal value;
@@ -143,7 +160,7 @@ public final class MonkeyDialog {
 			} catch (NumberFormatException exc) {
 				return null;
 			}
-			if (value.compareTo(MINIMUM_STOP) < 0 || value.compareTo(MAXIMUM_STOP) > 0) {
+			if (value.compareTo(minimum) < 0 || value.compareTo(maximum) > 0) {
 				return null;
 			}
 			return value;
@@ -187,14 +204,19 @@ public final class MonkeyDialog {
 				showProblem(event, imagesProblem);
 				return;
 			}
-			BigDecimal lossValue = readStop(stopLoss);
+			BigDecimal lossValue = readDecimal(stopLoss, MINIMUM_STOP, MAXIMUM_STOP);
 			if (lossValue == null) {
 				showRequired(event, TRXTexts.Monkey.STOP_LOSS, TRXTexts.Monkey.STOP_RANGE);
 				return;
 			}
-			BigDecimal profitValue = readStop(stopProfit);
+			BigDecimal profitValue = readDecimal(stopProfit, MINIMUM_STOP, MAXIMUM_STOP);
 			if (profitValue == null) {
 				showRequired(event, TRXTexts.Monkey.STOP_PROFIT, TRXTexts.Monkey.STOP_RANGE);
+				return;
+			}
+			BigDecimal waitValue = readDecimal(waitFactor, MINIMUM_WAIT, MAXIMUM_WAIT);
+			if (waitValue == null) {
+				showRequired(event, TRXTexts.Monkey.WAIT_FACTOR, TRXTexts.Monkey.WAIT_RANGE);
 				return;
 			}
 			int seedValue = ImageFields.readNumber(seed, 0, SEEDS - 1);
@@ -203,7 +225,7 @@ public final class MonkeyDialog {
 				return;
 			}
 			ImageParameters parameters = images.read(ImageParameters.PROPOSED.interval());
-			choice = new Choice(series.getSeries(), parameters, lossValue, profitValue, seedValue);
+			choice = new Choice(series.getSeries(), parameters, lossValue, profitValue, waitValue, seedValue);
 		}
 	}
 
@@ -223,11 +245,13 @@ public final class MonkeyDialog {
 		ImageParameters parameters = ImageParameters.PROPOSED;
 		BigDecimal stopLoss = BigDecimal.valueOf(PracticeSession.STOP_LOSS);
 		BigDecimal stopProfit = BigDecimal.valueOf(PracticeSession.STOP_PROFIT);
+		BigDecimal waitFactor = BigDecimal.valueOf(MonkeyTrader.WAIT_FACTOR);
 		if (initial != null) {
 			start = initial.series();
 			parameters = initial.images();
 			stopLoss = initial.stopLoss();
 			stopProfit = initial.stopProfit();
+			waitFactor = initial.waitFactor();
 		}
 		int seed = new Random().nextInt(SEEDS);
 		SeriesFields fields = new SeriesFields(series, start);
@@ -237,6 +261,8 @@ public final class MonkeyDialog {
 		form.stopLoss.setMaxWidth(FIELD_WIDTH);
 		form.stopProfit.setText(stopProfit.toPlainString());
 		form.stopProfit.setMaxWidth(FIELD_WIDTH);
+		form.waitFactor.setText(waitFactor.toPlainString());
+		form.waitFactor.setMaxWidth(FIELD_WIDTH);
 		form.seed.setText(String.valueOf(seed));
 		form.seed.setMaxWidth(FIELD_WIDTH);
 		form.problem.setTextFill(PROBLEM);
@@ -245,6 +271,7 @@ public final class MonkeyDialog {
 
 		String lossText = session.getString(TRXTexts.Monkey.STOP_LOSS);
 		String profitText = session.getString(TRXTexts.Monkey.STOP_PROFIT);
+		String waitText = session.getString(TRXTexts.Monkey.WAIT_FACTOR);
 		String seedText = session.getString(TRXTexts.Monkey.SEED);
 		String unitText = session.getString(TRXTexts.Monkey.UNIT);
 		GridPane grid = new GridPane();
@@ -255,7 +282,8 @@ public final class MonkeyDialog {
 		int row = 3 + ImageFields.ROWS;
 		grid.addRow(row, new Label(lossText), form.stopLoss);
 		grid.addRow(row + 1, new Label(profitText), form.stopProfit);
-		grid.addRow(row + 2, new Label(seedText), form.seed);
+		grid.addRow(row + 2, new Label(waitText), form.waitFactor);
+		grid.addRow(row + 3, new Label(seedText), form.seed);
 		VBox content = new VBox(12, grid, new Label(unitText), form.problem);
 		content.setPadding(new Insets(16));
 

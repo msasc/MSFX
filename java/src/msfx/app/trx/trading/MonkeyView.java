@@ -95,13 +95,15 @@ public class MonkeyView extends PracticeView {
 	/**
 	 * @param runs   The folder of the runs of the trading.
 	 * @param userId The user of the session of the application, or null.
-	 * @return The files, under the name of the monkey, with its seed.
+	 * @return The files, under the name of the monkey, with its longest wait and its
+	 *         seed.
 	 */
 	@Override
 	PracticeFiles createFiles(File runs, String userId) {
 		PlayerDialog.Choice images = createImages(choice);
 		PracticeFiles files = new PracticeFiles(runs, TRADER, userId, images, parameters, choice.stopLoss(),
 				choice.stopProfit());
+		files.putWaitFactor(choice.waitFactor());
 		files.putSeed(choice.seed());
 		return files;
 	}
@@ -113,7 +115,8 @@ public class MonkeyView extends PracticeView {
 	void ready() {
 		double stopLoss = choice.stopLoss().doubleValue();
 		double stopProfit = choice.stopProfit().doubleValue();
-		monkey = new MonkeyTrader(practice, stopLoss, stopProfit, choice.seed());
+		double waitFactor = choice.waitFactor().doubleValue();
+		monkey = new MonkeyTrader(practice, stopLoss, stopProfit, waitFactor, choice.seed());
 	}
 
 	/**

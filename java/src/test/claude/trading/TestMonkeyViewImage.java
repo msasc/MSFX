@@ -156,7 +156,8 @@ public class TestMonkeyViewImage extends Application {
 	}
 
 	/**
-	 * Fills the dialog: first with a seed that is not one, then well.
+	 * Fills the dialog: first with a seed that is not one and a negative wait, then
+	 * well.
 	 *
 	 * @param stage The window of the desktop.
 	 */
@@ -170,17 +171,22 @@ public class TestMonkeyViewImage extends Application {
 			List<Node> fields = new ArrayList<>(pane.getContent().lookupAll(".text-field"));
 			fields.removeIf(node -> node.getParent() instanceof ComboBox);
 			TextField profit = (TextField) fields.get(6);
-			TextField seed = (TextField) fields.get(7);
+			TextField wait = (TextField) fields.get(7);
+			TextField seed = (TextField) fields.get(8);
 			Button ok = (Button) pane.lookupButton(ButtonType.OK);
 			seed.setText("none");
 			ok.fire();
 			saveNode(pane, "dialog-problem");
+			wait.setText("-1");
+			ok.fire();
+			saveNode(pane, "dialog-wait");
 			// The averages in the other order: the images and the trades are the same.
 			String[] averages = { "377", "1", "89", "55" };
 			for (int i = 0; i < averages.length; i++) {
 				((TextField) fields.get(i)).setText(averages[i]);
 			}
 			profit.setText("4,0");
+			wait.setText("2,0");
 			seed.setText("7");
 			ok.fire();
 		}

@@ -53,8 +53,9 @@ away from the computer, which earlier developments needed too.
 | 2027-01-02, from 08:41 | 0.25 h | the simple trading rules, the rivals of the agent, removed with their simulation from TRX; only the core of the simulator kept, to train the agent |
 | 2027-01-02, from 08:54 | 0.75 h | the monkey trader, that opens at random with the orders suggested to a person, watched on the images or run to the end, in a view with a common parent with that of a person (ADR 0047); checked with 300 monkeys |
 | 2027-01-02, from 09:42 | 0.75 h | the trading views of a person and the monkey: the message removed, the percentage advanced, faster delays; the two averages and the bars back chosen at the start, in the player too |
+| 2027-01-02, from 14:49 | 1.5 h | the longest wait of the monkey chosen at the start; the cause of the failures of SQL Server found, the fast startup of Windows; the strategies as programs and their sessions in two tables, designed; what the library and the applications must own, analysed |
 
-**Total: 106.25 h.**
+**Total: 107.75 h.**
 
 ## Size of the code
 
