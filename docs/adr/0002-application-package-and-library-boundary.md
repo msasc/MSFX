@@ -1,7 +1,8 @@
 # 0002. The application in msfx.app.trx; the library never imports it
 
 - Date: 2026-12-06
-- Status: Accepted
+- Status: Accepted. What an application holds, changed by
+  [0048](0048-trading-in-the-library.md): the trading is in the library.
 
 ## Context
 

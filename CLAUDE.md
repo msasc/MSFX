@@ -27,139 +27,141 @@ desktop and task concurrency packages) must be as well defined as possible.
   session as `Session.MASTER` and gets it with `Session.getMaster()`. Its
   package-private `SessionLog` and `SessionLocalizer` serve the log and the
   texts of the catalogs. `Text` (key and English text) and `LibTexts`, the
-  texts of the library as constants by area; each application has its own,
-  like `app.trx.TRXTexts`.
+  texts of the library as constants by area; the trading has its own,
+  `lib.trade.TradeTexts`, and each application too, like `app.trx.TRXTexts`.
   `app.md`: `CatalogProviderSYS`, the system tables shared by every
   application, in the schema each application gives it: `STRINGS`, `USERS`,
   `LOGS`.
 - `java/src/msfx/lib/log`: `Log` (the narrow logging interface that lower
   packages receive), `Level`, `ConsoleLog` (standard error). The session's
   implementation writes to the system table `LOGS` in the background.
-- `java/src/msfx/lib/ui`: the JavaFX desktop, tested in TRXApp, one
-  sub-package per component (ADR 0034). The root holds only the core: the
-  docks (`View`, `Dock`, `DockPane`, `DockManager`, `ViewWindow`), `Desktop`
-  (the frame and the reporting of exceptions), `Action` (the abstract
+- `java/src/msfx/lib/ui`: the JavaFX desktop, the components shared by every
+  application, one sub-package per component (ADR 0034). The root holds only the
+  core: the docks (`View`, `Dock`, `DockPane`, `DockManager`, `ViewWindow`),
+  `Desktop` (the frame and the reporting of exceptions), `Action` (the abstract
   action), `ActionExit`, `Forms` (the rules shared by the form dialogs, like
-  the first focus). The actions of TRX are in `app.trx.action`.
+  the first focus).
   `ui.menu`: the tree menu, `MenuView` and `MenuOption`.
   `ui.task`: `ExecutionView`, one long execution: the progress, the console
   the tasks write with `Task.notifyConsole`, Start, Stop and Close (ADR
   0035).
-  `ui.chart`: the chart view, its root classes. `ChartView` (with its
-  toolbar), `ChartPane` (canvas layers and the mouse lines), `ChartLayer`
-  (the public layer contract), `LineDrawer`, `PriceAxis`, `TimeAxis`,
-  `BarInfo` (the time and prices of the bar under the mouse, in the toolbar),
-  `ChartStyle` (shared colors, font and sizes); one sub-package per kind of
-  layer: `ui.chart.series` (`SeriesLayer`: line, bar or candle,
-  `ChartType`), `ui.chart.indicators` (`Indicator`, `IndicatorData`,
-  `BarSequence`, `BarsAround` (bars back and ahead), `IndicatorLayer`,
-  `IndicatorKind` the closed list of the menu with the parameters of each
-  kind as metadata, `ParameterDialog`; `ui.chart.indicators.averages`:
-  `AverageIndicator` (the parent of the averages, with the optional band and
-  the smoothing of the moving averages, a WMA of their values),
+- `java/src/msfx/lib/trade`: the trading, all that any trading application needs
+  (ADR 0048). Three rules, checked by `test.claude.app.TestLayers`: the library
+  never uses an application; the rest of the library never uses `lib.trade`; in
+  `lib.trade` only `ui` uses JavaFX and the desktop. `TradeTexts`, its texts.
+  `trade.md`: `CatalogProviderTrade`, its tables in the schema each application
+  gives it: the charting data (`SERVERS`, `INSTRUMENTS`, `TIME_FRAMES`, `QUOTES`)
+  and the costs of trading (`TRADING_PARAMETERS`); `TradeDatabase`, the engine and
+  the schema that the rest receives.
+  `trade.market`: `Series` (an instrument of a server in a time frame, its code
+  like `TD-EURUSD-H01`), `SeriesReader` (the series with quotes), `BarSource` (the
+  narrow interface of the data of a chart), `QuotesBarSource` (the one over
+  `QUOTES`), `CachedBarSource` (the cache of a chart, by blocks), `Bars`, `Slots`,
+  `BarSequence`, `BarsAround` (bars back and ahead), `CalendarCut` (the history
+  of a series cut in training, validation and test, 70/15/15 by shares of its bars
+  at whole days).
+  `trade.indicator`: `Indicator`, `IndicatorData`, `IndicatorKind`, the closed
+  list of the menu with the parameters of each kind as metadata;
+  `indicator.averages`: `AverageIndicator` (the parent of the averages, with the
+  optional band and the smoothing of the moving averages, a WMA of their values),
   `SimpleMovingAverage`, `ExponentialMovingAverage` (classic, its bars back
   where the start weighs less than a thousandth), `WeightedMovingAverage`,
   `LeastSquaresMovingAverage` (the regression line read at the last bar),
-  `TrendSpine` the centered Gaussian fit); `ChartObjectsDialog` lists the bars and the
-  indicators, hides or shows them and removes the indicators; `Ruler`, the
-  tool of the chart menu that measures from one point to another (a drag
-  instead of the pan, Esc quits): a table of the bars and the calendar time,
-  then the price and each line of the indicators shown, at start and end,
-  with the change in price and percentage; its values and texts without
-  JavaFX in `RulerMeasure`; the
-  chart menu also saves the chart as a PNG (`util.Images`, no AWT);
-  `ui.chart.forecast` (ADR 0037): the forecast of a model at a bar chosen
-  with a click, Tools > Forecast...: `ForecastModels` and `Forecaster`, the
-  narrow interfaces the application implements (the models, of any series,
-  running one), `ForecastModel` and `ForecastPeriod`,
-  `ForecastInput` (the closes known at t and the time) and
-  `ForecastValues` (the line, and its range if the model has one),
-  `ForecastDialog` (the choice of the model), `Forecast` (the curve up to t,
-  the forecast and the curve that came later, without JavaFX),
-  `ForecastLayer` (the context, the curve, the forecast and its range);
-  `ui.chart.drawings` (ADR 0038): the drawings of the menu of the chart,
+  `TrendSpine` the centered Gaussian fit, `ShiftedWeightedMovingAverage` (on
+  trial); `TrainingAverage` (the average of a
+  training run or of the images, its kind, period and smoothing, its indicator,
+  its code, like `WMA55S5`, and the weights of the library for Python, ADR 0040).
+  `trade.forecast` (ADR 0037): `ForecastModels` and `Forecaster`, the narrow
+  interfaces between the chart and the models, `ForecastModel` and
+  `ForecastPeriod`, `ForecastInput` (the closes known at t and the time),
+  `ForecastValues` (the line, and its range if the model has one), `Forecast` (the
+  curve up to t, the forecast and the curve that came later); `ModelCatalog` (the
+  models of any series from the contracts of the runs, one session per model) and
+  `OnnxAverageForecaster` (ONNX Runtime).
+  `trade.position` (ADR 0045), the rules of a position, the same as those of the
+  simulator in Python, so a change of one is made in both: `TradeReplay` (takes a
+  `Decision` at a close and replays the next bar), `Position`, `Trade`,
+  `OrdersChange`, `TradingCosts`, `TradingNights`, `Side`, `EndReason`;
+  `TradingParameters` (the costs of an instrument, from `TRADING_PARAMETERS`).
+  `trade.image` (ADR 0044), the images the trading agent sees, for the player and
+  the training: `TradingImages`, the list of the objects of the images, the only
+  place where one is added; `ImageParameters` (the bars back, the grid and the two
+  averages, always WMA, chosen at the start); `ImageObject` (the root of the
+  objects, each on its own sheet: `LineObject`, the closes or an average of the
+  chart, `RangesObject`, `GridObject`, and those of the position, `EntryObject`,
+  `StopLossObject` and `StopProfitObject`, children of `PositionObject`, drawn from
+  an `ImagePosition`),
+  `ImagePainter` (the image of a bar), `ImageScale`, `Sheet`, `Level` (a line whose
+  number is shown beside the image, in `LevelStrip`, not in it) and `RangeUnit`
+  (the unit, also in Python for the orders, `trading.market`).
+  `trade.strategy`: `PracticeSession` (a session of a person or of the monkey over
+  a series), `PracticeFiles` (its folder in `runs/trading`) and `MonkeyTrader` (a
+  trader that decides at random, ADR 0047); the strategies and their sessions in
+  tables go here when they are built (docs/trading-agent.md, section 9).
+  `trade.training`: `TaskGenerateForecastData`, the generation of a dataset of the
+  forecast, the prices of a series, named by its code (`util.NumPy` writes the
+  arrays); the training in Python (ADR 0036): `TrainingFolders` (the root of the
+  training data and the Python module, found in the class path), `PythonLauncher`
+  (the commands and the protocol of `msfx.launcher`), `TaskPythonRun` (a process of
+  the launcher followed to its end, its progress and its stop, the parent of)
+  `TaskTrainModel` (a training run).
+- `java/src/msfx/lib/trade/ui`: all the JavaFX of the trading.
+  `ui.chart`: the chart view, its root classes. `ChartView` (with its
+  toolbar), `ChartPane` (canvas layers and the mouse lines; its tools, pan, ruler,
+  forecast or draw, with one hint, and with no tool selects, moves and removes
+  drawings), `ChartLayer` (the public layer contract), `LineDrawer`, `PriceAxis`,
+  `TimeAxis`, `BarInfo` (the time and prices of the bar under the mouse, in the
+  toolbar), `ChartStyle` (shared colors, font and sizes), `ChartObjectsDialog`
+  (lists the bars and the indicators, hides or shows them and removes the
+  indicators); `Ruler`, the tool of the chart menu that measures from one point to
+  another (a drag instead of the pan, Esc quits): a table of the bars and the
+  calendar time, then the price and each line of the indicators shown, at start
+  and end, with the change in price and percentage; its values and texts without
+  JavaFX in `RulerMeasure`; the chart menu also saves the chart as a PNG
+  (`util.Images`, no AWT); and without JavaFX, `SlotIndex` (positions of the axis
+  to slots, all or only those with a bar, by `TimeAxisMode`), `TimeScale` (in
+  positions, the pan going past the last bar into empty space), `PriceScale`,
+  `Ticks` (round values of the price labels), `TimeTicks` (calendar labels of the
+  time axis). One sub-package per kind of layer: `ui.chart.series` (`SeriesLayer`:
+  line, bar or candle, `ChartType`), `ui.chart.indicators` (`IndicatorLayer`,
+  `ParameterDialog`), `ui.chart.forecast` (the forecast of a model at a bar chosen
+  with a click, Tools > Forecast...: `ForecastDialog`, the choice of the model, and
+  `ForecastLayer`, the context, the curve, the forecast and its range),
+  `ui.chart.drawings` (ADR 0038), the drawings of the menu of the chart:
   `DrawingKind` (the closed list: vertical and horizontal lines and segments,
   horizontal line from bar, trend line, vertical and horizontal rules,
-  rectangle, which points each keeps), `Drawing` (a kind and two points, slot and price,
-  without JavaFX, moved whole or by a point into a new one), `DrawingHit`
+  rectangle, which points each keeps), `Drawing` (a kind and two points, slot and
+  price, without JavaFX, moved whole or by a point into a new one), `DrawingHit`
   (the drawing and the part under the mouse, without JavaFX), `DrawingDialog`
   (the properties of a drawing, by a double-click: its bars, its exact
-  prices, Shown), `DrawingLayer`
-  (one canvas on top of all the layers, the selected drawing brighter, the
-  rules' labels with `RulerMeasure`); `ChartPane` has tools, pan, ruler,
-  forecast or draw, with one hint, and with no tool selects, moves and
-  removes drawings;
-  `ui.chart.icons`: `ChartIcons`, the chart icons drawn in code; without
-  JavaFX, `BarSource`
-  (the narrow interface of the data), `Bars`, `Slots`, `SlotIndex` (positions
-  of the axis to slots, all or only those with a bar, by `TimeAxisMode`),
-  `TimeScale` (in positions, the pan going past the last bar into empty
-  space),
-  `CachedBarSource` (the cache of a chart, by blocks),
-  `PriceScale`, `Ticks` (round values of the price labels), `TimeTicks`
-  (calendar labels of the time axis).
-  TRX implements the source over QUOTES in `app.trx.chart`, where
-  `SeriesChooser` reads the series with quotes and asks for the server,
-  instrument and time frame to chart, with `SeriesFields` (the three linked
-  combo boxes, shared with the generation of the training data).
-  `app.trx.training`: `TaskGenerateForecastData`, the generation of a
-  dataset of the forecast, the prices of a series, named like `TD-EURUSD-H01`,
-  cut 70/15/15 by shares of its bars at whole days (`util.NumPy`
-  writes the arrays), launched from the Training folder of the menu
-  (Generate forecast training data) by
-  `app.trx.action.ActionGenerateForecastData` in an execution view, after
-  `ForecastDataDialog` (the series, of minutes or hours only);
-  `TrainingAverage` (the average of a run, its kind, period and smoothing, its
-  indicator, its code, like `WMA55S5`, and the weights of the library for
-  Python, ADR 0040); the
-  training launched in Python (ADR 0036): `TrainingFolders` (the
-  root of the training data and the Python module, found in the class path),
-  `PythonLauncher` (the commands and the protocol of `msfx.launcher`),
-  `TrainingDialog` (the dataset, the average if it needs one, and the
-  settings, validated by Python),
-  `TaskPythonRun` (a process of the launcher followed to its end, its progress
-  and its stop, the parent of) `TaskTrainModel` (a training run), launched by
-  `app.trx.action.ActionTrainModel` (Training > Train a model, a pool of
-  two); the models back on the chart (ADR 0037): `ModelCatalog` (the models
-  of any series from the contracts of the runs, one session per model) and
-  `OnnxAverageForecaster` (ONNX Runtime), given to the charts by
-  `ActionSampleChart`. `app.trx.trading` (ADR 0044): what the
-  trading agent sees, and a person in its place: `TradingParameters` (the costs
-  of an instrument, from `TRADING_PARAMETERS`); the player of the images the agent
-  sees, `ImagePlayerView`, over all the bars of a series of the
-  database, opened by `PlayerDialog` and `app.trx.action.ActionPlayImages`
-  (Training > Player of images...); `TradingImages`, the list of the objects of the
-  images, the only place where one is added; `ImageParameters` (the bars back, the grid and
-  the two averages, always WMA, chosen at the start) and `ImageFields`, their fields,
-  shared by the dialogs of the three views. And
-  a person who trades in the place of the agent (ADR 0046), `ImageTradingView`,
-  opened by `app.trx.action.ActionTradeImages` (Training > Trade on the
-  images...): `PracticeSession` (the session, without JavaFX), `PracticeFiles` (its
-  folder in `runs/trading`), `PracticeBar` (how the trade and the session are
-  going, in the toolbar) and `OrderLine` (an order dragged over the image); with
-  the player it shares `ImagePane` (the image on the screen), `PlayTimer` and the
-  dialog. And the monkey (ADR 0047), a trader that decides at random: `MonkeyTrader`
-  (without JavaFX, over a `PracticeSession`), `MonkeyDialog` and `MonkeyView`, opened by
-  `app.trx.action.ActionMonkeyTrader` (Training > Monkey trader...); `PracticeView` is the
-  parent of its view and of `ImageTradingView`.
-  `app.trx.trading.image`, without JavaFX, the images for the player and the
-  training: `ImageObject` (the root of the objects, each on its own sheet:
-  `LineObject`, the closes or an average of the chart, `RangesObject`,
-  `GridObject`, and those of the position, `EntryObject`, `StopLossObject` and
-  `StopProfitObject`, drawn from an `ImagePosition`), `ImagePainter` (the image of a bar), `ImageScale`, `Sheet`, `Level`
-  (a line whose number is shown beside the image, in `LevelStrip`, not in it) and
-  `RangeUnit` (the unit, also in Python for the orders, `trading.market`).
-  `app.trx.trading.position`, without JavaFX (ADR 0045), the rules of a position, for
-  a person in the player; the same as those of the simulator in Python, so a
-  change of one is made in both: `TradeReplay` (takes a `Decision` at a close and
-  replays the next bar), `Position`, `Trade`, `OrdersChange`, `TradingCosts`,
-  `TradingNights`, `Side`, `EndReason`.
-- `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
-  the library. The library never imports from `msfx.app`. Its catalog
-  providers are in `app.trx.md`: `CatalogProviderTRX` defines the charting
-  data in `TRX_DAT` (`SERVERS`, `INSTRUMENTS`, `TIME_FRAMES`, `QUOTES`) and the
-  costs of trading (`TRADING_PARAMETERS`); its connection file is
-  `java/res/trx/cn/connections.json` (local databases only).
+  prices, Shown), `DrawingLayer` (one canvas on top of all the layers, the selected
+  drawing brighter, the rules' labels with `RulerMeasure`); `ui.chart.icons`:
+  `ChartIcons`, the chart icons drawn in code.
+  `ui.market`: `SeriesChooser` asks for the series to chart, with `SeriesFields`
+  (the three linked combo boxes, shared by every dialog that asks for a series).
+  `ui.training`: `ForecastDataDialog` (the series of a dataset, of minutes or hours
+  only) and `TrainingDialog` (the dataset, the average if it needs one, and the
+  settings, validated by Python).
+  `ui.trading`: `ImagePlayerView`, the player of the images the agent sees, over
+  all the bars of a series, and `PlayerDialog`; `ImageTradingView` (ADR 0046), a
+  person who trades in the place of the agent, with `PracticeBar` (how the trade
+  and the session are going, in the toolbar) and `OrderLine` (an order dragged over
+  the image); `MonkeyView` and `MonkeyDialog` (ADR 0047); `PracticeView`, the parent
+  of the two views that trade; and what they share, `ImagePane` (the image on the
+  screen), `LevelStrip`, `PlayTimer`, `PlayerIcons` and `ImageFields` (the fields of
+  `ImageParameters`).
+  `ui.action`: the actions, for the menu of any application: `ActionOpenChart` (it
+  gives the `ModelCatalog` to the charts), `ActionGenerateForecastData`,
+  `ActionTrainModel` (a pool of two), `ActionPlayImages`, `ActionTradeImages` and
+  `ActionMonkeyTrader`.
+- `java/src/msfx/app/trx`: the trading application, only an orchestrator of the
+  library: `TRXApp` (JavaFX) opens the session, its engines and the desktop and
+  builds the menu; `TRXTexts`, its own texts; its schemas are `TRX_DAT` (the
+  trading) and `TRX_SYS` (the system tables); its connection file is
+  `java/res/trx/cn/connections.json` (local databases only). Besides, its samples
+  (`action`), the temporary upload of the test server (`action.tmp`) and the CMA
+  catalog for tests (`md`). What a second application would have to copy belongs to
+  the library; the library never imports from `msfx.app`.
 - Files the code reads are never named by a path relative to the working
   directory: their folder is added to the class path at startup, and they are
   found with `util.Files.findFileFromClassPath`.
@@ -239,7 +241,12 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   shows results; Python (PyTorch) trains; data flows from Java to Python
   ([0001](docs/adr/0001-java-and-python-modules.md)). Applications live in
   `msfx.app`, never imported by the library
-  ([0002](docs/adr/0002-application-package-and-library-boundary.md)). The
+  ([0002](docs/adr/0002-application-package-and-library-boundary.md)), and only
+  orchestrate it: all the trading, its tables, its screens and its actions, is owned
+  by the library in `lib.trade`, its JavaFX only in `lib.trade.ui`, and the rest of
+  the library never uses it; an application owns its connection file, its schemas,
+  its menu, its texts, its samples and its temporary tools
+  ([0048](docs/adr/0048-trading-in-the-library.md)). The
   Python module: uv with a lock file, Python 3.13, PyTorch for CUDA 13.2 on
   native Windows, four spaces, f-strings and Google docstrings
   ([0030](docs/adr/0030-python-environment.md)). Training datasets: a folder
@@ -383,7 +390,7 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   at a bar chosen with a click: the models come back from Python as ONNX
   files run with ONNX Runtime in Java, the same version as Python's, their
   contract standing alone with check samples; the chart reaches them
-  through narrow interfaces the application implements; the pan goes past the
+  through narrow interfaces, given when it is opened; the pan goes past the
   last bar into empty space, the margin at the right the minimum
   ([0037](docs/adr/0037-forecast-on-the-chart.md)); every model of an average
   on the chart of any series, run on the bars of the chart, the periods of the
@@ -472,11 +479,16 @@ bar.
   description. Providers set the English texts with `set…Default`; the
   `set…Locale` versions hold the language of the session, and the plain
   getters return the locale text if set, otherwise the default.
+- **Trading in the library.** All that a second trading application would have to
+  copy goes in `lib.trade`, and its JavaFX only in `lib.trade.ui`; the rest of the
+  library never uses `lib.trade`. The classes that need the database receive the
+  `TradeDatabase`. Only trials that may be thrown away start in an application.
 - **User interface packages.** `lib.ui` holds only the core of the desktop
   (the desktop, the docks and views, the actions, the rules of the forms);
-  each component, a kind of view with the classes that belong only to it,
-  goes in its own sub-package: `ui.chart`, `ui.menu`, `ui.task`, later
-  `ui.table`, `ui.form`. A component reaches the core only through public
+  each component shared by every application, a kind of view with the classes
+  that belong only to it, goes in its own sub-package: `ui.menu`, `ui.task`, later
+  `ui.table`, `ui.form`. The user interface of the trading is in `lib.trade.ui`,
+  with the same rule. A component reaches the core only through public
   members.
 - **Icons** are drawn in code with JavaFX shapes, never taken from libraries
   or image files: each icon is a method that creates a new node, designed on
@@ -497,13 +509,14 @@ bar.
   selected, so typing replaces it, set with `Forms.focusFirst` once the
   dialog is shown.
 - **Localized texts** are `Text` constants of key and English text, one per
-  key, in `LibTexts` for the library and in the texts class of each
-  application (`TRXTexts`), in inner classes by area; never literals in a
+  key, in `LibTexts` for the library, `TradeTexts` for its trading and the texts
+  class of each application (`TRXTexts`), in inner classes by area; never literals in a
   call. The code owns the English text: changing it in the constant updates
   `STRINGS`. Keys always start with their owner: `lib.` for the library
-  (`lib.chart.objects`), the application's prefix (`trx.menu.exit`); the
+  (`lib.execution.start`), `lib.trade.` for the trading
+  (`lib.trade.chart.objects`), the application's prefix (`trx.menu.exit`); the
   generated metadata keys start with the owner-first namespace of their
-  provider, then `md` (`lib.sys.md.table.LOGS.title`, `trx.md.table.…`).
+  provider, then `md` (`lib.sys.md.table.LOGS.title`, `lib.trade.md.table.…`).
 - **md equality.** By value, never by reference: front and back ends may
   exchange metadata. Only the database structure is compared: a domain by name
   (ignoring case) and data type, a column by name, data type and table, a

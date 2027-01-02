@@ -1,7 +1,9 @@
 # 0034. User interface packages by component
 
 - Date: 2026-12-22
-- Status: Accepted
+- Status: Accepted. The chart is in `lib.trade.ui.chart` since
+  [0048](0048-trading-in-the-library.md); `lib.ui` keeps the components shared by
+  every application.
 
 ## Context
 

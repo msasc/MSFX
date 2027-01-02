@@ -52,6 +52,9 @@ package of the user interface.
   only the trials that may be thrown away start in an application.
 - **The definition of the tables moves, not the tables.** The provider receives its schema, like
   that of the system tables, and TRX gives it `TRX_DAT`, so no quote is moved.
+- **The actions are in the library too** (`ui.action`), so an application only hangs them from its
+  menu, with its own texts. They receive the desktop and a `TradeDatabase`, the engine and the
+  schema of the tables.
 - **Python does not move**: its module already works as a library.
 
 ## Alternatives considered
@@ -65,10 +68,11 @@ package of the user interface.
 
 ## Consequences
 
-- It is done by steps, each one compiled, tested and committed: the chart, the market, the
+- It was done by steps, each one compiled, tested and committed: the chart, the market, the
   indicators and the forecast; the tables and the data; the trading without screens; the
   training; the views, dialogs, actions and texts; TRX left as an orchestrator. Nothing
   changes its behaviour: the same monkeys, datasets, forecasts and images before and after.
+- TRX was left with some 1,800 lines, without the CMA catalog, and `lib.trade` has some 25,700.
 - The keys of the texts that move change their owner, from `trx.` to `lib.trade.`. The English
   texts are created again by themselves, and the old rows of `STRINGS` are left unused.
 - The names of packages in the decisions before this one are those of their time.

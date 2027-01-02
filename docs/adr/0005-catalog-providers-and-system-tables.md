@@ -1,7 +1,8 @@
 # 0005. Catalog providers per engine, and a library provider of system tables
 
 - Date: 2026-12-06 (application providers), 2026-12-09 (system tables)
-- Status: Accepted
+- Status: Accepted. The tables of the trading, defined since
+  [0048](0048-trading-in-the-library.md) by a provider of the library too.
 
 ## Context
 

@@ -1,8 +1,9 @@
 # 0020. Charting data tables: servers, instruments, time frames and quotes
 
 - Date: 2026-12-12
-- Status: Accepted (defined in `CatalogProviderTRX`, schema `TRX_DAT`; not
-  created in the database yet)
+- Status: Accepted (schema `TRX_DAT`). Defined since
+  [0048](0048-trading-in-the-library.md) in `CatalogProviderTrade`, of the
+  library, in the schema given by the application.
 
 ## Context
 

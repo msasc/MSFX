@@ -3,7 +3,9 @@
 - Date: 2026-12-13
 - Status: Accepted. Supersedes in [0011](0011-localized-strings.md) the
   database owning the text, the placeholders and `getString(key, def)`; in
-  [0017](0017-keys-of-metadata-texts.md) the form of the keys.
+  [0017](0017-keys-of-metadata-texts.md) the form of the keys. The texts of the
+  trading are in `TradeTexts` since [0048](0048-trading-in-the-library.md), with
+  their keys starting with `lib.trade.`.
 
 ## Context
 

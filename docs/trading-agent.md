@@ -1050,7 +1050,7 @@ The steps, each one seen by the author before the next (their order agreed on
 #### Steps 3.1 and 3.2 (built on 2027-01-01)
 
 - **The commission**, in the definition of the table and in the simulator of Python. The table of the database changed on 2027-01-02.
-- **The rules in Java**, the package `app.trx.trading.position`, without JavaFX:
+- **The rules in Java**, the package `lib.trade.position`, without JavaFX:
   `TradeReplay` holds one position at most, takes a decision at the close of a bar
   (wait, open, close, move the orders) and replays the next one.
 - **The same trades as Python**: 1,233 compared, those of always long, always short and the
@@ -1185,7 +1185,7 @@ considered finished.
 - **Shared functionality goes wherever it avoids repeating it**, a parent class or a separate
   piece. A version may extend the one before.
 
-**The tables**, in `TRX_DAT`, to be defined in `CatalogProviderTRX` (agreed):
+**The tables**, in `TRX_DAT`, to be defined in `CatalogProviderTrade` (agreed):
 
 `TRADING_SESSIONS`, one row for each session executed, with `SESSION_ID` as its key:
 
@@ -1239,7 +1239,7 @@ key:
 5. The trades of the agent, which trains in Python, are imported by Java, only those of the
    runs worth keeping.
 6. The chart of a session, at its end, opened with a button and not by itself.
-7. The package `app.trx.trading.strategy`, and one class that lists the programs, as
+7. The package `lib.trade.strategy`, and one class that lists the programs, as
    `TradingImages` lists the objects of the images.
 
 **The order of step 3.4 (proposed)**: the tables and the strategies that save to them; the
@@ -1443,7 +1443,7 @@ broker chosen). Values agreed on 2027-01-01, used in the runs since then:
 ### Step 1, the simulator (built on 2026-12-31, its simple rules removed on 2027-01-02)
 
 **The parameters**, in Java: a new table `TRADING_PARAMETERS` in `TRX_DAT`, defined in
-`CatalogProviderTRX` and created when TRX starts, as any missing table. Key:
+`CatalogProviderTrade` and created when TRX starts, as any missing table. Key:
 server and instrument. Columns: `SPREAD`, `SLIPPAGE`, `SWAP_LONG` and `SWAP_SHORT`, in points,
 and `COMMISSION` since 2027-01-01. A table apart and not
 columns of `INSTRUMENTS`, because the startup creates tables but does not change
@@ -1499,7 +1499,7 @@ bars, and each sheet shown or hidden. Several players can be open, to compare.
   chart, and draws each image when it is shown, at the size of its window in pixels
   of the screen, and again when the window changes. It shows what the agent will
   see, but not at the size of the training, which is not decided.
-- **An object is a class** (`ImageObject`, in the package `app.trx.trading.image`, without
+- **An object is a class** (`ImageObject`, in the package `lib.trade.image`, without
   JavaFX): it draws its own sheet, and says which prices the image has to hold. The
   averages are computed by the indicators of the chart. The list of the objects of
   the agent is in one place, `TradingImages`: adding one there shows it in the

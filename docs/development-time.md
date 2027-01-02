@@ -54,8 +54,9 @@ away from the computer, which earlier developments needed too.
 | 2027-01-02, from 08:54 | 0.75 h | the monkey trader, that opens at random with the orders suggested to a person, watched on the images or run to the end, in a view with a common parent with that of a person (ADR 0047); checked with 300 monkeys |
 | 2027-01-02, from 09:42 | 0.75 h | the trading views of a person and the monkey: the message removed, the percentage advanced, faster delays; the two averages and the bars back chosen at the start, in the player too |
 | 2027-01-02, from 14:49 | 1.5 h | the longest wait of the monkey chosen at the start; the cause of the failures of SQL Server found, the fast startup of Windows; the strategies as programs and their sessions in two tables, designed; what the library and the applications must own, analysed |
+| 2027-01-02, from 17:47 | 1 h | the trading functionality moved from TRX to the library, `lib.trade`, with its own user interface, by steps and without changes in what it does (ADR 0048): its tables, the chart, the series, the rules of a position, the images, the sessions, the training, the views and the actions; the three rules between the layers checked by a test, and TRX started by another |
 
-**Total: 107.75 h.**
+**Total: 108.75 h.**
 
 ## Size of the code
 
@@ -63,8 +64,8 @@ At the last update, 2027-01-02:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 248 | 59,000 |
-| Tests, `java/src/test/claude` | 38 | 16,900 |
+| Library and application, `java/src/msfx` | 252 | 59,400 |
+| Tests, `java/src/test/claude` | 41 | 17,400 |
 | Training module, `python/src` and `python/tests` | 50 | 7,000 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is

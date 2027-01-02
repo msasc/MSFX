@@ -612,7 +612,9 @@ Next items, stated (2026-12-06):
 4. **First of all, the layout design and the parts of the application** are
    discussed, because they guide which desktop components are developed.
 5. **The application lives in `msfx.app.trx`** (agreed 2026-12-06), apart
-   from the library in `msfx.lib`.
+   from the library in `msfx.lib`. Since 2027-01-02 it only orchestrates the
+   library, which owns all the trading in `msfx.lib.trade` (ADR 0048): the
+   comment below, that the trading goes in the application, is of its time.
 
 Comment (2026-12-06): the application drives the library, as with QSelect,
 so `lib.desktop` gets only what the application needs. The library must not
@@ -1559,3 +1561,8 @@ table is created.
   user interface by component (ADR 0034), and the training launched from
   TRX, Python as the engine, the progress a ceiling revised at each
   validation, no absolute path in the code (ADR 0036).
+- 2027-01-02: the trading functionality moved to the library, `msfx.lib.trade`,
+  with its own user interface, so TRX only orchestrates it and others can be
+  built (ADR 0048): the tables, the series, the chart, the indicators, the
+  forecast, the rules of a position, the images, the sessions, the training,
+  their views and their actions, with no change in what they do.
