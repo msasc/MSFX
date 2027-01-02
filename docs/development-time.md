@@ -50,8 +50,9 @@ away from the computer, which earlier developments needed too.
 | 2026-12-30, from 09:30, and 2026-12-31 | 6 h | the trading agent by reinforcement learning: the theory, and its first design agreed point by point (the position and its costs, the observation as an image, the actions, the reward, the training); the simulator of the simple rules in Python, launched from TRX, with the costs of each instrument in a table; the images of the chart built in Java, a class for each object, and their player (ADR 0044) |
 | 2026-12-31, from 19:25, and 2027-01-01 | 2.25 h | the player of the images: the percentages of the grid in a strip at its right, the grid at round percentages with its interval chosen, more delays; the third step of the trading agent designed again: a person trades in the player in the place of the agent, with the action rules of the two orders, how it is played, and the costs estimated from real brokers, with a commission |
 | 2027-01-01, from 18:22, and 2027-01-02 | 2 h | a commission in the costs of trading; the rules of a position in Java, the same as those of Python, compared trade by trade (ADR 0045); a person trades on the images in the place of the agent, in a view of its own: the sheets of the position, the orders dragged over the image, how the trade and the session are going, each session saved (ADR 0046) |
+| 2027-01-02, from 08:41 | 0.25 h | the simple trading rules, the rivals of the agent, removed with their simulation from TRX; only the core of the simulator kept, to train the agent |
 
-**Total: 104.5 h.**
+**Total: 104.75 h.**
 
 ## Size of the code
 
@@ -59,9 +60,9 @@ At the last update, 2027-01-02:
 
 | Part | Files | Lines |
 |---|---|---|
-| Library and application, `java/src/msfx` | 246 | 58,600 |
-| Tests, `java/src/test/claude` | 38 | 17,100 |
-| Training module, `python/src` and `python/tests` | 54 | 7,700 |
+| Library and application, `java/src/msfx` | 242 | 57,700 |
+| Tests, `java/src/test/claude` | 36 | 16,300 |
+| Training module, `python/src` and `python/tests` | 50 | 7,000 |
 
 Lines include the Javadoc of every member. The CMA catalog, 8,580 lines, is
 generated and not counted, neither in the tests nor in its copy in the

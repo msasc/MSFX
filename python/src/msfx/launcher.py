@@ -19,9 +19,8 @@ the one TRX finds in its class path. The answers and the progress are lines
 of the protocol (``msfx.common.progress``) among ordinary lines.
 
 - ``datasets``: lists the datasets of every kind, each with its name, its
-  kind, a description, the server and the instrument of its series, the
-  scheme that trains on it, if any, whether its runs need an average, and
-  the settings proposed. Answers ``{"datasets": [...]}``.
+  kind, a description, the scheme that trains on it, if any, whether its runs
+  need an average, and the settings proposed. Answers ``{"datasets": [...]}``.
 - ``validate``: reads a request line from the standard input, ``{"dataset":
   ..., "kind": ..., "settings": {...}, "average": {...}}``, the average with its
   weights if the scheme needs one, null otherwise, and answers ``{"validation":
@@ -29,9 +28,6 @@ of the protocol (``msfx.common.progress``) among ordinary lines.
 - ``run``: reads the same request and runs the training, telling its
   progress; then a ``stop`` line on the standard input, or its end, stops
   it.
-- ``simulate``: reads its own request and runs the simple trading rules over
-  a dataset of prices (``msfx.trading.run``), telling its progress and
-  stopping as a run does.
 
 A failure is a traceback on the standard error and the exit code 1.
 
@@ -48,7 +44,6 @@ from msfx import schemes
 from msfx.common import paths, progress
 from msfx.common.scheme import Request
 from msfx.data import manifests
-from msfx.trading import run as trading
 
 
 def describe(manifest: dict[str, Any]) -> str:
@@ -86,9 +81,8 @@ def datasets(root: Path) -> list[dict[str, Any]]:
     Returns:
         For each dataset, in the order of the schemes, those nothing trains on
         last, then by kind and name: its name, its kind, a description, the
-        server and the instrument of its series, None if not told, the scheme
-        that trains on it and its settings proposed, or the reason why nothing
-        can be launched on it.
+        scheme that trains on it and its settings proposed, or the reason why
+        nothing can be launched on it.
     """
     entries = []
     base = root / paths.DATASETS
@@ -102,13 +96,10 @@ def datasets(root: Path) -> list[dict[str, Any]]:
                 continue
             manifest = manifests.read(folder)
             kind = manifest.get("kind")
-            series = manifest.get("series", {})
             entry: dict[str, Any] = {
                 "name": folder.name,
                 "kind": kind_folder.name,
                 "description": describe(manifest),
-                "server": series.get("server"),
-                "instrument": series.get("instrument"),
                 "scheme": None,
                 "average": False,
                 "settings": [],
@@ -152,17 +143,12 @@ def main(arguments: list[str] | None = None) -> None:
     """
     parser = argparse.ArgumentParser(prog="msfx.launcher", description="The training commands launched by TRX.")
     paths.add_root_argument(parser)
-    parser.add_argument("command", choices=("datasets", "validate", "run", "simulate"))
+    parser.add_argument("command", choices=("datasets", "validate", "run"))
     parsed = parser.parse_args(arguments)
     root = parsed.root
     if parsed.command == "datasets":
         listed = datasets(root)
         progress.write({"datasets": listed})
-        return
-
-    if parsed.command == "simulate":
-        asked = json.loads(sys.stdin.readline())
-        trading.run(root, asked, progress.LauncherProgress())
         return
 
     kind, request = _read_request()

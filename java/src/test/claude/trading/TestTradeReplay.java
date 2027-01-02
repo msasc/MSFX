@@ -278,18 +278,18 @@ public class TestTradeReplay {
 	}
 
 	/**
-	 * The points of the table become prices, multiplied.
+	 * The points of the table become prices.
 	 */
 	private static void testCosts() {
 		Check.section("Costs");
 		TradingParameters parameters = new TradingParameters("TD", "EURUSD", 0.5, 0.5, 0.4, 0.3, 0.35, 0.0001);
-		TradingCosts costs = parameters.createCosts(2);
+		TradingCosts costs = parameters.createCosts();
 		number("Point", costs.point(), 0.0001);
-		number("Spread", costs.spread(), 0.0001);
-		number("Slippage", costs.slippage(), 0.0001);
-		number("Swap long", costs.swapLong(), 0.00008);
-		number("Swap short", costs.swapShort(), 0.00006);
-		number("Commission", costs.commission(), 0.00007);
+		number("Spread", costs.spread(), 0.00005);
+		number("Slippage", costs.slippage(), 0.00005);
+		number("Swap long", costs.swapLong(), 0.00004);
+		number("Swap short", costs.swapShort(), 0.00003);
+		number("Commission", costs.commission(), 0.000035);
 	}
 
 	/**

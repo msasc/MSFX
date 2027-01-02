@@ -411,7 +411,7 @@ public class ImageTradingView extends View {
 			return none;
 		}
 		double[] units = RangeUnit.compute(bars);
-		TradingCosts costs = parameters.createCosts(1);
+		TradingCosts costs = parameters.createCosts();
 		PracticeSession created = new PracticeSession(bars, period, units, costs, start, last);
 		String userId = Session.getMaster().getUserId();
 		PracticeFiles createdFiles = new PracticeFiles(TrainingFolders.getRuns(PracticeFiles.SCHEME), userId, series,

@@ -41,10 +41,9 @@ import msfx.lib.util.json.JSONWriter;
 
 /**
  * The files of a session of a person who trades, in a folder of the runs of the
- * trading, beside those of Python: its settings, its decisions, and its trades in
- * the same format, with the changes of the orders, so the chart draws both alike.
- * They are written whole after each decision, and the folder is created with the
- * first one.
+ * trading: its settings, its decisions, and its trades with the changes of their
+ * orders. They are written whole after each decision, and the folder is created
+ * with the first one.
  *
  * @author Miquel Sas
  */
@@ -55,7 +54,7 @@ public final class PracticeFiles {
 	 */
 	static final String SCHEME = "trading";
 	/**
-	 * The name of who trades, in the place of that of a rule.
+	 * The name of who trades.
 	 */
 	private static final String RULE = "person";
 	/**
@@ -212,7 +211,7 @@ public final class PracticeFiles {
 	}
 
 	/**
-	 * Describes a trade as Python does, with the changes of its orders.
+	 * Describes a trade, with the changes of its orders.
 	 *
 	 * @param trade The trade.
 	 * @return Its description.

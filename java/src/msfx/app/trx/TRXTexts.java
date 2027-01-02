@@ -80,11 +80,6 @@ public final class TRXTexts {
 		 */
 		public static final Text TRAIN_MODEL = new Text("trx.menu.training.train", "Train a model");
 		/**
-		 * The simulation of the simple trading rules, launched in Python.
-		 */
-		public static final Text SIMULATE_RULES = new Text("trx.menu.training.simulate_rules",
-				"Simulate trading rules...");
-		/**
 		 * The player of the images of the chart that the trading agent sees.
 		 */
 		public static final Text PLAY_IMAGES = new Text("trx.menu.training.play_images", "Player of images...");
@@ -226,76 +221,6 @@ public final class TRXTexts {
 		 */
 		public static final Text RUN_WAITING = new Text("trx.training.run.waiting",
 				"Waiting for a free place for the run");
-	}
-
-	/**
-	 * The texts of the trading: the simulation of its rules, launched in Python.
-	 */
-	public static final class Trading {
-		private Trading() { }
-
-		/**
-		 * The title of the dialog that prepares a simulation, and the start of the
-		 * title of its view, followed by the dataset.
-		 */
-		public static final Text SIMULATE_TITLE = new Text("trx.trading.simulate.title", "Simulation of trading rules");
-		/**
-		 * The message when there are no datasets of prices.
-		 */
-		public static final Text NO_DATASETS = new Text("trx.trading.simulate.no_datasets",
-				"There are no datasets of prices in the root of the training data: generate one first.");
-		/**
-		 * The message when the instrument has no trading parameters.
-		 */
-		public static final Text NO_PARAMETERS = new Text("trx.trading.simulate.no_parameters",
-				"The instrument has no costs in the table of the trading parameters.");
-		/**
-		 * The label of the spread.
-		 */
-		public static final Text SPREAD = new Text("trx.trading.simulate.spread", "Spread, points");
-		/**
-		 * The label of the slippage.
-		 */
-		public static final Text SLIPPAGE = new Text("trx.trading.simulate.slippage", "Slippage, points");
-		/**
-		 * The label of the swap of a long position.
-		 */
-		public static final Text SWAP_LONG = new Text("trx.trading.simulate.swap_long", "Swap long, points a night");
-		/**
-		 * The label of the swap of a short position.
-		 */
-		public static final Text SWAP_SHORT = new Text("trx.trading.simulate.swap_short",
-				"Swap short, points a night");
-		/**
-		 * The label of the commission.
-		 */
-		public static final Text COMMISSION = new Text("trx.trading.simulate.commission",
-				"Commission, points an execution");
-		/**
-		 * The label of the distance of the stop loss.
-		 */
-		public static final Text STOP_LOSS = new Text("trx.trading.simulate.stop_loss", "Stop loss, units");
-		/**
-		 * The label of the distance of the stop profit.
-		 */
-		public static final Text STOP_PROFIT = new Text("trx.trading.simulate.stop_profit", "Stop profit, units");
-		/**
-		 * The label of the multiplier of the costs.
-		 */
-		public static final Text MULTIPLIER = new Text("trx.trading.simulate.multiplier", "Costs multiplied by");
-		/**
-		 * What a unit is.
-		 */
-		public static final Text UNIT = new Text("trx.trading.simulate.unit",
-				"A unit is the average range of 24 bars over the last 480, a day in H01.");
-		/**
-		 * What the distance of an order requires.
-		 */
-		public static final Text POSITIVE = new Text("trx.trading.simulate.positive", "a number above zero");
-		/**
-		 * What the multiplier of the costs requires.
-		 */
-		public static final Text NOT_NEGATIVE = new Text("trx.trading.simulate.not_negative", "a number, zero or more");
 	}
 
 	/**

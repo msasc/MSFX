@@ -20,29 +20,17 @@ costs has its stop loss at 98 and its stop profit at 104.
 Author: Miquel Sas
 """
 
-import json
-import os
-import subprocess
-import sys
 from datetime import UTC, datetime
-from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pytest
 import small_averages
-from recording import RecordingProgress
 
-from msfx.common import paths, progress
-from msfx.common.progress import STOPPED, SUCCEEDED, Progress
-from msfx.data import prices
 from msfx.trading import costs as trading_costs
 from msfx.trading import market as markets
-from msfx.trading import rules, run
 from msfx.trading.costs import Costs
 from msfx.trading.market import Market
-from msfx.trading.policy import Situation
-from msfx.trading.position import Action, Reason, Trade
+from msfx.trading.position import OUT, Action, Reason, Trade
 from msfx.trading.simulator import Orders, Simulator
 
 FREE = Costs(point=1.0, spread=0.0, slippage=0.0, swap_long=0.0, swap_short=0.0, commission=0.0)
@@ -333,24 +321,6 @@ def test_the_costs_of_a_request() -> None:
         trading_costs.read(SHAPE, -1)
 
 
-def test_the_rule_of_the_averages() -> None:
-    """It opens the side of the fast average, closes when they cross, and waits while they are equal or unknown."""
-    fast = np.array([np.nan, 2, 2, 1, 1])
-    slow = np.array([1.0, 1, 1, 2, 1])
-    rule = rules.AveragesCross(fast, slow)
-    decided = rule.decide(Situation(np.array([0, 1, 2, 3, 3, 3, 4]), np.array([0, 0, 1, 1, 0, -1, 0])))
-    expected = [
-        Action.WAIT,
-        Action.OPEN_LONG,
-        Action.WAIT,
-        Action.CLOSE,
-        Action.OPEN_SHORT,
-        Action.WAIT,
-        Action.WAIT,
-    ]
-    assert decided.tolist() == expected
-
-
 def _walk(size: int, seed: int) -> Market:
     """Makes the market of a random walk without drift in the price, the bars continuous.
 
@@ -373,109 +343,55 @@ def _walk(size: int, seed: int) -> Market:
     return markets.create(time, np.stack([opens, highs, lows, closes], axis=1))
 
 
+def _trade_at_random(market: Market, costs: Costs, seed: int) -> tuple[float, float]:
+    """Plays some traders that open at random and leave the end to the orders.
+
+    Args:
+        market: The market.
+        costs: The costs.
+        seed: The seed of the random numbers.
+
+    Returns:
+        The average of their results and of their costs, in percentage.
+    """
+    traders = 100
+    first = markets.UNIT_WINDOW - 1
+    steps = len(market.time) - 1 - first
+    generator = np.random.default_rng(seed)
+    simulator = Simulator(market, costs, ORDERS, np.full(traders, first), steps)
+    for _ in range(steps):
+        opens = (simulator.situation().side == OUT) & (generator.random(traders) < 1 / 24)
+        opening = np.where(generator.random(traders) < 0.5, Action.OPEN_LONG, Action.OPEN_SHORT)
+        simulator.step(np.where(opens, opening, Action.WAIT))
+    simulator.finish()
+    trades = [trade for _, trade in simulator.trades]
+    result = sum(trade.percent for trade in trades)
+    paid = sum(
+        (trade.spread + trade.slippage + trade.swap + trade.commission) * costs.point / trade.entry_price
+        for trade in trades
+    )
+    return result / traders, 100 * paid / traders
+
+
 def test_random_prices_only_lose_the_costs() -> None:
     """On prices at random the random traders win nothing without costs, and lose the costs with them.
 
     The trades with costs are not those without them, since the orders move with
     the entry, so the averages of many walks are compared, not each one.
     """
-    size = 6_000
     gross = []
     net = []
     charged = []
-    costs = trading_costs.read(dict(SHAPE, spread=10), 1)
     for seed in range(12):
-        market = _walk(size, seed)
-        for one, found in ((trading_costs.read(SHAPE, 0), gross), (costs, net)):
-            policy = rules.RandomEntries(seed)
-            outcomes = run.simulate(market, one, ORDERS, [policy], 479, size, Progress())
-            assert outcomes is not None
-            found.append(outcomes[0].summary.result)
-            if one is costs:
-                charged.append(outcomes[0].summary.costs)
+        market = _walk(6_000, seed)
+        result, _ = _trade_at_random(market, trading_costs.read(SHAPE, 0), seed)
+        gross.append(result)
+        result, paid = _trade_at_random(market, trading_costs.read(dict(SHAPE, spread=10), 1), seed)
+        net.append(result)
+        charged.append(paid)
     before_costs = np.array(net) + np.array(charged)
     for results in (np.array(gross), before_costs):
         error = np.std(results, ddof=1) / np.sqrt(len(results))
         assert error < 0.5 * np.mean(charged)
         assert abs(np.mean(results)) < 3 * error
     assert np.mean(net) < 0
-
-
-def _request() -> dict[str, Any]:
-    """Returns the request of a simulation on the small dataset.
-
-    Returns:
-        The request.
-    """
-    average = small_averages.request_of(small_averages.WMA)
-    slow = small_averages.request_of(small_averages.EMA)
-    settings = {"stopLoss": 2, "stopProfit": 4, "multiplier": 1}
-    return {"dataset": small_averages.NAME, "costs": SHAPE, "fast": average, "slow": slow, "settings": settings}
-
-
-def test_a_run_leaves_its_files(tmp_path: Path) -> None:
-    """The run writes its settings, its summary and the trades, none of them in the closed period."""
-    small_averages.write(paths.datasets(tmp_path, prices.KIND))
-    progress = RecordingProgress()
-    folder = run.run(tmp_path, _request(), progress)
-    assert folder.parent == tmp_path / "runs" / "trading"
-    assert progress.ends == [SUCCEEDED]
-    assert progress.work == progress.totals[-1]
-    summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-    assert list(summary) == ["training", "validation"]
-    assert list(summary["training"]) == ["stay_out", "always_long", "always_short", "averages_cross", "random"]
-    assert summary["training"]["stay_out"]["trades"] == 0
-    dataset = prices.load(small_averages.NAME, paths.datasets(tmp_path, prices.KIND))
-    closed = dataset.period("test").start
-    for period in ("training", "validation"):
-        for rule, found in summary[period].items():
-            content = json.loads((folder / f"trades-{period}-{rule}.json").read_text(encoding="utf-8"))
-            trades = content["trades"]
-            if rule not in ("random", "stay_out"):
-                assert len(trades) == found["trades"] > 0
-                assert sum(trade["percent"] for trade in trades) == pytest.approx(found["result"], abs=1e-3)
-            assert all(trade["exitTime"] < dataset.time[closed] for trade in trades)
-
-
-def test_a_run_stops_when_asked(tmp_path: Path) -> None:
-    """A run asked to stop ends stopped, without a summary."""
-    small_averages.write(paths.datasets(tmp_path, prices.KIND))
-    progress = RecordingProgress(stop_after=1)
-    folder = run.run(tmp_path, _request(), progress)
-    assert progress.ends == [STOPPED]
-    assert not (folder / "summary.json").exists()
-
-
-def test_a_run_launched_as_trx_does(tmp_path: Path) -> None:
-    """The command of the launcher tells its folder, its bars, its progress and its end.
-
-    The table of the results goes among the ordinary lines, those of the
-    console of TRX.
-    """
-    small_averages.write(paths.datasets(tmp_path, prices.KIND))
-    environment = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
-    command = [sys.executable, "-m", "msfx.launcher", "--root", str(tmp_path), "simulate"]
-    with subprocess.Popen(
-        command,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        encoding="utf-8",
-        env=environment,
-    ) as process:
-        assert process.stdin is not None
-        assert process.stdout is not None
-        process.stdin.write(json.dumps(_request()) + "\n")
-        process.stdin.flush()
-        lines = process.stdout.read().splitlines()
-        code = process.wait(timeout=120)
-    assert code == 0
-    told = [json.loads(line[len(progress.PREFIX) :]) for line in lines if line.startswith(progress.PREFIX)]
-    assert Path(told[0]["run"]).is_dir()
-    total = next(content["total"] for content in told if "total" in content)
-    done = [content["done"] for content in told if "done" in content]
-    assert done == sorted(done)
-    assert done[-1] == total
-    assert told[-1] == {"end": SUCCEEDED}
-    assert any(line.startswith("averages_cross") for line in lines)

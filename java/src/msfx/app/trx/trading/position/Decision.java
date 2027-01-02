@@ -44,7 +44,7 @@ public sealed interface Decision {
 
 	/**
 	 * To open a position with its orders measured from the price of the entry, as
-	 * the automatic rules do.
+	 * the simulator of Python does.
 	 *
 	 * @param side       The side.
 	 * @param stopLoss   The distance of the stop loss, in units.

@@ -122,22 +122,21 @@ public record TradingParameters(String serverId, String instrumentId, double spr
 	/**
 	 * Turns the points into prices.
 	 *
-	 * @param multiplier What the costs are multiplied by, 1 to leave them.
 	 * @return The costs, as prices.
 	 */
-	public TradingCosts createCosts(double multiplier) {
-		double spreadPrice = spread * point * multiplier;
-		double slippagePrice = slippage * point * multiplier;
-		double swapLongPrice = swapLong * point * multiplier;
-		double swapShortPrice = swapShort * point * multiplier;
-		double commissionPrice = commission * point * multiplier;
+	public TradingCosts createCosts() {
+		double spreadPrice = spread * point;
+		double slippagePrice = slippage * point;
+		double swapLongPrice = swapLong * point;
+		double swapShortPrice = swapShort * point;
+		double commissionPrice = commission * point;
 		TradingCosts costs = new TradingCosts(point, spreadPrice, slippagePrice, swapLongPrice, swapShortPrice,
 				commissionPrice);
 		return costs;
 	}
 
 	/**
-	 * @return The costs and the point, as the launcher of Python reads them.
+	 * @return The costs in points, and the point.
 	 */
 	public JSONObject toJSON() {
 		JSONObject costs = new JSONObject();

@@ -44,19 +44,15 @@ import msfx.lib.util.json.JSONObject;
  * end, stops the run gracefully.
  * <ul>
  * <li><b>datasets</b> answers <code>{"datasets": [...]}</code>: each dataset
- * with its name, kind, description, the server and the instrument of its series
- * (or null), scheme (or null), whether its runs need an average, and settings
- * proposed, or the problem that prevents training on it.</li>
+ * with its name, kind, description, scheme (or null), whether its runs need an
+ * average, and settings proposed, or the problem that prevents training on
+ * it.</li>
  * <li><b>validate</b> answers <code>{"validation": {"problems": [...], "work":
  * n, "positions": {...}}}</code>.</li>
  * <li><b>run</b> writes <code>{"run": folder}</code>, <code>{"total":
  * n}</code>, <code>{"done": n}</code>, <code>{"message": text}</code> and at
  * last <code>{"end": "succeeded"}</code> or <code>{"end":
  * "stopped"}</code>.</li>
- * <li><b>simulate</b> runs the simple trading rules over a dataset of prices: its
- * request is its own, with the costs of the instrument, two averages and the
- * distances of the orders, and its progress and its stop are those of a
- * run.</li>
  * </ul>
  * A command that fails ends with an exit code other than zero, its traceback
  * among the ordinary lines.
@@ -179,35 +175,7 @@ public class PythonLauncher {
 	public Process startRun(String kind, String dataset, JSONObject average, JSONObject settings)
 			throws IOException {
 		JSONObject request = createRequest(kind, dataset, average, settings);
-		Process process = startFollowed("run", request);
-		return process;
-	}
-
-	/**
-	 * Starts a simulation of the simple trading rules. As with a run, its input
-	 * stays open to stop it, and its output is read by the caller.
-	 *
-	 * @param request The dataset, the costs of its instrument, the fast and the
-	 *                slow average with their weights, and the settings.
-	 * @return The process of the simulation.
-	 * @throws IOException If the process can not be started.
-	 */
-	public Process startSimulation(JSONObject request) throws IOException {
-		Process process = startFollowed("simulate", request);
-		return process;
-	}
-
-	/**
-	 * Starts a process that is followed until it ends, and writes its request to
-	 * its input, which stays open.
-	 *
-	 * @param command The command.
-	 * @param request The request.
-	 * @return The process.
-	 * @throws IOException If the process can not be started.
-	 */
-	private Process startFollowed(String command, JSONObject request) throws IOException {
-		Process process = start(command);
+		Process process = start("run");
 		Writer input = process.outputWriter(StandardCharsets.UTF_8);
 		writeLine(input, request.toString());
 		return process;

@@ -2,7 +2,11 @@
 
 - Date: 2026-12-31
 - Status: Accepted; completed by [0045](0045-rules-of-a-position-in-java-and-python.md),
-  the commission and the rules of a position in Java too
+  the commission and the rules of a position in Java too. **Changed on 2027-01-02**: the
+  simple rules, the rivals of the agent, were removed by the author, as the remains
+  of an earlier approach, with the command `simulate`, its option in TRX and the
+  `Policy` they shared with the agent. The simulator stays, to train the agent, and
+  nothing launches it until then. Who the agent is compared with is open.
 
 ## Context
 

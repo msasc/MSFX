@@ -3,8 +3,8 @@
 The knowledge gathered for the development of the trading agent, the second
 main part of the trading tool (plan [4.2](project-plan.md)). Started on
 2026-12-30, and updated as the design is discussed, so the development starts
-from what was concluded and not from memory. Built so far: the simulator and
-the player of the images, steps 1 and 2 of section 9
+from what was concluded and not from memory. Built so far: the simulator, where
+the agent will be trained, and the player of the images, steps 1 and 2 of section 9
 ([ADR 0044](adr/0044-trading-agent-and-its-simulator.md)), the rules of a
 position in Java, steps 3.1 and 3.2
 ([ADR 0045](adr/0045-rules-of-a-position-in-java-and-python.md)), and the view
@@ -13,8 +13,9 @@ where a person trades, step 3.3
 
 **Where we are (2027-01-02)**
 
-- **Step 1**, the simulator of the simple rules, is built, and the opinion of the
-  author on its results is pending.
+- **Step 1**, the simulator, is built. The simple rules that traded in it, and the option
+  of TRX that launched them, were removed on 2027-01-02: the author did not like them,
+  the remains of an earlier approach. Nothing launches it until there is an agent.
 - **Step 2**, the images in Java and their player, is built and accepted by the author.
 - **Step 3 has changed** (author, 2027-01-01): instead of looking at the trades of the
   simple rules, a person trades in the player, in the place of the agent, and then
@@ -45,8 +46,8 @@ of **step 3.4**, the trades on the normal chart.
 
 **Open**
 
-- Whether the reader of the averages moves from `averages` to `common` in Python (end
-  of step 1, section 9).
+- **How the agent is judged**, without the simple rules as its rivals (section 9, "How a
+  result is judged"); perhaps against the sessions of the author.
 - How the agent points at a level for its two orders, before step 6.
 - **Open, for step 4**: the size of the images of the training.
 
@@ -76,8 +77,8 @@ section 8 with its reason, so what was discarded, and why, is not lost.
 | Actions | Agreed for stage 1; to review with the action rules | Out: stay out, open long, open short. In a position: hold, close (section 6), and move the two orders (section 4) | The distances to choose from, when the agent sets the two orders, and the moves it is offered | Position, source of profit |
 | Reward | Agreed for stage 1 | A percentage of the position, the change of each bar, less the costs (section 6) | | Actions, transition |
 | Policy and algorithm | First version | A small convolutional network, its eye trained first, then PPO (section 9) | | All the others |
-| Training and evaluation | First version | The periods, the rivals, the rules to accept a result (section 9) | The numbers of the acceptance, before the first run | All the others |
-| Record and display of the trades | Required by the author; the record built | Every trade recorded and shown on a normal chart of the same instrument and time frame (section 9) | The display, step 3: how it is drawn and chosen | Position |
+| Training and evaluation | First version; to review | The periods, the trials, the rules to accept a result (section 9) | Who it is compared with, and the numbers of the acceptance, before the first run | All the others |
+| Record and display of the trades | Required by the author; the record of a person built | Every trade recorded and shown on a normal chart of the same instrument and time frame (section 9) | The display, step 3: how it is drawn and chosen | Position |
 
 Agreed on 2026-12-30: the reinforcement learning algorithm is the next target,
 the transition is discussed first, and the development is incremental. On
@@ -545,8 +546,7 @@ Suggestions of Claude (proposed):
 7. **The eye trained first**, with a task that has an answer at every bar, like
    which of the two orders would be reached first, and then used by the agent. To
    see with the algorithm.
-8. **The image compared with the values**: discarded with them. The agent still has
-   to beat a simple rule (section 7).
+8. **The image compared with the values**: discarded with them.
 
 #### Bars, a line or points (agreed: the line, and high to low, two sheets)
 
@@ -708,8 +708,9 @@ section 15, and [direction-search.md](direction-search.md)):
 
 And from the plan ([4.2](project-plan.md)):
 
-- **A simple rule to beat.** The agent is worth its complexity only if it beats
-  one after costs.
+- **Something to beat.** The agent is worth its complexity only if it beats
+  something simpler after costs. What, is open since 2027-01-02 (section 9, "How a
+  result is judged").
 - **Care with luck.** The rules to accept a result written before seeing any; a
   trial on prices with nothing to gain and on others with something planted;
   several runs; evaluation only on later data, with a closed period.
@@ -735,6 +736,7 @@ What was agreed and later changed, with its reason, the newest last.
 | 2027-01-01 | Position, its two orders | Fixed during the trade; moved only if something showed it was needed | Suggested at the entry and changed there or later, the stop loss only towards the price | "Let the profit run" and "cut the loss, never let it increase", for the person and the agent (author) |
 | 2027-01-01 | Position, its two orders | A widest stop loss set by us | No limit but the side, and the stop loss only towards the price | The orders come from a scenario and its pattern; a limit would take the freedom to decide with it, or to discover it (author) |
 | 2027-01-01 | Costs | Spread, slippage and swap | And a commission at each execution | Certain instruments have it (author) |
+| 2027-01-02 | Training and evaluation | Simple rules as the rivals of the agent, with an option of TRX to simulate them | Removed; who the agent is compared with is open | The remains of an earlier approach, that the author did not like |
 
 ## 9. The first version
 
@@ -917,13 +919,12 @@ what happens inside. Not planned yet. How it could be (proposed):
   decisions, at the delay chosen, while the training goes on without waiting.
 - **Beside the image, not in it**: the action, how sure the agent was of each one, and
   the result of the trade so far. The agent does not see them.
-- **The same tool for a finished run and for the simple rules**, whose positions allow it to
-  be tried before there is any network.
+- **The same tool for a finished run.**
 
 ### A person in the place of the agent (idea of the author, 2027-01-01)
 
-The trades of the simple rules have no reasoning behind them, so looking at them
-teaches little (author). Instead, a person plays in the player: buys, sells,
+The trades of simple rules have no reasoning behind them, so looking at them
+teaches little (author), and the rules were removed on 2027-01-02. Instead, a person plays in the player: buys, sells,
 closes or waits, with the same image, rules and costs as the agent. The author
 sees three uses:
 
@@ -1002,7 +1003,7 @@ The steps, each one seen by the author before the next (their order agreed on
 | 3.2 | The rules of the position in Java, for one position | The trades of the rules equal, one by one, to those of Python |
 | 3.3 | Trading in the player | The author trades |
 | 3.4 | The trades on the normal chart, with their list | Their trades, as required above |
-| 3.5 | The report: the decisions changed, the random traders | How good the session was |
+| 3.5 | The report: the decisions changed, and the random traders, to review | How good the session was |
 | 3.6 | The training of people: exercises, the progress over the sessions | After the first agent, when it can be compared too |
 
 **To take into account in the plan of 3.1 and 3.2**:
@@ -1018,14 +1019,13 @@ The steps, each one seen by the author before the next (their order agreed on
 
 #### Steps 3.1 and 3.2 (built on 2027-01-01)
 
-- **The commission**, in the definition of the table, in the dialog of the simulation and
-  in the simulator of Python. The table of the database changed on 2027-01-02.
+- **The commission**, in the definition of the table and in the simulator of Python. The table of the database changed on 2027-01-02.
 - **The rules in Java**, the package `app.trx.trading.position`, without JavaFX:
   `TradeReplay` holds one position at most, takes a decision at the close of a bar
   (wait, open, close, move the orders) and replays the next one.
 - **The same trades as Python**: 1,233 compared, those of always long, always short and the
-  crossing in both periods, and none different. To repeat it, `CheckTradeReplay`
-  with the root of the data and the name of a run.
+  crossing in both periods, and none different. The test that compared them went away
+  with the simple rules on 2027-01-02; the cases written by hand stay in both.
 - **The orders moved and those placed at a price** are checked with cases written by hand,
   as Python does not have them until step 6.
 - **A detail of the entry at prices**: it is not opened either if the costs take the price
@@ -1046,7 +1046,7 @@ tried:
    2,500 bars ahead at least. The validation is kept to compare with the agent,
    and the last 15 % stays closed.
 4. **Every session is saved** in a folder of `runs/trading`, like the runs of Python, with
-   its trades, in their format, and its decisions, written after each one.
+   its trades and its decisions, written after each one.
 
 **How to use it**: in TRX, Training > Trade on the images..., with a series whose
 instrument has its costs in `TRADING_PARAMETERS`. Every button has its key:
@@ -1088,15 +1088,17 @@ costs and without the nights to come.
 
 ### How a result is judged
 
-- **The rivals**, with the same costs and orders: not trading, always long, always
-  short, entries at random as frequent as those of the agent, and the crossing
-  of the two averages.
+- **Who it is compared with: open.** They were to be simple rules, always long, always
+  short, entries at random and the crossing of the two averages, removed by the author
+  on 2027-01-02. To be decided when the agent comes, perhaps with the sessions of a
+  person. What does not change: without trading nothing is lost, so it has to win
+  after costs.
 - **Two trials before the real prices**: on prices at random, where it must find
   nothing, and on prices with a pattern planted, which it must find. If it fails
   them, the fault is in the method.
 - **Five runs with different starts**, judged together, since one can be luck.
-- **It passes if it beats all the rivals after costs in the validation**, and still
-  wins with the costs multiplied by 1.5. The numbers are fixed before the first
+- **It passes if it wins after costs in the validation**, and still wins with the costs
+  multiplied by 1.5; the rest, when it is decided who it is compared with. The numbers are fixed before the first
   run. The closed period is used once, at the end.
 
 What to expect: nothing tried so far foresees the direction (section 7), so it
@@ -1227,12 +1229,11 @@ and its costs as parameters from step 1.
 
 ### The steps
 
-1. **The simulator** of positions, orders and costs, with the rivals as the first
-   to trade in it, and the record of the trades.
+1. **The simulator** of positions, orders and costs, and the record of the trades.
 2. **The images**, drawn, and looked at in sequence with their player.
-3. **The trades on the chart**, with those of the rivals. The rules of the position
-   are checked by eye before there is any network. To review: a person trading in
-   the player comes into this step ("A person in the place of the agent").
+3. **A person trades** in the place of the agent, and sees their trades on the chart
+   ("A person in the place of the agent"). The rules of the position are checked by
+   eye before there is any network.
 4. **The eye**, on the two trials and on the real prices.
 5. **The agent with fixed orders.**
 6. **The agent that chooses its orders.** To review: and that moves them, by the action
@@ -1278,7 +1279,7 @@ broker chosen). Values agreed on 2027-01-01, used in the runs since then:
   a charge for the long and none for the short, the agent would learn to prefer
   the short because of it. The same value for both does not lean to any side.
 
-### Step 1, the simulator (built on 2026-12-31, waiting for the author's review)
+### Step 1, the simulator (built on 2026-12-31, its simple rules removed on 2027-01-02)
 
 **The parameters**, in Java: a new table `TRADING_PARAMETERS` in `TRX_DAT`, defined in
 `CatalogProviderTRX` and created when TRX starts, as any missing table. Key:
@@ -1291,75 +1292,40 @@ the existing ones. With its first row, for EURUSD of the test server.
 
 | File | What it holds |
 |---|---|
-| `costs.py` | `Costs`: the parameters and the multiplier, in prices |
-| `position.py` | `Side`, `Action`, `Reason`, and `Trade`, the record of a trade |
+| `costs.py` | `Costs`: the parameters and a multiplier, in prices |
+| `position.py` | `Action`, `Reason`, and `Trade`, the record of a trade |
 | `market.py` | `Market`: the bars, the unit of each one and the nights it passes |
 | `simulator.py` | `Simulator`: the rules of section 4, for many episodes at once |
-| `policy.py` | `Policy`, who decides: the narrow interface shared by the rules and, later, the agent |
-| `rules.py` | `StayOut`, `AlwaysLong`, `AlwaysShort`, `RandomEntries`, `AveragesCross` |
-| `results.py` | The summary of the trades: how many, won, result, worst fall, costs, reasons |
-| `run.py` | The run: goes through the rules and writes the folder of the run |
 
-- **One hierarchy only**: `Policy`, with the rules and the agent under it. The
-  simulator does not know who decides, so all are judged in the same way. Long
-  and short are not classes: they are a sign, +1 and -1, in the same formulas.
-- **What a run leaves**, in `runs/trading`: the settings with the costs used, the
-  trades of each rule and period in JSON, for the chart of step 3, and the report.
-- **Only the training and the validation periods**; the closed one is not touched.
+- **It does not know who decides**: it takes an action for each episode. Long and short
+  are not classes: they are a sign, +1 and -1, in the same formulas.
+- **Nothing launches it yet**: the training of the agent will, in step 5.
 - **The swap**: one charge for each night passed at 17:00 of New York, those of the
   weekend together in the bar that crosses it. The total is that of the triple
   swap, without a day of the week as another parameter.
 - **The tests**, with prices written by hand and results calculated by hand: each
   rule of section 4, the bars that open beyond an order, both orders in a bar,
   a weekend, and that the rewards of the bars add
-  up to the result of the trade. And on prices at random every rule has to lose
-  about its costs.
-- **Seen in TRX, in JavaFX** (author): Python calculates and opens no windows; TRX
-  launches and shows, as with the training (ADR 0036). So the launch goes into
-  step 1: an action of the Training folder of the menu, "Simulate trading
-  rules...", a dialog with the dataset and the costs of the table, and the
-  execution view with the summary in its console. The launcher of Python gets a
-  command `simulate`.
-- With TRX launching, the rule of the crossing of the averages goes in step 1 too,
-  as TRX gives its weights (ADR 0040).
-- **The rest of the views**: the trades on the chart and their list, in step 3; the
-  player of the images, in step 2.
+  up to the result of the trade. And on prices at random, a hundred traders that enter
+  at random have to win nothing without costs, and lose the costs with them.
 
-The numbers of the acceptance are fixed before step 5.
+**What was removed on 2027-01-02** (author: a consequence of an earlier approach): the
+simple rules, always long, always short, entries at random and the crossing of the
+averages; the option "Simulate trading rules..." with its dialog; the command
+`simulate` of the launcher, its run, its report and the folders it left. They are in
+the history of Git, up to the commit 839c370.
 
-**How to see it**: in TRX, Training > Simulate trading rules... The costs are the row
-of EURUSD of the server TD in `TRADING_PARAMETERS`.
+**What they taught, for EURUSD H01**, with the stop loss at 2 units and the stop profit at 4:
 
-**The results** (EURUSD H01, stop loss at 2 units and stop profit at 4, costs by 1; the
-results add the percentages of the trades), with the costs agreed on 2027-01-01.
-With those before, a spread of 1 and no commission, they were nearly the same:
-
-| Rule | Trades, training | Won | Result | Costs | Trades, validation | Won | Result | Costs |
-|---|---|---|---|---|---|---|---|---|
-| Always long | 202 | 33.2 % | -21.7 % | 27.3 % | 40 | 30.0 % | -9.1 % | 6.6 % |
-| Always short | 216 | 32.9 % | -34.8 % | 27.2 % | 48 | 37.5 % | -3.6 % | 6.6 % |
-| Crossing of the averages | 584 | 38.5 % | -24.0 % | 33.8 % | 143 | 37.8 % | -4.9 % | 8.5 % |
-| At random, average of 100 | 196 | 33.9 % | -24.9 % | 25.9 % | 43 | 33.8 % | -4.4 % | 6.3 % |
-
-- **All of them lose, near what they pay in costs.** One trade in three wins, as in a
-  walk at random with the stop profit twice as far as the stop loss. It is what
-  was expected of rules that know nothing, and says that the simulator gives
-  nothing away.
-- **The crossing of the averages wins a little before costs**, 10 % in the training
-  and 4 % in the validation, well within what luck alone gives.
-- **Luck is large.** Of the 100 traders at random, 9 of 10 end the training between
-  -82 % and +38 %, and 29 win; in the validation, between -26 % and +16 %, and 34
-  win. So one good run of the agent proves little: it has to be judged against
-  this spread, not only against the average. To take into account in the numbers
-  of the acceptance.
-- **The costs weigh**: a trade pays some 0.13 % of the price, and about nine tenths of
-  it is the swap, since it lasts some 500 bars, a month. The swap is an estimate,
+- **All of them lost**, near what they paid in costs, as a walk at random does.
+- **Luck is large.** Of 100 traders at random, 9 of 10 ended the training period between
+  -82 % and +38 %, and 29 won; in the validation, between -26 % and +16 %, and 34 won.
+  So one good run of the agent, or a good session of a person, proves little.
+- **The costs weigh**: a trade paid some 0.13 % of the price, and about nine tenths of it
+  was the swap, since it lasted some 500 bars, a month. The swap is an estimate,
   so the row of the table matters more than the spread.
 
-**To decide by the author**: the reader of the averages is taken from the package
-`averages`, a scheme, by the package `trading`. By the organization of the code
-(ADR 0033) what two of them use goes to `common`; it was not in the plan, so it
-is not moved.
+The numbers of the acceptance are fixed before step 5.
 
 ### Step 2, the images and their player (built on 2026-12-31)
 

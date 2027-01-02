@@ -15,7 +15,7 @@
 
 They come from the parameters of the server and instrument, in points, a point
 being a pip in forex and one unit of the price in the rest. A multiplier
-raises or lowers them together, to see how a rule or an agent stands it.
+raises or lowers them together, to see how the agent stands it.
 
 Author: Miquel Sas
 """

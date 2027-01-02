@@ -21,7 +21,6 @@ Author: Miquel Sas
 
 from dataclasses import dataclass
 from enum import IntEnum, StrEnum
-from typing import Any
 
 LONG = 1
 """The sign of a long position."""
@@ -108,28 +107,3 @@ class Trade:
     def bars(self) -> int:
         """The bars it lasted, that of the entry and that of the exit included."""
         return self.exit_index - self.entry_index + 1
-
-    def describe(self) -> dict[str, Any]:
-        """Describes the trade for the file that TRX reads.
-
-        Returns:
-            The trade, without the indices, that only this dataset has.
-        """
-        content = {
-            "side": "long" if self.side == LONG else "short",
-            "entryTime": self.entry_time,
-            "entryPrice": round(self.entry_price, 8),
-            "stopLoss": round(self.stop_loss, 8),
-            "stopProfit": round(self.stop_profit, 8),
-            "exitTime": self.exit_time,
-            "exitPrice": round(self.exit_price, 8),
-            "reason": str(self.reason),
-            "bars": self.bars,
-            "spread": round(self.spread, 4),
-            "slippage": round(self.slippage, 4),
-            "swap": round(self.swap, 4),
-            "commission": round(self.commission, 4),
-            "points": round(self.points, 4),
-            "percent": round(self.percent, 6),
-        }
-        return content

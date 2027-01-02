@@ -1,7 +1,9 @@
 # 0045. The rules of a position, in Java and in Python
 
 - Date: 2027-01-01
-- Status: Accepted; completes [0044](0044-trading-agent-and-its-simulator.md)
+- Status: Accepted; completes [0044](0044-trading-agent-and-its-simulator.md). **Changed on
+  2027-01-02**: the simple rules were removed, and with them `CheckTradeReplay`, the
+  second of the two tests below. The cases written by hand hold both languages.
 
 ## Context
 

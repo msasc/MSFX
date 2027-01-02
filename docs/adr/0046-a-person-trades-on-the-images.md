@@ -33,10 +33,10 @@ must not have.
   with 2,500 bars ahead at least. The validation is kept to compare with the agent.
 - **The session has no JavaFX** (`PracticeSession`): the replay, the orders suggested, how
   far they can go, the results.
-- **Each session leaves a folder in `runs/trading`**, beside those of Python, written
+- **Each session leaves a folder in `runs/trading`**, written
   whole after each decision and each trade ended: the settings with the costs, the
-  decisions, and the trades in the format of Python with the changes of their
-  orders, under the name `person`. A session without decisions leaves nothing.
+  decisions, and the trades with the changes of their orders, under the name
+  `person`. A session without decisions leaves nothing.
 
 ## Alternatives considered
 
@@ -46,7 +46,7 @@ must not have.
   each move, and the handles and the colors of the person would enter in what the
   agent sees.
 - **The sessions in tables of the database**: nothing asks for them yet, and the trades of
-  Python are in files; the chart of the trades will read both alike.
+  the agent, in Python, will be in files.
 
 ## Consequences
 

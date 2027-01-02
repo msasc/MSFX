@@ -11,11 +11,11 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""The trading: the simulator of positions, and what decides in it.
+"""The trading: the simulator of positions, where the agent will be trained.
 
 The simulator replays the history of a series with the rules of a position
-(docs/trading-agent.md, section 4) and does not know who decides: today some
-simple rules, the rivals of the agent, later the agent itself.
+(docs/trading-agent.md, section 4) and does not know who decides. Nothing
+launches it until there is an agent.
 
 Author: Miquel Sas
 """

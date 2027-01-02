@@ -42,11 +42,23 @@ import numpy as np
 
 from msfx.trading.costs import Costs
 from msfx.trading.market import Market
-from msfx.trading.policy import Situation
 from msfx.trading.position import LONG, OUT, REASONS, SHORT, Action, Reason, Trade
 
 NONE = -1
 """The code of the reason of a trade that goes on."""
+
+
+@dataclass(frozen=True)
+class Situation:
+    """What whoever decides knows of the episodes at the close of a bar.
+
+    Attributes:
+        index: The last bar closed of each episode, int64 (episodes).
+        side: The position of each, +1 long, -1 short, zero out.
+    """
+
+    index: np.ndarray
+    side: np.ndarray
 
 
 @dataclass(frozen=True)

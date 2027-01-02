@@ -123,12 +123,10 @@ desktop and task concurrency packages) must be as well defined as possible.
   two); the models back on the chart (ADR 0037): `ModelCatalog` (the models
   of any series from the contracts of the runs, one session per model) and
   `OnnxAverageForecaster` (ONNX Runtime), given to the charts by
-  `ActionSampleChart`. `app.trx.trading` (ADR 0044): the trading agent, for now
-  the simulation of the simple rules, its rivals: `TradingParameters` (the costs
-  of an instrument, from `TRADING_PARAMETERS`), `SimulationDialog` and
-  `TaskSimulateRules`, launched by `app.trx.action.ActionSimulateRules`
-  (Training > Simulate trading rules...), with `PriceDataset`; and the player of the
-  images the agent sees, `ImagePlayerView`, over all the bars of a series of the
+  `ActionSampleChart`. `app.trx.trading` (ADR 0044): what the
+  trading agent sees, and a person in its place: `TradingParameters` (the costs
+  of an instrument, from `TRADING_PARAMETERS`); the player of the images the agent
+  sees, `ImagePlayerView`, over all the bars of a series of the
   database, opened by `PlayerDialog` and `app.trx.action.ActionPlayImages`
   (Training > Player of images...); `TradingImages`, the list of the objects of the
   images, the only place where one is added; `TradingAverages`, shared by both. And
@@ -150,8 +148,7 @@ desktop and task concurrency packages) must be as well defined as possible.
   a person in the player; the same as those of the simulator in Python, so a
   change of one is made in both: `TradeReplay` (takes a `Decision` at a close and
   replays the next bar), `Position`, `Trade`, `OrdersChange`, `TradingCosts`,
-  `TradingNights`, `Side`, `EndReason`; checked against a run of Python by
-  `test.claude.trading.CheckTradeReplay`.
+  `TradingNights`, `Side`, `EndReason`.
 - `java/src/msfx/app/trx`: the trading application (`TRXApp`, JavaFX), built on
   the library. The library never imports from `msfx.app`. Its catalog
   providers are in `app.trx.md`: `CatalogProviderTRX` defines the charting
@@ -170,8 +167,8 @@ desktop and task concurrency packages) must be as well defined as possible.
   in Git, `.venv` built by `uv sync`), Python 3.13 and PyTorch for CUDA 13.2.
   The package `msfx` in `src/msfx`, organized by training scheme (ADR 0033):
   `check` (the environment and the GPU, `uv run python -m msfx.check`);
-  `launcher` (the commands TRX runs, `datasets`, `validate`, `run`,
-  and `simulate`, ADR 0036) and `schemes` (the closed list of the schemes, by the kinds of
+  `launcher` (the commands TRX runs, `datasets`, `validate` and
+  `run`, ADR 0036) and `schemes` (the closed list of the schemes, by the kinds of
   datasets they train on); `common`, what every scheme uses: `paths` (the
   folders under the root of the training data, given with `--root`, never
   written in the code), `runs` (the run folder, its settings and report),
@@ -191,12 +188,11 @@ desktop and task concurrency packages) must be as well defined as possible.
   `model` (`AverageForecaster`: the line by arithmetic, its optional
   correction, the range), `measures` (against the average held, the price
   held, and a range of fixed width, with intervals by blocks), `train`,
-  `scheme`; `trading` (ADR 0044), the trading agent, for now its simulator:
+  `scheme`; `trading` (ADR 0044), the trading agent, for now only its
+  simulator, that nothing launches yet:
   `costs`, `position` (the actions, the reasons of an end and the record of a
   trade), `market` (the bars, the unit of the orders, the nights), `simulator`
-  (many episodes at once), `policy` (who decides, a rule or the agent), `rules`
-  (the rivals), `results`, `run` (the folder in `runs/trading`, with the trades of
-  each rule); its images are built in Java; `experiments` (ADR 0042), questions answered once, never launched
+  (many episodes at once); its images are built in Java; `experiments` (ADR 0042), questions answered once, never launched
   from TRX, one package each: `direction`, the search for the direction of the
   price, stage 1, from the closes of other currencies (discarded on
   2026-12-24: no gain), its rules and results in
@@ -279,21 +275,21 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md).
   ([0042](docs/adr/0042-experiments-apart-from-the-schemes.md)). The trading
   agent, by reinforcement learning, sees only an image of the chart, built in
   Java, a class for each of its objects, and shown in a player; its
-  simulator in Python, launched from TRX: out, long or short, always with a stop
+  simulator in Python: out, long or short, always with a stop
   loss and a stop profit, a decision at each closed bar executed at the next
-  open, the costs in points by server and instrument in a table and a multiplier
-  per run, the simple rules as rivals judged by the same simulator, every trade
-  recorded to be shown on a chart, built a step at a time
+  open, the costs in points by server and instrument in a table, every trade
+  recorded to be shown on a chart, built a step at a time; the simple rules that
+  were to be its rivals removed, and who it is compared with open
   ([0044](docs/adr/0044-trading-agent-and-its-simulator.md)). The rules of a
   position in both languages, in Java for a person who trades in the player, with
-  the same tests and a comparison trade by trade; the orders moved only in Java
+  the same tests; the orders moved only in Java
   until the agent moves them; a commission at the entry and at any exit, apart
   from the price filled
   ([0045](docs/adr/0045-rules-of-a-position-in-java-and-python.md)). A person trades
   on the images in a view apart from the player, without dates or prices until the
   end, only in the training period: a decision is a draft until accepted, which
   plays the next bar; the orders dragged as scene nodes over the image; each
-  session a folder in `runs/trading`, its trades in the format of Python
+  session a folder in `runs/trading`
   ([0046](docs/adr/0046-a-person-trades-on-the-images.md)).
 - **Sessions.** Self-contained, nothing shared between them; a static
   registry by identifier, the desktop session as `MASTER`

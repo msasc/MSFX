@@ -19,8 +19,8 @@ import msfx.app.trx.training.TrainingAverage;
 import msfx.lib.ui.chart.indicators.IndicatorKind;
 
 /**
- * The two averages of the trading agent, drawn in its images and crossed by one
- * of the simple rules. Fixed in the first version.
+ * The two averages of the trading agent, drawn in its images. Fixed in the first
+ * version.
  *
  * @author Miquel Sas
  */
