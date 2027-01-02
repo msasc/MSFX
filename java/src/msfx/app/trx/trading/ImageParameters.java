@@ -18,7 +18,7 @@ package msfx.app.trx.trading;
 import java.math.BigDecimal;
 
 import msfx.app.trx.training.TrainingAverage;
-import msfx.lib.ui.chart.indicators.IndicatorKind;
+import msfx.lib.trade.indicator.IndicatorKind;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONObject;
 

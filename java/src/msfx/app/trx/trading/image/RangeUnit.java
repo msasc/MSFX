@@ -17,7 +17,7 @@ package msfx.app.trx.trading.image;
 
 import java.util.Arrays;
 
-import msfx.lib.ui.chart.indicators.BarSequence;
+import msfx.lib.trade.market.BarSequence;
 
 /**
  * The unit of the trading agent, in which the margin of the images and the

@@ -28,8 +28,8 @@ import msfx.app.trx.trading.image.RangeUnit;
 import msfx.app.trx.trading.image.RangesObject;
 import msfx.app.trx.trading.image.StopLossObject;
 import msfx.app.trx.trading.image.StopProfitObject;
-import msfx.lib.ui.chart.indicators.BarSequence;
-import msfx.lib.ui.chart.indicators.averages.AverageIndicator;
+import msfx.lib.trade.indicator.averages.AverageIndicator;
+import msfx.lib.trade.market.BarSequence;
 
 /**
  * The images of the trading agent: the list of their objects, the only place

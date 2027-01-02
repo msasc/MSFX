@@ -16,7 +16,7 @@
 package msfx.app.trx.trading.image;
 
 import msfx.lib.app.Text;
-import msfx.lib.ui.chart.indicators.BarSequence;
+import msfx.lib.trade.market.BarSequence;
 
 /**
  * The high to low of each bar, a vertical line one pixel wide.

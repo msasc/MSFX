@@ -64,10 +64,10 @@ import msfx.app.trx.training.ModelCatalog;
 import msfx.lib.app.Session;
 import msfx.lib.db.DBEngine;
 import msfx.lib.db.adapters.DBEngineSQLServer;
+import msfx.lib.trade.ui.chart.ChartView;
+import msfx.lib.trade.ui.chart.TimeAxisMode;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
-import msfx.lib.ui.chart.ChartView;
-import msfx.lib.ui.chart.TimeAxisMode;
 import msfx.lib.util.Images;
 
 /**

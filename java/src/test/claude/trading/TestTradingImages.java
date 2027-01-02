@@ -33,12 +33,12 @@ import msfx.app.trx.trading.image.RangeUnit;
 import msfx.app.trx.trading.image.RangesObject;
 import msfx.app.trx.trading.image.Sheet;
 import msfx.app.trx.training.TrainingAverage;
-import msfx.lib.ui.chart.Bars;
-import msfx.lib.ui.chart.Slots;
-import msfx.lib.ui.chart.indicators.BarSequence;
-import msfx.lib.ui.chart.indicators.IndicatorKind;
-import msfx.lib.ui.chart.indicators.averages.AverageIndicator;
-import msfx.lib.ui.chart.indicators.averages.TrendSpine;
+import msfx.lib.trade.indicator.IndicatorKind;
+import msfx.lib.trade.indicator.averages.AverageIndicator;
+import msfx.lib.trade.indicator.averages.TrendSpine;
+import msfx.lib.trade.market.BarSequence;
+import msfx.lib.trade.market.Bars;
+import msfx.lib.trade.market.Slots;
 import test.claude.Check;
 
 /**

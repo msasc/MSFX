@@ -16,9 +16,9 @@
 package msfx.app.trx.trading.image;
 
 import msfx.lib.app.Text;
-import msfx.lib.ui.chart.indicators.BarSequence;
-import msfx.lib.ui.chart.indicators.IndicatorData;
-import msfx.lib.ui.chart.indicators.averages.AverageIndicator;
+import msfx.lib.trade.indicator.IndicatorData;
+import msfx.lib.trade.indicator.averages.AverageIndicator;
+import msfx.lib.trade.market.BarSequence;
 
 /**
  * A line through the value of each bar, one pixel wide: the closes, or an average

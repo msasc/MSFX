@@ -28,12 +28,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import msfx.lib.ui.chart.forecast.ForecastModel;
-import msfx.lib.ui.chart.forecast.ForecastModels;
-import msfx.lib.ui.chart.forecast.ForecastPeriod;
-import msfx.lib.ui.chart.forecast.Forecaster;
-import msfx.lib.ui.chart.indicators.Indicator;
-import msfx.lib.ui.chart.indicators.IndicatorKind;
+import msfx.lib.trade.forecast.ForecastModel;
+import msfx.lib.trade.forecast.ForecastModels;
+import msfx.lib.trade.forecast.ForecastPeriod;
+import msfx.lib.trade.forecast.Forecaster;
+import msfx.lib.trade.indicator.Indicator;
+import msfx.lib.trade.indicator.IndicatorKind;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONEntry;
 import msfx.lib.util.json.JSONObject;

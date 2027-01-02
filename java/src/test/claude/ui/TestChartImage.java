@@ -18,12 +18,11 @@ package test.claude.ui;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.nio.IntBuffer;
 import java.time.Duration;
 import java.util.Random;
 import java.util.stream.LongStream;
-
-import java.lang.reflect.Method;
 
 import javafx.animation.PauseTransition;
 import javafx.animation.SequentialTransition;
@@ -58,15 +57,15 @@ import javafx.stage.Window;
 import msfx.lib.app.Session;
 import msfx.lib.md.Record;
 import msfx.lib.md.Value;
+import msfx.lib.trade.forecast.ForecastModels;
+import msfx.lib.trade.indicator.IndicatorKind;
+import msfx.lib.trade.market.BarSource;
+import msfx.lib.trade.market.Bars;
+import msfx.lib.trade.market.Slots;
+import msfx.lib.trade.ui.chart.ChartView;
+import msfx.lib.trade.ui.chart.TimeAxisMode;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
-import msfx.lib.ui.chart.BarSource;
-import msfx.lib.ui.chart.Bars;
-import msfx.lib.ui.chart.ChartView;
-import msfx.lib.ui.chart.Slots;
-import msfx.lib.ui.chart.TimeAxisMode;
-import msfx.lib.ui.chart.forecast.ForecastModels;
-import msfx.lib.ui.chart.indicators.IndicatorKind;
 import msfx.lib.util.Images;
 
 /**

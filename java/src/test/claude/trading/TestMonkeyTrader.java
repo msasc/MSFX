@@ -26,9 +26,9 @@ import msfx.app.trx.trading.position.EndReason;
 import msfx.app.trx.trading.position.Side;
 import msfx.app.trx.trading.position.Trade;
 import msfx.app.trx.trading.position.TradingCosts;
-import msfx.lib.ui.chart.Bars;
-import msfx.lib.ui.chart.Slots;
-import msfx.lib.ui.chart.indicators.BarSequence;
+import msfx.lib.trade.market.BarSequence;
+import msfx.lib.trade.market.Bars;
+import msfx.lib.trade.market.Slots;
 import test.claude.Check;
 
 /**

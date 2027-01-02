@@ -18,7 +18,7 @@ package msfx.app.trx.trading.image;
 import java.util.ArrayList;
 import java.util.List;
 
-import msfx.lib.ui.chart.indicators.BarSequence;
+import msfx.lib.trade.market.BarSequence;
 
 /**
  * Builds the images that the trading agent sees, the same for the player and for

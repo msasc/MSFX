@@ -28,7 +28,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
-import msfx.lib.ui.chart.ChartStyle;
+import msfx.lib.trade.ui.chart.ChartStyle;
 
 /**
  * A level of the position over the image, only for the person: a line in a color,

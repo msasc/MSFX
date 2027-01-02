@@ -26,8 +26,8 @@ import msfx.app.trx.trading.position.Trade;
 import msfx.app.trx.trading.position.TradeReplay;
 import msfx.app.trx.trading.position.TradingCosts;
 import msfx.app.trx.trading.position.TradingNights;
-import msfx.lib.ui.chart.Slots;
-import msfx.lib.ui.chart.indicators.BarSequence;
+import msfx.lib.trade.market.BarSequence;
+import msfx.lib.trade.market.Slots;
 
 /**
  * A session of a person who trades in the place of the agent, or of the monkey

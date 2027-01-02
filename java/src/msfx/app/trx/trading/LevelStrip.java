@@ -29,7 +29,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 import msfx.app.trx.trading.image.Level;
-import msfx.lib.ui.chart.ChartStyle;
+import msfx.lib.trade.ui.chart.ChartStyle;
 
 /**
  * The strip at the right of the image of the player, like the price axis of a

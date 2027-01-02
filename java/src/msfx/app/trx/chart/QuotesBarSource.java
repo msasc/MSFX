@@ -33,10 +33,10 @@ import msfx.lib.md.Record;
 import msfx.lib.md.Table;
 import msfx.lib.md.Types;
 import msfx.lib.md.Value;
-import msfx.lib.ui.chart.BarSource;
-import msfx.lib.ui.chart.Bars;
-import msfx.lib.ui.chart.Slots;
-import msfx.lib.ui.chart.indicators.BarSequence;
+import msfx.lib.trade.market.BarSequence;
+import msfx.lib.trade.market.BarSource;
+import msfx.lib.trade.market.Bars;
+import msfx.lib.trade.market.Slots;
 import msfx.lib.util.Dates;
 
 /**

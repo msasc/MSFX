@@ -53,3 +53,4 @@ its file with the status "Superseded by NNNN".
 | [0045](0045-rules-of-a-position-in-java-and-python.md) | The rules of a position, in Java and in Python, and the commission | 2027-01-01 |
 | [0046](0046-a-person-trades-on-the-images.md) | A person trades on the images, in a view of its own | 2027-01-02 |
 | [0047](0047-the-monkey-trader.md) | The monkey trader, in a view that shares its parent with that of a person | 2027-01-02 |
+| [0048](0048-trading-in-the-library.md) | The trading functionality in the library, `lib.trade`; the applications only orchestrate it | 2027-01-02 |

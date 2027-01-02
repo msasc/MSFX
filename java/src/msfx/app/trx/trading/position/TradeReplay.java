@@ -18,8 +18,8 @@ package msfx.app.trx.trading.position;
 import java.util.ArrayList;
 import java.util.List;
 
-import msfx.lib.ui.chart.Slots;
-import msfx.lib.ui.chart.indicators.BarSequence;
+import msfx.lib.trade.market.BarSequence;
+import msfx.lib.trade.market.Slots;
 
 /**
  * Replays the bars of a series for who decides at each close, with one position

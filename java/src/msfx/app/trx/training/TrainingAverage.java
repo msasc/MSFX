@@ -19,8 +19,8 @@ import msfx.lib.app.Text;
 import msfx.lib.md.ColumnList;
 import msfx.lib.md.Record;
 import msfx.lib.md.Value;
-import msfx.lib.ui.chart.indicators.IndicatorKind;
-import msfx.lib.ui.chart.indicators.averages.AverageIndicator;
+import msfx.lib.trade.indicator.IndicatorKind;
+import msfx.lib.trade.indicator.averages.AverageIndicator;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONObject;
 

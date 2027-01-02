@@ -23,9 +23,9 @@ import ai.onnxruntime.OnnxValue;
 import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OrtSession;
-import msfx.lib.ui.chart.forecast.ForecastInput;
-import msfx.lib.ui.chart.forecast.ForecastValues;
-import msfx.lib.ui.chart.forecast.Forecaster;
+import msfx.lib.trade.forecast.ForecastInput;
+import msfx.lib.trade.forecast.ForecastValues;
+import msfx.lib.trade.forecast.Forecaster;
 
 /**
  * A model of the averages scheme, the forecast of an average that looks only

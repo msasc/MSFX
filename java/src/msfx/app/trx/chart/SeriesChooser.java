@@ -41,8 +41,8 @@ import msfx.lib.md.ColumnList;
 import msfx.lib.md.Record;
 import msfx.lib.md.Table;
 import msfx.lib.md.Value;
+import msfx.lib.trade.ui.chart.TimeAxisMode;
 import msfx.lib.ui.Forms;
-import msfx.lib.ui.chart.TimeAxisMode;
 
 /**
  * Chooses a series of quotes to chart: reads the series that have quotes, an

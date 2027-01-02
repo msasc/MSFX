@@ -28,11 +28,11 @@ import msfx.app.trx.chart.SeriesChooser;
 import msfx.app.trx.training.ModelCatalog;
 import msfx.lib.app.Session;
 import msfx.lib.db.DBEngine;
+import msfx.lib.trade.market.BarSource;
+import msfx.lib.trade.ui.chart.ChartView;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
-import msfx.lib.ui.chart.BarSource;
-import msfx.lib.ui.chart.ChartView;
 
 /**
  * Opens the chart of a series of quotes chosen in a dialog: the server, the

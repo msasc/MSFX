@@ -51,10 +51,10 @@ import msfx.app.trx.trading.image.ImagePainter;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
 import msfx.lib.db.DBEngine;
+import msfx.lib.trade.market.BarSequence;
+import msfx.lib.trade.market.Slots;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.View;
-import msfx.lib.ui.chart.Slots;
-import msfx.lib.ui.chart.indicators.BarSequence;
 import msfx.lib.util.Dates;
 
 /**

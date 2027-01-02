@@ -16,6 +16,7 @@
 
 package test.claude;
 
+import test.claude.app.TestLayers;
 import test.claude.app.TestSession;
 import test.claude.db.TestDB;
 import test.claude.md.TestMetadata;
@@ -62,6 +63,7 @@ public class RunAll {
 		Check.setQuiet(!verbose);
 		long start = System.currentTimeMillis();
 
+		TestLayers.run();
 		TestFunctions.run();
 		TestFiles.run();
 		TestImages.run();

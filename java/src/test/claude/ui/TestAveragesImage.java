@@ -47,12 +47,12 @@ import msfx.lib.db.DBEngine;
 import msfx.lib.db.adapters.DBEngineSQLServer;
 import msfx.lib.md.Record;
 import msfx.lib.md.Value;
+import msfx.lib.trade.forecast.ForecastModels;
+import msfx.lib.trade.indicator.IndicatorKind;
+import msfx.lib.trade.ui.chart.ChartView;
+import msfx.lib.trade.ui.chart.TimeAxisMode;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
-import msfx.lib.ui.chart.ChartView;
-import msfx.lib.ui.chart.TimeAxisMode;
-import msfx.lib.ui.chart.forecast.ForecastModels;
-import msfx.lib.ui.chart.indicators.IndicatorKind;
 import msfx.lib.util.Images;
 
 /**

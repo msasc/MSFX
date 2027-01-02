@@ -19,8 +19,8 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
-import msfx.lib.ui.chart.Slots;
-import msfx.lib.ui.chart.indicators.BarSequence;
+import msfx.lib.trade.market.BarSequence;
+import msfx.lib.trade.market.Slots;
 
 /**
  * The nights that each bar passes, to charge the swap. A night is a 17:00 of New
