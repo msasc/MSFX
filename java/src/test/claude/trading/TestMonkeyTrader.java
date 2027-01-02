@@ -19,8 +19,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
-import msfx.app.trx.trading.MonkeyTrader;
-import msfx.app.trx.trading.PracticeSession;
 import msfx.lib.trade.market.BarSequence;
 import msfx.lib.trade.market.Bars;
 import msfx.lib.trade.market.Slots;
@@ -29,6 +27,8 @@ import msfx.lib.trade.position.EndReason;
 import msfx.lib.trade.position.Side;
 import msfx.lib.trade.position.Trade;
 import msfx.lib.trade.position.TradingCosts;
+import msfx.lib.trade.strategy.MonkeyTrader;
+import msfx.lib.trade.strategy.PracticeSession;
 import test.claude.Check;
 
 /**

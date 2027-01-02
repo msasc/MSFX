@@ -32,7 +32,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
 import javafx.stage.Window;
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
 import msfx.lib.md.Column;
@@ -40,6 +39,7 @@ import msfx.lib.md.ColumnList;
 import msfx.lib.md.Record;
 import msfx.lib.md.Types;
 import msfx.lib.md.Value;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.indicator.IndicatorKind;
 import msfx.lib.trade.ui.chart.ChartStyle;
 import msfx.lib.ui.Forms;
@@ -142,8 +142,8 @@ public class ParameterDialog {
 						read[i] = new Value(number);
 					}
 				} catch (NumberFormatException exc) {
-					Text requiredText = type == Types.INTEGER ? LibTexts.Chart.PARAMETER_INTEGER
-							: LibTexts.Chart.PARAMETER_NUMBER;
+					Text requiredText = type == Types.INTEGER ? TradeTexts.Chart.PARAMETER_INTEGER
+							: TradeTexts.Chart.PARAMETER_NUMBER;
 					String required = session.getString(requiredText);
 					String labelText = column.getLabel();
 					StringBuilder message = new StringBuilder();

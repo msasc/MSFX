@@ -45,16 +45,17 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXTexts;
-import msfx.app.trx.trading.image.ImageObject;
-import msfx.app.trx.trading.image.ImagePainter;
-import msfx.app.trx.trading.image.ImagePosition;
-import msfx.app.trx.trading.image.RangeUnit;
-import msfx.app.trx.training.TaskGenerateForecastData;
 import msfx.app.trx.training.TrainingFolders;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
+import msfx.lib.trade.image.ImageObject;
+import msfx.lib.trade.image.ImagePainter;
+import msfx.lib.trade.image.ImagePosition;
+import msfx.lib.trade.image.RangeUnit;
+import msfx.lib.trade.image.TradingImages;
 import msfx.lib.trade.market.BarSequence;
+import msfx.lib.trade.market.CalendarCut;
 import msfx.lib.trade.market.QuotesBarSource;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.Slots;
@@ -63,6 +64,8 @@ import msfx.lib.trade.position.Position;
 import msfx.lib.trade.position.Side;
 import msfx.lib.trade.position.TradingCosts;
 import msfx.lib.trade.position.TradingParameters;
+import msfx.lib.trade.strategy.PracticeFiles;
+import msfx.lib.trade.strategy.PracticeSession;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.View;
 
@@ -326,7 +329,7 @@ abstract class PracticeView extends View {
 	 * @return The row of the controls.
 	 */
 	private HBox createControls(List<Region> groups) {
-		PlayTimer.prepare(forward, PlayerIcons.forward(), TRXTexts.Player.FORWARD, event -> step());
+		PlayTimer.prepare(forward, PlayerIcons.forward(), TradeTexts.Player.FORWARD, event -> step());
 		Button play = timer.getButton();
 		play.setFocusTraversable(false);
 		forward.setFocusTraversable(false);
@@ -349,7 +352,7 @@ abstract class PracticeView extends View {
 	 */
 	private HBox createProgress() {
 		Session session = Session.getMaster();
-		String hint = session.getString(TRXTexts.Practice.PROGRESS_HINT);
+		String hint = session.getString(TradeTexts.Practice.PROGRESS_HINT);
 		Tooltip tooltip = new Tooltip(hint);
 		progressBar.setPrefWidth(PROGRESS_WIDTH);
 		progressBar.setStyle(PROGRESS_STYLE);
@@ -433,7 +436,7 @@ abstract class PracticeView extends View {
 		int start = -1;
 		int last = -1;
 		if (painter.getFirst() <= painter.getLast()) {
-			last = TaskGenerateForecastData.findTrainingEnd(times) - 1;
+			last = CalendarCut.findTrainingEnd(times) - 1;
 			start = chooseStart(painter.getFirst(), last);
 		}
 		if (start < 0) {
@@ -474,7 +477,7 @@ abstract class PracticeView extends View {
 	 */
 	private void showTooShort() {
 		Session session = Session.getMaster();
-		String text = session.getString(TRXTexts.Practice.TOO_SHORT);
+		String text = session.getString(TradeTexts.Practice.TOO_SHORT);
 		Stage frame = desktop.getFrame();
 		Alert alert = new Alert(Alert.AlertType.INFORMATION);
 		alert.initOwner(frame);
@@ -676,7 +679,7 @@ abstract class PracticeView extends View {
 		Session session = Session.getMaster();
 		double width = imagePane.getOverlay().getWidth();
 		if (position != null) {
-			String entryText = session.getString(TRXTexts.Player.ENTRY);
+			String entryText = session.getString(TradeTexts.Player.ENTRY);
 			double height = imagePane.getHeightOf(position.entryPrice());
 			entryLine.show(width, height, entryText, true);
 		}
@@ -684,8 +687,8 @@ abstract class PracticeView extends View {
 		Side side = getSide();
 		double stopLoss = getStopLoss();
 		double stopProfit = getStopProfit();
-		String lossText = describeOrder(TRXTexts.Player.STOP_LOSS, practice.estimate(side, stopLoss, true));
-		String profitText = describeOrder(TRXTexts.Player.STOP_PROFIT, practice.estimate(side, stopProfit, false));
+		String lossText = describeOrder(TradeTexts.Player.STOP_LOSS, practice.estimate(side, stopLoss, true));
+		String profitText = describeOrder(TradeTexts.Player.STOP_PROFIT, practice.estimate(side, stopProfit, false));
 		lossLine.show(width, imagePane.getHeightOf(stopLoss), lossText, working);
 		profitLine.show(width, imagePane.getHeightOf(stopProfit), profitText, working);
 	}

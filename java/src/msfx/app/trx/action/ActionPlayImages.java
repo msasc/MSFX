@@ -20,10 +20,10 @@ import java.util.List;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXTexts;
 import msfx.app.trx.trading.ImagePlayerView;
 import msfx.app.trx.trading.PlayerDialog;
 import msfx.lib.app.Session;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.SeriesReader;
 import msfx.lib.trade.md.TradeDatabase;
@@ -73,7 +73,7 @@ public class ActionPlayImages extends Action {
 		SeriesReader reader = new SeriesReader(database);
 		List<Series> series = reader.readSeries();
 		if (series.isEmpty()) {
-			String message = session.getString(TRXTexts.Chart.NO_QUOTES);
+			String message = session.getString(TradeTexts.Chart.NO_QUOTES);
 			Alert alert = new Alert(Alert.AlertType.INFORMATION);
 			alert.initOwner(frame);
 			alert.setTitle(frame.getTitle());
@@ -82,7 +82,7 @@ public class ActionPlayImages extends Action {
 			alert.showAndWait();
 			return;
 		}
-		PlayerDialog.Choice choice = PlayerDialog.ask(frame, TRXTexts.Player.TITLE, series, lastChoice);
+		PlayerDialog.Choice choice = PlayerDialog.ask(frame, TradeTexts.Player.TITLE, series, lastChoice);
 		if (choice == null) {
 			return;
 		}

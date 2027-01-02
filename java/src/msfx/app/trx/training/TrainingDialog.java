@@ -39,10 +39,11 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
-import msfx.app.trx.TRXTexts;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.indicator.IndicatorKind;
+import msfx.lib.trade.indicator.averages.TrainingAverage;
 import msfx.lib.ui.Forms;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONEntry;
@@ -281,9 +282,9 @@ public final class TrainingDialog {
 			int row = 0;
 			if (dataset.average()) {
 				Session session = Session.getMaster();
-				String averageText = session.getString(TRXTexts.Training.AVERAGE);
-				String periodText = session.getString(TRXTexts.Training.PERIOD);
-				String smoothingText = session.getString(TRXTexts.Training.SMOOTHING);
+				String averageText = session.getString(TradeTexts.Training.AVERAGE);
+				String periodText = session.getString(TradeTexts.Training.PERIOD);
+				String smoothingText = session.getString(TradeTexts.Training.SMOOTHING);
 				fields.addRow(0, new Label(averageText), kinds);
 				fields.addRow(1, new Label(periodText), period);
 				fields.addRow(2, new Label(smoothingText), smoothing);
@@ -405,9 +406,9 @@ public final class TrainingDialog {
 			Session session = Session.getMaster();
 			TrainingAverage average = readAverage();
 			if (average == null) {
-				Text label = read(period) < 0 ? TRXTexts.Training.PERIOD : TRXTexts.Training.SMOOTHING;
+				Text label = read(period) < 0 ? TradeTexts.Training.PERIOD : TradeTexts.Training.SMOOTHING;
 				String labelText = session.getString(label);
-				String message = requires(labelText, TRXTexts.Training.WHOLE_NUMBER);
+				String message = requires(labelText, TradeTexts.Training.WHOLE_NUMBER);
 				return message;
 			}
 			Text problemText = average.validate();
@@ -473,14 +474,14 @@ public final class TrainingDialog {
 						value = BigDecimal.valueOf(number);
 					}
 				} catch (NumberFormatException | ArithmeticException exc) {
-					Text requiredText = whole ? TRXTexts.Training.WHOLE_NUMBER : TRXTexts.Training.NUMBER;
+					Text requiredText = whole ? TradeTexts.Training.WHOLE_NUMBER : TradeTexts.Training.NUMBER;
 					String message = requires(setting.label(), requiredText);
 					showProblem(message);
 					return;
 				}
 				values.put(setting.name(), value);
 			}
-			String validating = session.getString(TRXTexts.Training.VALIDATING);
+			String validating = session.getString(TradeTexts.Training.VALIDATING);
 			problem.setText(validating);
 			problem.setTextFill(MUTED);
 			setButtonsDisabled(true);
@@ -651,14 +652,14 @@ public final class TrainingDialog {
 		Dataset first = findInitial(datasets, initial);
 		form.datasets.setValue(first);
 
-		String datasetLabel = session.getString(TRXTexts.Training.DATASET);
+		String datasetLabel = session.getString(TradeTexts.Training.DATASET);
 		GridPane top = new GridPane();
 		top.setHgap(10);
 		top.addRow(0, new Label(datasetLabel), form.datasets);
 		VBox content = new VBox(12, top, form.description, form.fields, form.problem);
 		content.setPadding(new Insets(16));
 
-		String title = session.getString(TRXTexts.Training.TRAIN_TITLE);
+		String title = session.getString(TradeTexts.Training.TRAIN_TITLE);
 		dialog.initOwner(owner);
 		dialog.setTitle(title);
 		DialogPane pane = dialog.getDialogPane();

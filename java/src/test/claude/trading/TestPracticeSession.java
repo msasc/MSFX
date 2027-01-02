@@ -23,10 +23,7 @@ import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Random;
 
-import msfx.app.trx.trading.ImageParameters;
-import msfx.app.trx.trading.PlayerDialog;
-import msfx.app.trx.trading.PracticeFiles;
-import msfx.app.trx.trading.PracticeSession;
+import msfx.lib.trade.image.ImageParameters;
 import msfx.lib.trade.market.BarSequence;
 import msfx.lib.trade.market.Bars;
 import msfx.lib.trade.market.Series;
@@ -37,6 +34,8 @@ import msfx.lib.trade.position.Side;
 import msfx.lib.trade.position.Trade;
 import msfx.lib.trade.position.TradingCosts;
 import msfx.lib.trade.position.TradingParameters;
+import msfx.lib.trade.strategy.PracticeFiles;
+import msfx.lib.trade.strategy.PracticeSession;
 import test.claude.Check;
 
 /**
@@ -226,10 +225,9 @@ public class TestPracticeSession {
 		try {
 			File runs = Files.createTempDirectory("msfx-practice").toFile();
 			Series series = new Series("TD", "", "EURUSD", "", "H01", "", "");
-			PlayerDialog.Choice choice = new PlayerDialog.Choice(series, ImageParameters.PROPOSED);
 			TradingParameters parameters = new TradingParameters("TD", "EURUSD", 2, 1, 0, 0, 0.5, 0.1);
-			PracticeFiles files = new PracticeFiles(runs, "person", null, choice, parameters, new BigDecimal(2),
-					new BigDecimal(4));
+			PracticeFiles files = new PracticeFiles(runs, "person", null, series, ImageParameters.PROPOSED, parameters,
+					new BigDecimal(2), new BigDecimal(4));
 			files.write(session, false);
 			files.write(session, true);
 			File folder = files.getFolder();

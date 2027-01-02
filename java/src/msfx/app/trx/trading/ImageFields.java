@@ -22,10 +22,11 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import msfx.app.trx.TRXTexts;
-import msfx.app.trx.training.TrainingAverage;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
+import msfx.lib.trade.image.ImageParameters;
+import msfx.lib.trade.indicator.averages.TrainingAverage;
 
 /**
  * The fields of the two averages and the bars back of the images, shared by the
@@ -115,9 +116,9 @@ final class ImageFields {
 	 */
 	void addRows(GridPane grid, int firstRow) {
 		Session session = Session.getMaster();
-		String periodText1 = session.getString(TRXTexts.Player.PERIOD_1);
-		String periodText2 = session.getString(TRXTexts.Player.PERIOD_2);
-		String barsText = session.getString(TRXTexts.Player.BARS);
+		String periodText1 = session.getString(TradeTexts.Player.PERIOD_1);
+		String periodText2 = session.getString(TradeTexts.Player.PERIOD_2);
+		String barsText = session.getString(TradeTexts.Player.BARS);
 		grid.addRow(firstRow, new Label(periodText1), createPair(period1, smooth1));
 		grid.addRow(firstRow + 1, new Label(periodText2), createPair(period2, smooth2));
 		grid.addRow(firstRow + 2, new Label(barsText), bars);
@@ -130,7 +131,7 @@ final class ImageFields {
 	 */
 	private static HBox createPair(TextField period, TextField smooth) {
 		Session session = Session.getMaster();
-		String smoothText = session.getString(TRXTexts.Player.SMOOTH);
+		String smoothText = session.getString(TradeTexts.Player.SMOOTH);
 		HBox pair = new HBox(GAP, period, new Label(smoothText), smooth);
 		pair.setAlignment(Pos.CENTER_LEFT);
 		return pair;
@@ -144,23 +145,23 @@ final class ImageFields {
 	 */
 	String findProblem() {
 		if (readNumber(period1, MINIMUM_PERIOD, MAXIMUM) < 0) {
-			return describe(TRXTexts.Player.PERIOD_1, TRXTexts.Player.PERIOD_RANGE);
+			return describe(TradeTexts.Player.PERIOD_1, TradeTexts.Player.PERIOD_RANGE);
 		}
 		if (readNumber(smooth1, MINIMUM_SMOOTH, MAXIMUM) < 0) {
-			return describe(TRXTexts.Player.SMOOTH_1, TRXTexts.Player.SMOOTH_RANGE);
+			return describe(TradeTexts.Player.SMOOTH_1, TradeTexts.Player.SMOOTH_RANGE);
 		}
 		if (readNumber(period2, MINIMUM_PERIOD, MAXIMUM) < 0) {
-			return describe(TRXTexts.Player.PERIOD_2, TRXTexts.Player.PERIOD_RANGE);
+			return describe(TradeTexts.Player.PERIOD_2, TradeTexts.Player.PERIOD_RANGE);
 		}
 		if (readNumber(smooth2, MINIMUM_SMOOTH, MAXIMUM) < 0) {
-			return describe(TRXTexts.Player.SMOOTH_2, TRXTexts.Player.SMOOTH_RANGE);
+			return describe(TradeTexts.Player.SMOOTH_2, TradeTexts.Player.SMOOTH_RANGE);
 		}
 		if (readNumber(bars, MINIMUM_BARS, MAXIMUM) < 0) {
-			return describe(TRXTexts.Player.BARS, TRXTexts.Player.BARS_RANGE);
+			return describe(TradeTexts.Player.BARS, TradeTexts.Player.BARS_RANGE);
 		}
 		ImageParameters read = read(BigDecimal.ONE);
 		if (read.bars() < read.getLongest()) {
-			return describe(TRXTexts.Player.BARS, TRXTexts.Player.BARS_LONGEST);
+			return describe(TradeTexts.Player.BARS, TradeTexts.Player.BARS_LONGEST);
 		}
 		return null;
 	}

@@ -33,10 +33,11 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Window;
-import msfx.app.trx.TRXTexts;
 import msfx.app.trx.chart.SeriesFields;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
+import msfx.lib.trade.image.ImageParameters;
 import msfx.lib.trade.market.Series;
 import msfx.lib.ui.Forms;
 
@@ -160,7 +161,7 @@ public final class PlayerDialog {
 			}
 			BigDecimal intervalValue = readInterval();
 			if (intervalValue == null) {
-				String message = ImageFields.describe(TRXTexts.Player.INTERVAL, TRXTexts.Player.INTERVAL_RANGE);
+				String message = ImageFields.describe(TradeTexts.Player.INTERVAL, TradeTexts.Player.INTERVAL_RANGE);
 				showProblem(message);
 				event.consume();
 				return;
@@ -193,7 +194,7 @@ public final class PlayerDialog {
 		form.problem.setVisible(false);
 		form.problem.setManaged(false);
 
-		String intervalText = session.getString(TRXTexts.Player.INTERVAL);
+		String intervalText = session.getString(TradeTexts.Player.INTERVAL);
 		GridPane grid = new GridPane();
 		grid.setHgap(10);
 		grid.setVgap(8);

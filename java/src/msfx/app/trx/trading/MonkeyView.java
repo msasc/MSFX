@@ -20,10 +20,12 @@ import java.util.List;
 
 import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;
-import msfx.app.trx.TRXTexts;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.trade.position.Trade;
 import msfx.lib.trade.position.TradingParameters;
+import msfx.lib.trade.strategy.MonkeyTrader;
+import msfx.lib.trade.strategy.PracticeFiles;
 import msfx.lib.ui.Desktop;
 
 /**
@@ -68,10 +70,10 @@ public class MonkeyView extends PracticeView {
 	 */
 	public MonkeyView(Desktop desktop, TradeDatabase database, MonkeyDialog.Choice choice,
 			TradingParameters parameters) {
-		super(desktop, TRXTexts.Monkey.TITLE, createImages(choice), parameters);
+		super(desktop, TradeTexts.Monkey.TITLE, createImages(choice), parameters);
 		this.choice = choice;
 		this.parameters = parameters;
-		prepare(runAll, TRXTexts.Monkey.RUN_ALL, TRXTexts.Monkey.RUN_ALL_HINT, () -> playAll());
+		prepare(runAll, TradeTexts.Monkey.RUN_ALL, TradeTexts.Monkey.RUN_ALL_HINT, () -> playAll());
 		open(database, List.of(runAll));
 	}
 
@@ -102,9 +104,8 @@ public class MonkeyView extends PracticeView {
 	 */
 	@Override
 	PracticeFiles createFiles(File runs, String userId) {
-		PlayerDialog.Choice images = createImages(choice);
-		PracticeFiles files = new PracticeFiles(runs, TRADER, userId, images, parameters, choice.stopLoss(),
-				choice.stopProfit());
+		PracticeFiles files = new PracticeFiles(runs, TRADER, userId, choice.series(), choice.images(), parameters,
+				choice.stopLoss(), choice.stopProfit());
 		files.putWaitFactor(choice.waitFactor());
 		files.putSeed(choice.seed());
 		return files;

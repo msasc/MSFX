@@ -20,10 +20,10 @@ import java.util.List;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXTexts;
 import msfx.app.trx.chart.SeriesChooser;
 import msfx.app.trx.training.ModelCatalog;
 import msfx.lib.app.Session;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.market.BarSource;
 import msfx.lib.trade.market.QuotesBarSource;
 import msfx.lib.trade.market.Series;
@@ -83,7 +83,7 @@ public class ActionSampleChart extends Action {
 		SeriesReader reader = new SeriesReader(database);
 		List<Series> series = reader.readSeries();
 		if (series.isEmpty()) {
-			String message = session.getString(TRXTexts.Chart.NO_QUOTES);
+			String message = session.getString(TradeTexts.Chart.NO_QUOTES);
 			Alert alert = new Alert(Alert.AlertType.INFORMATION);
 			alert.initOwner(frame);
 			alert.setTitle(frame.getTitle());

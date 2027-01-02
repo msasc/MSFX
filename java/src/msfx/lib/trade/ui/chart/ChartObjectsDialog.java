@@ -40,9 +40,9 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Window;
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.ui.chart.drawings.Drawing;
 import msfx.lib.trade.ui.chart.drawings.DrawingKind;
 import msfx.lib.trade.ui.chart.forecast.ForecastLayer;
@@ -107,7 +107,7 @@ class ChartObjectsDialog {
 		rows.setPadding(new Insets(16));
 		rows.setMinWidth(MIN_WIDTH);
 
-		String title = session.getString(LibTexts.Chart.OBJECTS);
+		String title = session.getString(TradeTexts.Chart.OBJECTS);
 		Dialog<ButtonType> dialog = new Dialog<>();
 		dialog.initOwner(owner);
 		dialog.setTitle(title);
@@ -241,8 +241,8 @@ class ChartObjectsDialog {
 		eye.setStyle(ICON_BUTTON);
 		Tooltip tooltip = new Tooltip();
 		eye.setTooltip(tooltip);
-		String hideText = session.getString(LibTexts.Chart.OBJECTS_HIDE);
-		String showText = session.getString(LibTexts.Chart.OBJECTS_SHOW);
+		String hideText = session.getString(TradeTexts.Chart.OBJECTS_HIDE);
+		String showText = session.getString(TradeTexts.Chart.OBJECTS_SHOW);
 		Runnable update = () -> {
 			boolean shown = isShown.getAsBoolean();
 			Node icon = ChartIcons.eye(ICON_SIZE, shown);
@@ -276,7 +276,7 @@ class ChartObjectsDialog {
 		Node icon = ChartIcons.trash(ICON_SIZE, false);
 		trash.setGraphic(icon);
 		trash.setStyle(ICON_BUTTON);
-		String tooltip = session.getString(LibTexts.Chart.OBJECTS_REMOVE);
+		String tooltip = session.getString(TradeTexts.Chart.OBJECTS_REMOVE);
 		trash.setTooltip(new Tooltip(tooltip));
 		ChangeListener<Boolean> hovered = (observable, wasHover, isHover) -> {
 			Node hoverIcon = ChartIcons.trash(ICON_SIZE, isHover);

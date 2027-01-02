@@ -31,12 +31,12 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
-import msfx.app.trx.trading.image.ImageObject;
-import msfx.app.trx.trading.image.ImagePainter;
-import msfx.app.trx.trading.image.ImagePosition;
-import msfx.app.trx.trading.image.ImageScale;
-import msfx.app.trx.trading.image.Level;
-import msfx.app.trx.trading.image.Sheet;
+import msfx.lib.trade.image.ImageObject;
+import msfx.lib.trade.image.ImagePainter;
+import msfx.lib.trade.image.ImagePosition;
+import msfx.lib.trade.image.ImageScale;
+import msfx.lib.trade.image.Level;
+import msfx.lib.trade.image.Sheet;
 
 /**
  * An image of the trading agent on the screen, shared by the player and by the

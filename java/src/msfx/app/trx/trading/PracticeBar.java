@@ -27,11 +27,12 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
 import javafx.scene.layout.HBox;
 import javafx.scene.paint.Color;
-import msfx.app.trx.TRXTexts;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.position.Side;
 import msfx.lib.trade.position.Trade;
+import msfx.lib.trade.strategy.PracticeSession;
 
 /**
  * How a session of a person who trades is going, a row of the toolbar of its view:
@@ -139,15 +140,15 @@ final class PracticeBar extends HBox {
 		distanceFormat = new DecimalFormat("0.00' %'", symbols);
 		numberFormat = NumberFormat.getIntegerInstance(locale);
 		setAlignment(Pos.CENTER_LEFT);
-		Node barsField = createField(TRXTexts.Practice.BARS, bars);
-		Node resultField = createField(TRXTexts.Practice.RESULT, result);
-		Node lossField = createField(TRXTexts.Practice.TO_STOP_LOSS, toStopLoss);
-		Node profitField = createField(TRXTexts.Practice.TO_STOP_PROFIT, toStopProfit);
-		Node tradesField = createField(TRXTexts.Practice.TRADES, trades);
-		Node wonField = createField(TRXTexts.Practice.WON, won);
-		Node endedField = createField(TRXTexts.Practice.RESULT, ended);
-		Node totalField = createField(TRXTexts.Practice.TOTAL, total);
-		Node playedField = createField(TRXTexts.Practice.PLAYED, played);
+		Node barsField = createField(TradeTexts.Practice.BARS, bars);
+		Node resultField = createField(TradeTexts.Practice.RESULT, result);
+		Node lossField = createField(TradeTexts.Practice.TO_STOP_LOSS, toStopLoss);
+		Node profitField = createField(TradeTexts.Practice.TO_STOP_PROFIT, toStopProfit);
+		Node tradesField = createField(TradeTexts.Practice.TRADES, trades);
+		Node wonField = createField(TradeTexts.Practice.WON, won);
+		Node endedField = createField(TradeTexts.Practice.RESULT, ended);
+		Node totalField = createField(TradeTexts.Practice.TOTAL, total);
+		Node playedField = createField(TradeTexts.Practice.PLAYED, played);
 		Separator afterOpen = new Separator(Orientation.VERTICAL);
 		Separator afterEnded = new Separator(Orientation.VERTICAL);
 		getChildren().addAll(side, barsField, resultField, lossField, profitField, afterOpen, tradesField, wonField,
@@ -197,16 +198,16 @@ final class PracticeBar extends HBox {
 	void showSession(PracticeSession session) {
 		Trade open = session.getOpenTrade();
 		if (open == null) {
-			showSide(TRXTexts.Practice.OUT);
+			showSide(TradeTexts.Practice.OUT);
 			bars.setText("");
 			result.setText("");
 		} else {
 			Side openSide = open.side();
 			Text name = switch (openSide) {
 			case LONG:
-				yield TRXTexts.Practice.LONG;
+				yield TradeTexts.Practice.LONG;
 			case SHORT:
-				yield TRXTexts.Practice.SHORT;
+				yield TradeTexts.Practice.SHORT;
 			};
 			showSide(name);
 			bars.setText(numberFormat.format(open.getBars()));

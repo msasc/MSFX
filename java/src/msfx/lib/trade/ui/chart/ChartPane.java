@@ -39,10 +39,10 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Window;
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
 import msfx.lib.md.Record;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.forecast.ForecastModel;
 import msfx.lib.trade.forecast.Forecaster;
 import msfx.lib.trade.indicator.IndicatorKind;
@@ -582,10 +582,10 @@ class ChartPane extends Pane {
 			case PAN:
 				yield null;
 			case RULER:
-				yield session.getString(LibTexts.Chart.RULER_HINT);
+				yield session.getString(TradeTexts.Chart.RULER_HINT);
 			case FORECAST:
 				Text problem = forecastLayer.getProblem();
-				Text hint = problem != null ? problem : LibTexts.Chart.FORECAST_HINT;
+				Text hint = problem != null ? problem : TradeTexts.Chart.FORECAST_HINT;
 				yield session.getString(hint);
 			case DRAW:
 				yield drawingHint();
@@ -603,7 +603,8 @@ class ChartPane extends Pane {
 	private String drawingHint() {
 		Session session = Session.getMaster();
 		String name = session.getString(drawingKind.getName());
-		Text howText = drawingKind.isDragged() ? LibTexts.Chart.DRAWING_DRAG_HINT : LibTexts.Chart.DRAWING_CLICK_HINT;
+		Text howText = drawingKind.isDragged() ? TradeTexts.Chart.DRAWING_DRAG_HINT
+					: TradeTexts.Chart.DRAWING_CLICK_HINT;
 		String how = session.getString(howText);
 		StringBuilder hint = new StringBuilder();
 		hint.append(name);

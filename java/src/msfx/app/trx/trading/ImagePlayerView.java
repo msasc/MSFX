@@ -43,11 +43,12 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import msfx.app.trx.TRXTexts;
-import msfx.app.trx.trading.image.ImageObject;
-import msfx.app.trx.trading.image.ImagePainter;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
+import msfx.lib.trade.image.ImageObject;
+import msfx.lib.trade.image.ImagePainter;
+import msfx.lib.trade.image.TradingImages;
 import msfx.lib.trade.market.BarSequence;
 import msfx.lib.trade.market.QuotesBarSource;
 import msfx.lib.trade.market.Series;
@@ -206,7 +207,7 @@ public class ImagePlayerView extends View {
 		layout.setBottom(slider);
 
 		setDisabled(true);
-		showMessage(TRXTexts.Player.READING, STATUS);
+		showMessage(TradeTexts.Player.READING, STATUS);
 		Runnable read = () -> read(database, choice);
 		Thread thread = new Thread(read, THREAD);
 		thread.setDaemon(true);
@@ -219,7 +220,7 @@ public class ImagePlayerView extends View {
 	 */
 	private static String createTitle(PlayerDialog.Choice choice) {
 		Session session = Session.getMaster();
-		String text = session.getString(TRXTexts.Player.TITLE);
+		String text = session.getString(TradeTexts.Player.TITLE);
 		StringBuilder title = new StringBuilder();
 		title.append(text);
 		title.append(" ");
@@ -239,12 +240,12 @@ public class ImagePlayerView extends View {
 	 */
 	private VBox createTop() {
 		Session session = Session.getMaster();
-		PlayTimer.prepare(back, PlayerIcons.back(), TRXTexts.Player.BACK, event -> step(-1));
-		PlayTimer.prepare(forward, PlayerIcons.forward(), TRXTexts.Player.FORWARD, event -> step(1));
+		PlayTimer.prepare(back, PlayerIcons.back(), TradeTexts.Player.BACK, event -> step(-1));
+		PlayTimer.prepare(forward, PlayerIcons.forward(), TradeTexts.Player.FORWARD, event -> step(1));
 		HBox buttons = new HBox(2, back, timer.getButton(), forward);
 
-		String dateText = session.getString(TRXTexts.Player.DATE);
-		String dateHint = session.getString(TRXTexts.Player.DATE_HINT);
+		String dateText = session.getString(TradeTexts.Player.DATE);
+		String dateHint = session.getString(TradeTexts.Player.DATE_HINT);
 		date.setPrefWidth(DATE_WIDTH);
 		date.setTooltip(new Tooltip(dateHint));
 		EventHandler<ActionEvent> dateGiven = event -> goToDate();
@@ -280,7 +281,7 @@ public class ImagePlayerView extends View {
 		} catch (SQLException exc) {
 			String name = getClass().getName();
 			Runnable report = () -> {
-				showMessage(TRXTexts.Player.FAILED, PROBLEM);
+				showMessage(TradeTexts.Player.FAILED, PROBLEM);
 				desktop.report(name, exc);
 			};
 			Platform.runLater(report);
@@ -303,7 +304,7 @@ public class ImagePlayerView extends View {
 		int first = created.getFirst();
 		int last = created.getLast();
 		if (first > last) {
-			showMessage(TRXTexts.Player.TOO_SHORT, PROBLEM);
+			showMessage(TradeTexts.Player.TOO_SHORT, PROBLEM);
 			return;
 		}
 		bars = sequence;
@@ -407,7 +408,7 @@ public class ImagePlayerView extends View {
 			}
 		} catch (DateTimeException exc) {
 			timer.setPlaying(false);
-			showMessage(TRXTexts.Player.DATE_HINT, PROBLEM);
+			showMessage(TradeTexts.Player.DATE_HINT, PROBLEM);
 			return;
 		}
 		long millis = Dates.toEpochMilli(time);

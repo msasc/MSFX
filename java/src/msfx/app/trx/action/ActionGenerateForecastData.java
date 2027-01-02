@@ -21,7 +21,6 @@ import java.util.List;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXTexts;
 import msfx.app.trx.training.ForecastDataDialog;
 import msfx.app.trx.training.TaskGenerateForecastData;
 import msfx.lib.app.Session;
@@ -29,6 +28,7 @@ import msfx.lib.log.Log;
 import msfx.lib.task.Task;
 import msfx.lib.task.TaskGroup;
 import msfx.lib.task.TaskPool;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.SeriesReader;
 import msfx.lib.trade.md.CatalogProviderTrade;
@@ -111,7 +111,7 @@ public class ActionGenerateForecastData extends Action {
 			}
 		}
 		if (intraday.isEmpty()) {
-			String message = session.getString(TRXTexts.Training.NO_SERIES);
+			String message = session.getString(TradeTexts.Training.NO_SERIES);
 			Alert alert = new Alert(Alert.AlertType.INFORMATION);
 			alert.initOwner(frame);
 			alert.setTitle(frame.getTitle());
@@ -131,7 +131,7 @@ public class ActionGenerateForecastData extends Action {
 		}
 		Task generation = new TaskGenerateForecastData(database, chosen);
 		List<Task> tasks = List.of(generation);
-		String title = session.getString(TRXTexts.Training.GENERATE_TITLE);
+		String title = session.getString(TradeTexts.Training.GENERATE_TITLE);
 		TaskGroup group = new TaskGroup(EXECUTION_KEY, title, tasks);
 		ExecutionView view = new ExecutionView(desktop, pool, group);
 		DockManager docks = desktop.getDocks();

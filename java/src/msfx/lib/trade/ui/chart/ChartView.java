@@ -58,10 +58,10 @@ import javafx.scene.transform.Transform;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.util.Callback;
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
 import msfx.lib.md.Record;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.forecast.ForecastModel;
 import msfx.lib.trade.forecast.ForecastModels;
 import msfx.lib.trade.forecast.Forecaster;
@@ -280,14 +280,14 @@ public class ChartView extends View {
 		Callback<ListView<ChartType>, ListCell<ChartType>> cellFactory = list -> new TypeCell();
 		types.setCellFactory(cellFactory);
 		types.setButtonCell(new TypeCell());
-		String tooltip = session.getString(LibTexts.Chart.TYPE);
+		String tooltip = session.getString(TradeTexts.Chart.TYPE);
 		types.setTooltip(new Tooltip(tooltip));
 		ChangeListener<ChartType> typeChanged = (observable, oldType, newType) -> pane.setChartType(newType);
 		types.valueProperty().addListener(typeChanged);
 
 		Button scale = new Button();
 		scale.setFont(ChartStyle.FONT);
-		String scaleTooltip = session.getString(LibTexts.Chart.SCALE);
+		String scaleTooltip = session.getString(TradeTexts.Chart.SCALE);
 		scale.setTooltip(new Tooltip(scaleTooltip));
 		PriceScale.Type initialType = pane.getScaleType();
 		String initialText = scaleText(initialType);
@@ -315,7 +315,7 @@ public class ChartView extends View {
 		HBox.setHgrow(scroll, Priority.ALWAYS);
 		String thumbSheet = thumbStyleSheet();
 		scroll.getStylesheets().add(thumbSheet);
-		String scrollTooltip = session.getString(LibTexts.Chart.SCROLL);
+		String scrollTooltip = session.getString(TradeTexts.Chart.SCROLL);
 		scroll.setTooltip(new Tooltip(scrollTooltip));
 		ScrollSync sync = new ScrollSync(scroll, pane);
 		ChangeListener<Number> scrolled = (observable, oldValue, newValue) -> sync.moved(newValue.doubleValue());
@@ -358,7 +358,7 @@ public class ChartView extends View {
 	private static ContextMenu createMenu(Desktop desktop, ChartPane pane, Node chart, String title,
 			ForecastModels models) {
 		Session session = Session.getMaster();
-		String indicatorsText = session.getString(LibTexts.Chart.MENU_INDICATORS);
+		String indicatorsText = session.getString(TradeTexts.Chart.MENU_INDICATORS);
 		Menu indicators = new Menu(indicatorsText);
 		for (IndicatorKind kind : IndicatorKind.values()) {
 			Text kindName = kind.getName();
@@ -375,20 +375,20 @@ public class ChartView extends View {
 			indicators.getItems().add(item);
 		}
 
-		String toolsText = session.getString(LibTexts.Chart.MENU_TOOLS);
+		String toolsText = session.getString(TradeTexts.Chart.MENU_TOOLS);
 		Menu tools = new Menu(toolsText);
-		String rulerText = session.getString(LibTexts.Chart.TOOL_RULER);
+		String rulerText = session.getString(TradeTexts.Chart.TOOL_RULER);
 		MenuItem ruler = new MenuItem(rulerText);
 		EventHandler<ActionEvent> activateRuler = event -> pane.activateRuler();
 		ruler.setOnAction(activateRuler);
 		tools.getItems().add(ruler);
-		String forecastText = session.getString(LibTexts.Chart.TOOL_FORECAST);
+		String forecastText = session.getString(TradeTexts.Chart.TOOL_FORECAST);
 		MenuItem forecast = new MenuItem(forecastText);
 		EventHandler<ActionEvent> chooseForecast = event -> chooseForecast(desktop, pane, models);
 		forecast.setOnAction(chooseForecast);
 		tools.getItems().add(forecast);
 
-		String drawingsText = session.getString(LibTexts.Chart.MENU_DRAWINGS);
+		String drawingsText = session.getString(TradeTexts.Chart.MENU_DRAWINGS);
 		Menu drawings = new Menu(drawingsText);
 		for (DrawingKind kind : DrawingKind.values()) {
 			Text kindName = kind.getName();
@@ -399,7 +399,7 @@ public class ChartView extends View {
 			drawings.getItems().add(item);
 		}
 
-		String objectsText = session.getString(LibTexts.Chart.OBJECTS);
+		String objectsText = session.getString(TradeTexts.Chart.OBJECTS);
 		MenuItem objects = new MenuItem(objectsText);
 		EventHandler<ActionEvent> showObjects = event -> {
 			Window owner = pane.getScene().getWindow();
@@ -407,7 +407,7 @@ public class ChartView extends View {
 		};
 		objects.setOnAction(showObjects);
 
-		String saveText = session.getString(LibTexts.Chart.MENU_SAVE_IMAGE);
+		String saveText = session.getString(TradeTexts.Chart.MENU_SAVE_IMAGE);
 		MenuItem save = new MenuItem(saveText);
 		EventHandler<ActionEvent> saveImage = event -> saveImage(desktop, chart, title);
 		save.setOnAction(saveImage);
@@ -440,10 +440,10 @@ public class ChartView extends View {
 			return;
 		}
 		if (listed.isEmpty()) {
-			String message = session.getString(LibTexts.Chart.FORECAST_NO_MODELS);
+			String message = session.getString(TradeTexts.Chart.FORECAST_NO_MODELS);
 			Alert alert = new Alert(Alert.AlertType.INFORMATION);
 			alert.initOwner(owner);
-			String title = session.getString(LibTexts.Chart.TOOL_FORECAST);
+			String title = session.getString(TradeTexts.Chart.TOOL_FORECAST);
 			alert.setTitle(title);
 			alert.setHeaderText(null);
 			alert.setContentText(message);
@@ -478,9 +478,9 @@ public class ChartView extends View {
 	private static void saveImage(Desktop desktop, Node chart, String title) {
 		Session session = Session.getMaster();
 		FileChooser chooser = new FileChooser();
-		String dialogTitle = session.getString(LibTexts.Chart.SAVE_IMAGE_TITLE);
+		String dialogTitle = session.getString(TradeTexts.Chart.SAVE_IMAGE_TITLE);
 		chooser.setTitle(dialogTitle);
-		String filterText = session.getString(LibTexts.Chart.SAVE_IMAGE_FILTER);
+		String filterText = session.getString(TradeTexts.Chart.SAVE_IMAGE_FILTER);
 		FileChooser.ExtensionFilter filter = new FileChooser.ExtensionFilter(filterText, "*.png");
 		chooser.getExtensionFilters().add(filter);
 		StringBuilder name = new StringBuilder();
@@ -560,9 +560,9 @@ public class ChartView extends View {
 		Session session = Session.getMaster();
 		Text scaleText = switch (type) {
 			case LOGARITHMIC:
-				yield LibTexts.Chart.SCALE_LOG;
+				yield TradeTexts.Chart.SCALE_LOG;
 			case LINEAR:
-				yield LibTexts.Chart.SCALE_LIN;
+				yield TradeTexts.Chart.SCALE_LIN;
 		};
 		String text = session.getString(scaleText);
 		return text;
@@ -576,11 +576,11 @@ public class ChartView extends View {
 		Session session = Session.getMaster();
 		Text typeText = switch (type) {
 			case LINE:
-				yield LibTexts.Chart.TYPE_LINE;
+				yield TradeTexts.Chart.TYPE_LINE;
 			case BAR:
-				yield LibTexts.Chart.TYPE_BAR;
+				yield TradeTexts.Chart.TYPE_BAR;
 			case CANDLE:
-				yield LibTexts.Chart.TYPE_CANDLE;
+				yield TradeTexts.Chart.TYPE_CANDLE;
 		};
 		String text = session.getString(typeText);
 		return text;

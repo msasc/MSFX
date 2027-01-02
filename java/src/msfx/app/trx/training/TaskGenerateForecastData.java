@@ -31,6 +31,7 @@ import java.util.Arrays;
 
 import msfx.lib.task.Task;
 import msfx.lib.trade.market.BarSequence;
+import msfx.lib.trade.market.CalendarCut;
 import msfx.lib.trade.market.QuotesBarSource;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.Slots;
@@ -48,11 +49,8 @@ import msfx.lib.util.json.JSONWriter;
  * the closes are enough to train any of them, chosen when the training is
  * launched (ADR 0040).
  * <p>
- * The calendar cut is by shares of the bars of the series: 70 % for training,
- * 15 % for validation and the rest for test, each boundary moved back to the
- * first bar of its UTC day, so a period never splits a day. Each series gets
- * its own dates: two instruments with different histories are tested on
- * different years.
+ * The calendar cut is by shares of the bars of the series (see
+ * {@link CalendarCut}).
  * <p>
  * The folder, named after the server, the instrument and the time frame, like
  * TD-EURUSD-H01, goes in the datasets of prices of the root of the training
@@ -83,15 +81,6 @@ public class TaskGenerateForecastData extends Task {
 	 * 0033), also written in the manifest.
 	 */
 	private static final String KIND = "prices";
-	/**
-	 * The share of the bars of the training period, from the first bar.
-	 */
-	private static final double TRAINING_SHARE = 0.70;
-	/**
-	 * The share of the bars of the validation period, after the training; the
-	 * test period has the rest, up to the last bar.
-	 */
-	private static final double VALIDATION_SHARE = 0.15;
 
 	/**
 	 * The database of the trading.
@@ -114,26 +103,12 @@ public class TaskGenerateForecastData extends Task {
 
 	/**
 	 * @param series The series, an instrument of a server in a time frame.
-	 * @return The name of the dataset folder, like TD-EURUSD-H01.
-	 */
-	public static String getDatasetName(Series series) {
-		StringBuilder name = new StringBuilder();
-		name.append(series.serverId());
-		name.append("-");
-		name.append(series.instrumentId());
-		name.append("-");
-		name.append(series.timeFrameId());
-		return name.toString();
-	}
-
-	/**
-	 * @param series The series, an instrument of a server in a time frame.
 	 * @return The dataset folder.
 	 * @throws FileNotFoundException If the root of the training data is not in
 	 *                               the class path.
 	 */
 	public static File getDatasetFolder(Series series) throws FileNotFoundException {
-		String name = getDatasetName(series);
+		String name = series.getCode();
 		File datasets = TrainingFolders.getDatasets(KIND);
 		File folder = new File(datasets, name);
 		return folder;
@@ -210,7 +185,7 @@ public class TaskGenerateForecastData extends Task {
 		JSONObject manifest = new JSONObject();
 		manifest.put("format", FORMAT);
 		manifest.put("kind", KIND);
-		manifest.put("name", getDatasetName(series));
+		manifest.put("name", series.getCode());
 		manifest.put("created", Instant.now().toString());
 
 		JSONObject described = new JSONObject();
@@ -230,8 +205,8 @@ public class TaskGenerateForecastData extends Task {
 		files.add(file("bars.npy", "float64", "[n, 4]", "open, high, low and close"));
 		manifest.put("files", files);
 
-		int validationStart = boundary(times, TRAINING_SHARE);
-		int testStart = boundary(times, TRAINING_SHARE + VALIDATION_SHARE);
+		int validationStart = CalendarCut.findTrainingEnd(times);
+		int testStart = CalendarCut.findValidationEnd(times);
 		LocalDateTime validationTime = Dates.fromEpochMilli(times[validationStart]);
 		LocalDateTime testTime = Dates.fromEpochMilli(times[testStart]);
 		LocalDate validationDay = validationTime.toLocalDate();
@@ -244,58 +219,10 @@ public class TaskGenerateForecastData extends Task {
 		cut.put("training", period(timeText(times[0]), trainingTo, 0, validationStart));
 		cut.put("validation", period(validationFrom, validationTo, validationStart, testStart));
 		cut.put("test", period(testFrom, timeText(times[size - 1]), testStart, size));
-		cut.put("rule", shareRule());
+		cut.put("rule", CalendarCut.getRule());
 		cut.put("note", "by the date of the bar; a set whose target reaches the next period is dropped by the run");
 		manifest.put("cut", cut);
 		return manifest;
-	}
-
-	/**
-	 * Returns the end of the training period of a series, by the cut of its
-	 * dataset.
-	 *
-	 * @param times The start times of its bars, ascending.
-	 * @return The index after the last bar of the training period.
-	 */
-	public static int findTrainingEnd(long[] times) {
-		int end = boundary(times, TRAINING_SHARE);
-		return end;
-	}
-
-	/**
-	 * Returns the first bar of a period of the cut: the bar at a share of the
-	 * bars, moved back to the first bar of its UTC day.
-	 *
-	 * @param times The start times of the bars, ascending.
-	 * @param share The share of the bars before the period.
-	 * @return The index of the first bar of the period.
-	 */
-	private static int boundary(long[] times, double share) {
-		int index = (int) (times.length * share);
-		LocalDateTime time = Dates.fromEpochMilli(times[index]);
-		LocalDateTime dayStart = time.toLocalDate().atStartOfDay();
-		long startMillis = Dates.toEpochMilli(dayStart);
-		int found = Arrays.binarySearch(times, startMillis);
-		int first = found >= 0 ? found : -found - 1;
-		return first;
-	}
-
-	/**
-	 * @return The rule of the cut, in English, for the manifest.
-	 */
-	private static String shareRule() {
-		long training = Math.round(TRAINING_SHARE * 100);
-		long validation = Math.round(VALIDATION_SHARE * 100);
-		long test = 100 - training - validation;
-		StringBuilder rule = new StringBuilder();
-		rule.append("shares of the bars, ");
-		rule.append(training);
-		rule.append(" / ");
-		rule.append(validation);
-		rule.append(" / ");
-		rule.append(test);
-		rule.append(" %, each boundary moved back to the first bar of its UTC day");
-		return rule.toString();
 	}
 
 	/**

@@ -19,22 +19,22 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Random;
 
-import msfx.app.trx.TRXTexts;
-import msfx.app.trx.trading.ImageParameters;
-import msfx.app.trx.trading.TradingImages;
-import msfx.app.trx.trading.image.GridObject;
-import msfx.app.trx.trading.image.ImageObject;
-import msfx.app.trx.trading.image.ImagePainter;
-import msfx.app.trx.trading.image.ImagePosition;
-import msfx.app.trx.trading.image.ImageScale;
-import msfx.app.trx.trading.image.Level;
-import msfx.app.trx.trading.image.LineObject;
-import msfx.app.trx.trading.image.RangeUnit;
-import msfx.app.trx.trading.image.RangesObject;
-import msfx.app.trx.trading.image.Sheet;
-import msfx.app.trx.training.TrainingAverage;
+import msfx.lib.trade.TradeTexts;
+import msfx.lib.trade.image.GridObject;
+import msfx.lib.trade.image.ImageObject;
+import msfx.lib.trade.image.ImagePainter;
+import msfx.lib.trade.image.ImageParameters;
+import msfx.lib.trade.image.ImagePosition;
+import msfx.lib.trade.image.ImageScale;
+import msfx.lib.trade.image.Level;
+import msfx.lib.trade.image.LineObject;
+import msfx.lib.trade.image.RangeUnit;
+import msfx.lib.trade.image.RangesObject;
+import msfx.lib.trade.image.Sheet;
+import msfx.lib.trade.image.TradingImages;
 import msfx.lib.trade.indicator.IndicatorKind;
 import msfx.lib.trade.indicator.averages.AverageIndicator;
+import msfx.lib.trade.indicator.averages.TrainingAverage;
 import msfx.lib.trade.indicator.averages.TrendSpine;
 import msfx.lib.trade.market.BarSequence;
 import msfx.lib.trade.market.Bars;
@@ -160,9 +160,9 @@ public class TestTradingImages {
 	 * @return The sheets.
 	 */
 	private static List<Sheet> drawSimple(BarSequence bars, int index, int width) {
-		ImageObject closes = new LineObject(TRXTexts.Player.CLOSES, bars);
-		ImageObject ranges = new RangesObject(TRXTexts.Player.RANGES, bars);
-		ImageObject grid = new GridObject(TRXTexts.Player.GRID, 0.01);
+		ImageObject closes = new LineObject(TradeTexts.Player.CLOSES, bars);
+		ImageObject ranges = new RangesObject(TradeTexts.Player.RANGES, bars);
+		ImageObject grid = new GridObject(TradeTexts.Player.GRID, 0.01);
 		List<ImageObject> objects = List.of(closes, ranges, grid);
 		double[] units = RangeUnit.compute(bars);
 		ImagePainter painter = new ImagePainter(bars, units, objects, 20);
@@ -204,8 +204,8 @@ public class TestTradingImages {
 			prices[i] = new double[] { 100, 101, 99, 100 };
 		}
 		BarSequence bars = createBars(prices);
-		ImageObject ranges = new RangesObject(TRXTexts.Player.RANGES, bars);
-		ImageObject grid = new GridObject(TRXTexts.Player.GRID, 0.01);
+		ImageObject ranges = new RangesObject(TradeTexts.Player.RANGES, bars);
+		ImageObject grid = new GridObject(TradeTexts.Player.GRID, 0.01);
 		double[] units = RangeUnit.compute(bars);
 		ImagePainter painter = new ImagePainter(bars, units, List.of(ranges, grid), 20);
 		ImageScale scale = painter.createScale(prices.length - 1, null, 20, 41);
@@ -218,7 +218,7 @@ public class TestTradingImages {
 			text.append(change);
 		}
 		Check.equal("Row and change, in millionths", text.toString(), "20:0 13:10000 27:-10000 7:20000 33:-20000 0:30000 40:-30000");
-		Check.Action none = () -> new GridObject(TRXTexts.Player.GRID, 0);
+		Check.Action none = () -> new GridObject(TradeTexts.Player.GRID, 0);
 		Check.error("A grid without interval", IllegalArgumentException.class, none);
 		int others = ranges.getLevels(scale).size();
 		Check.equal("The ranges, without numbers", String.valueOf(others), "0");
@@ -288,8 +288,8 @@ public class TestTradingImages {
 		BarSequence bars = createBars(prices);
 		TrainingAverage average = new TrainingAverage(IndicatorKind.WMA, 50, 1);
 		AverageIndicator indicator = average.createIndicator();
-		ImageObject ranges = new RangesObject(TRXTexts.Player.RANGES, bars);
-		ImageObject line = new LineObject(TRXTexts.Player.AVERAGE_1, bars, indicator);
+		ImageObject ranges = new RangesObject(TradeTexts.Player.RANGES, bars);
+		ImageObject line = new LineObject(TradeTexts.Player.AVERAGE_1, bars, indicator);
 		double[] units = RangeUnit.compute(bars);
 		ImagePainter painter = new ImagePainter(bars, units, List.of(ranges, line), width);
 		List<Sheet> sheets = painter.draw(size - 1, width, 100);
@@ -303,7 +303,7 @@ public class TestTradingImages {
 		Check.report(start < highest, "Above the prices", String.valueOf(start), "less than the row of the highs");
 
 		AverageIndicator spine = new TrendSpine(21, false, 2);
-		Check.Action ahead = () -> new LineObject(TRXTexts.Player.AVERAGE_1, bars, spine);
+		Check.Action ahead = () -> new LineObject(TradeTexts.Player.AVERAGE_1, bars, spine);
 		Check.error("An average that looks ahead", IllegalArgumentException.class, ahead);
 	}
 

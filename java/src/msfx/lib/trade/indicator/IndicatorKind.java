@@ -15,13 +15,13 @@
  */
 package msfx.lib.trade.indicator;
 
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Text;
 import msfx.lib.md.Column;
 import msfx.lib.md.ColumnList;
 import msfx.lib.md.Record;
 import msfx.lib.md.Types;
 import msfx.lib.md.Value;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.indicator.averages.ExponentialMovingAverage;
 import msfx.lib.trade.indicator.averages.LeastSquaresMovingAverage;
 import msfx.lib.trade.indicator.averages.ShiftedWeightedMovingAverage;
@@ -156,19 +156,19 @@ public enum IndicatorKind {
 	public Text getName() {
 		Text name = switch (this) {
 			case SMA:
-				yield LibTexts.Chart.INDICATOR_SMA;
+				yield TradeTexts.Chart.INDICATOR_SMA;
 			case EMA:
-				yield LibTexts.Chart.INDICATOR_EMA;
+				yield TradeTexts.Chart.INDICATOR_EMA;
 			case WMA:
-				yield LibTexts.Chart.INDICATOR_WMA;
+				yield TradeTexts.Chart.INDICATOR_WMA;
 			case LSMA:
-				yield LibTexts.Chart.INDICATOR_LSMA;
+				yield TradeTexts.Chart.INDICATOR_LSMA;
 			case SHIFTED_WMA:
-				yield LibTexts.Chart.INDICATOR_SHIFTED_WMA;
+				yield TradeTexts.Chart.INDICATOR_SHIFTED_WMA;
 			case SMOOTH_SHIFTED_WMA:
-				yield LibTexts.Chart.INDICATOR_SMOOTH_SHIFTED_WMA;
+				yield TradeTexts.Chart.INDICATOR_SMOOTH_SHIFTED_WMA;
 			case TREND_SPINE:
-				yield LibTexts.Chart.INDICATOR_TREND_SPINE;
+				yield TradeTexts.Chart.INDICATOR_TREND_SPINE;
 		};
 		return name;
 	}
@@ -345,12 +345,12 @@ public enum IndicatorKind {
 		Value periodValue = values.getValue(PERIOD);
 		int period = periodValue.getInteger();
 		if (period < 1) {
-			return LibTexts.Chart.PERIOD_AT_LEAST_ONE;
+			return TradeTexts.Chart.PERIOD_AT_LEAST_ONE;
 		}
 		Value smoothingValue = values.getValue(SMOOTHING);
 		int smoothing = smoothingValue.getInteger();
 		if (smoothing < 1) {
-			return LibTexts.Chart.SMOOTHING_AT_LEAST_ONE;
+			return TradeTexts.Chart.SMOOTHING_AT_LEAST_ONE;
 		}
 		return null;
 	}
@@ -368,23 +368,23 @@ public enum IndicatorKind {
 			Value fastPeriodValue = values.getValue(FAST_PERIOD);
 			int fastPeriod = fastPeriodValue.getInteger();
 			if (fastPeriod < 1) {
-				return LibTexts.Chart.FAST_PERIOD_AT_LEAST_ONE;
+				return TradeTexts.Chart.FAST_PERIOD_AT_LEAST_ONE;
 			}
 			Value fastSmoothingValue = values.getValue(FAST_SMOOTHING);
 			int fastSmoothing = fastSmoothingValue.getInteger();
 			if (fastSmoothing < 1) {
-				return LibTexts.Chart.FAST_SMOOTHING_AT_LEAST_ONE;
+				return TradeTexts.Chart.FAST_SMOOTHING_AT_LEAST_ONE;
 			}
 		}
 		Value shiftPeriodValue = values.getValue(SHIFT_PERIOD);
 		int shiftPeriod = shiftPeriodValue.getInteger();
 		if (shiftPeriod < 1) {
-			return LibTexts.Chart.SHIFT_PERIOD_AT_LEAST_ONE;
+			return TradeTexts.Chart.SHIFT_PERIOD_AT_LEAST_ONE;
 		}
 		Value factorValue = values.getValue(FACTOR);
 		double factor = factorValue.getDouble();
 		if (!(factor > 0)) {
-			return LibTexts.Chart.FACTOR_POSITIVE;
+			return TradeTexts.Chart.FACTOR_POSITIVE;
 		}
 		return null;
 	}
@@ -412,7 +412,7 @@ public enum IndicatorKind {
 			case SMOOTH_SHIFTED_WMA:
 				yield shiftedAverageProblem(values);
 			case TREND_SPINE:
-				yield period < 3 ? LibTexts.Chart.PERIOD_AT_LEAST_THREE : null;
+				yield period < 3 ? TradeTexts.Chart.PERIOD_AT_LEAST_THREE : null;
 		};
 		if (problem != null) {
 			return problem;
@@ -423,7 +423,7 @@ public enum IndicatorKind {
 		Value deviationsValue = values.getValue(DEVIATIONS);
 		double deviations = deviationsValue.getDouble();
 		if (!(deviations > 0)) {
-			return LibTexts.Chart.DEVIATIONS_POSITIVE;
+			return TradeTexts.Chart.DEVIATIONS_POSITIVE;
 		}
 		return null;
 	}

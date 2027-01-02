@@ -26,8 +26,8 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.ui.chart.ChartLayer;
 import msfx.lib.trade.ui.chart.ChartStyle;
 import msfx.lib.trade.ui.chart.PriceScale;
@@ -123,13 +123,13 @@ public class DrawingLayer extends ChartLayer {
 		Session session = Session.getMaster();
 		this.period = period;
 		this.decimals = decimals;
-		String week = session.getString(LibTexts.Chart.UNIT_WEEK);
-		String day = session.getString(LibTexts.Chart.UNIT_DAY);
-		String hour = session.getString(LibTexts.Chart.UNIT_HOUR);
-		String minute = session.getString(LibTexts.Chart.UNIT_MINUTE);
+		String week = session.getString(TradeTexts.Chart.UNIT_WEEK);
+		String day = session.getString(TradeTexts.Chart.UNIT_DAY);
+		String hour = session.getString(TradeTexts.Chart.UNIT_HOUR);
+		String minute = session.getString(TradeTexts.Chart.UNIT_MINUTE);
 		this.units = new RulerMeasure.Units(week, day, hour, minute);
-		this.barName = session.getString(LibTexts.Chart.RULER_BAR);
-		this.barsName = session.getString(LibTexts.Chart.RULER_BARS);
+		this.barName = session.getString(TradeTexts.Chart.RULER_BAR);
+		this.barsName = session.getString(TradeTexts.Chart.RULER_BARS);
 	}
 
 	/**

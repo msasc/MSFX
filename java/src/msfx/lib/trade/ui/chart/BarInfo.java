@@ -24,8 +24,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.text.Text;
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.market.Bars;
 
 /**
@@ -90,10 +90,10 @@ class BarInfo extends HBox {
 		this.period = period;
 		this.decimals = decimals;
 		this.locale = session.getLocale();
-		String open = session.getString(LibTexts.Chart.BAR_OPEN);
-		String high = session.getString(LibTexts.Chart.BAR_HIGH);
-		String low = session.getString(LibTexts.Chart.BAR_LOW);
-		String close = session.getString(LibTexts.Chart.BAR_CLOSE);
+		String open = session.getString(TradeTexts.Chart.BAR_OPEN);
+		String high = session.getString(TradeTexts.Chart.BAR_HIGH);
+		String low = session.getString(TradeTexts.Chart.BAR_LOW);
+		String close = session.getString(TradeTexts.Chart.BAR_CLOSE);
 		this.names = new String[] { open, high, low, close };
 		setAlignment(Pos.CENTER_LEFT);
 		setSpacing(SPACING);
@@ -102,7 +102,7 @@ class BarInfo extends HBox {
 		getChildren().add(day);
 		getChildren().add(time);
 		getChildren().addAll(prices);
-		String tooltip = session.getString(LibTexts.Chart.BAR);
+		String tooltip = session.getString(TradeTexts.Chart.BAR);
 		Tooltip.install(this, new Tooltip(tooltip));
 		clear();
 	}

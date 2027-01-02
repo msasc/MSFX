@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.trading;
+package msfx.lib.trade.strategy;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -29,7 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import msfx.app.trx.training.TaskGenerateForecastData;
+import msfx.lib.trade.image.ImageParameters;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.position.Decision;
 import msfx.lib.trade.position.OrdersChange;
@@ -53,7 +53,7 @@ public final class PracticeFiles {
 	/**
 	 * The folder of the trading in the runs.
 	 */
-	static final String SCHEME = "trading";
+	public static final String SCHEME = "trading";
 	/**
 	 * The period of the history of the sessions.
 	 */
@@ -85,23 +85,24 @@ public final class PracticeFiles {
 	 * @param trader     The name of who trades, like person.
 	 * @param userId     The user of the session of the application, or null if there is
 	 *                   none.
-	 * @param choice     The series, and how its images are.
+	 * @param series     The series.
+	 * @param images     How its images are.
 	 * @param parameters The costs of its instrument.
 	 * @param stopLoss   The distance of the stop loss suggested, in units.
 	 * @param stopProfit The distance of the stop profit suggested, in units.
 	 */
-	public PracticeFiles(File runs, String trader, String userId, PlayerDialog.Choice choice,
+	public PracticeFiles(File runs, String trader, String userId, Series series, ImageParameters images,
 			TradingParameters parameters, BigDecimal stopLoss, BigDecimal stopProfit) {
 		this.trader = trader;
-		series = choice.series();
+		this.series = series;
 		StringBuilder name = new StringBuilder();
 		name.append(STAMP.format(LocalDateTime.now()));
 		name.append("-");
 		name.append(trader);
 		name.append("-");
-		name.append(TaskGenerateForecastData.getDatasetName(series));
+		name.append(series.getCode());
 		folder = new File(runs, name.toString());
-		JSONObject images = choice.images().toJSON();
+		JSONObject described = images.toJSON();
 		JSONObject suggested = new JSONObject();
 		suggested.put("stopLoss", stopLoss);
 		suggested.put("stopProfit", stopProfit);
@@ -111,7 +112,7 @@ public final class PracticeFiles {
 		}
 		settings.put("series", createSeries());
 		settings.put("costs", parameters.toJSON());
-		settings.put("images", images);
+		settings.put("images", described);
 		settings.put("suggestedUnits", suggested);
 	}
 

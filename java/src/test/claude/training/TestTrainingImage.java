@@ -47,15 +47,15 @@ import javafx.scene.layout.HBox;
 import javafx.scene.transform.Transform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import msfx.app.trx.TRXTexts;
 import msfx.app.trx.training.PythonLauncher;
 import msfx.app.trx.training.TaskTrainModel;
-import msfx.app.trx.training.TrainingAverage;
 import msfx.app.trx.training.TrainingDialog;
 import msfx.lib.app.Session;
 import msfx.lib.task.Task;
 import msfx.lib.task.TaskGroup;
 import msfx.lib.task.TaskPool;
+import msfx.lib.trade.TradeTexts;
+import msfx.lib.trade.indicator.averages.TrainingAverage;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 import msfx.lib.ui.task.ExecutionView;
@@ -190,7 +190,7 @@ public class TestTrainingImage extends Application {
 		System.out.println(chosen);
 
 		DockManager docks = desktop.getDocks();
-		String waiting = session.getString(TRXTexts.Training.RUN_WAITING);
+		String waiting = session.getString(TradeTexts.Training.RUN_WAITING);
 		for (int seed = 0; seed < 3; seed++) {
 			JSONObject settings = JSONObject.parse(choice.settings().toString());
 			settings.put("seed", seed);

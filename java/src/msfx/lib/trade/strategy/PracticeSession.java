@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.trading;
+package msfx.lib.trade.strategy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,11 +46,11 @@ public final class PracticeSession {
 	/**
 	 * The distance of the stop loss suggested from the last close, in units.
 	 */
-	static final int STOP_LOSS = 2;
+	public static final int STOP_LOSS = 2;
 	/**
 	 * The distance of the stop profit suggested from the last close, in units.
 	 */
-	static final int STOP_PROFIT = 4;
+	public static final int STOP_PROFIT = 4;
 
 	/**
 	 * A decision taken, other than to wait.

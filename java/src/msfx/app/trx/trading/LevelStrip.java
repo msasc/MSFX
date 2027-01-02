@@ -28,7 +28,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
-import msfx.app.trx.trading.image.Level;
+import msfx.lib.trade.image.Level;
 import msfx.lib.trade.ui.chart.ChartStyle;
 
 /**

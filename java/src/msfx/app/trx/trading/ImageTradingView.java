@@ -25,17 +25,19 @@ import java.util.function.DoubleConsumer;
 import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
-import msfx.app.trx.TRXTexts;
-import msfx.app.trx.trading.image.EntryObject;
-import msfx.app.trx.trading.image.ImageObject;
-import msfx.app.trx.trading.image.ImagePosition;
-import msfx.app.trx.trading.image.PositionObject;
+import msfx.lib.trade.TradeTexts;
+import msfx.lib.trade.image.EntryObject;
+import msfx.lib.trade.image.ImageObject;
+import msfx.lib.trade.image.ImagePosition;
+import msfx.lib.trade.image.PositionObject;
 import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.trade.position.Decision;
 import msfx.lib.trade.position.Position;
 import msfx.lib.trade.position.Side;
 import msfx.lib.trade.position.Trade;
 import msfx.lib.trade.position.TradingParameters;
+import msfx.lib.trade.strategy.PracticeFiles;
+import msfx.lib.trade.strategy.PracticeSession;
 import msfx.lib.ui.Desktop;
 
 /**
@@ -118,7 +120,7 @@ public class ImageTradingView extends PracticeView {
 	 */
 	public ImageTradingView(Desktop desktop, TradeDatabase database, PlayerDialog.Choice choice,
 			TradingParameters parameters, Random random) {
-		super(desktop, TRXTexts.Practice.TITLE, choice, parameters);
+		super(desktop, TradeTexts.Practice.TITLE, choice, parameters);
 		this.choice = choice;
 		this.parameters = parameters;
 		this.random = random;
@@ -129,12 +131,12 @@ public class ImageTradingView extends PracticeView {
 		lossLine.setOnDrag(pressed, lossMoved, released);
 		profitLine.setOnDrag(pressed, profitMoved, released);
 
-		prepare(buy, TRXTexts.Practice.BUY, TRXTexts.Practice.BUY_HINT, () -> prepareOpen(Side.LONG));
-		prepare(sell, TRXTexts.Practice.SELL, TRXTexts.Practice.SELL_HINT, () -> prepareOpen(Side.SHORT));
-		prepare(close, TRXTexts.Practice.CLOSE, TRXTexts.Practice.CLOSE_HINT, () -> prepareClose());
-		prepare(accept, TRXTexts.Practice.ACCEPT, TRXTexts.Practice.ACCEPT_HINT, () -> accept());
-		prepare(cancel, TRXTexts.Practice.CANCEL, TRXTexts.Practice.CANCEL_HINT, () -> cancel());
-		prepare(end, TRXTexts.Practice.END, TRXTexts.Practice.END_HINT, () -> finish());
+		prepare(buy, TradeTexts.Practice.BUY, TradeTexts.Practice.BUY_HINT, () -> prepareOpen(Side.LONG));
+		prepare(sell, TradeTexts.Practice.SELL, TradeTexts.Practice.SELL_HINT, () -> prepareOpen(Side.SHORT));
+		prepare(close, TradeTexts.Practice.CLOSE, TradeTexts.Practice.CLOSE_HINT, () -> prepareClose());
+		prepare(accept, TradeTexts.Practice.ACCEPT, TradeTexts.Practice.ACCEPT_HINT, () -> accept());
+		prepare(cancel, TradeTexts.Practice.CANCEL, TradeTexts.Practice.CANCEL_HINT, () -> cancel());
+		prepare(end, TradeTexts.Practice.END, TradeTexts.Practice.END_HINT, () -> finish());
 		HBox actions = new HBox(2, buy, sell, close);
 		HBox answers = new HBox(2, accept, cancel);
 		open(database, List.of(actions, answers, end));
@@ -160,7 +162,8 @@ public class ImageTradingView extends PracticeView {
 	PracticeFiles createFiles(File runs, String userId) {
 		BigDecimal stopLoss = BigDecimal.valueOf(PracticeSession.STOP_LOSS);
 		BigDecimal stopProfit = BigDecimal.valueOf(PracticeSession.STOP_PROFIT);
-		PracticeFiles files = new PracticeFiles(runs, TRADER, userId, choice, parameters, stopLoss, stopProfit);
+		PracticeFiles files = new PracticeFiles(runs, TRADER, userId, choice.series(), choice.images(), parameters,
+				stopLoss, stopProfit);
 		return files;
 	}
 

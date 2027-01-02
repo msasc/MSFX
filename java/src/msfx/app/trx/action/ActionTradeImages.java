@@ -21,10 +21,10 @@ import java.util.Random;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXTexts;
 import msfx.app.trx.trading.ImageTradingView;
 import msfx.app.trx.trading.PlayerDialog;
 import msfx.lib.app.Session;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.SeriesReader;
 import msfx.lib.trade.md.TradeDatabase;
@@ -77,7 +77,7 @@ public class ActionTradeImages extends Action {
 		SeriesReader reader = new SeriesReader(database);
 		List<Series> series = TradingParameters.findSeries(parameters, reader.readSeries());
 		if (series.isEmpty()) {
-			String message = session.getString(TRXTexts.Practice.NO_SERIES);
+			String message = session.getString(TradeTexts.Practice.NO_SERIES);
 			Alert alert = new Alert(Alert.AlertType.INFORMATION);
 			alert.initOwner(frame);
 			alert.setTitle(frame.getTitle());
@@ -86,7 +86,7 @@ public class ActionTradeImages extends Action {
 			alert.showAndWait();
 			return;
 		}
-		PlayerDialog.Choice choice = PlayerDialog.ask(frame, TRXTexts.Practice.TITLE, series, lastChoice);
+		PlayerDialog.Choice choice = PlayerDialog.ask(frame, TradeTexts.Practice.TITLE, series, lastChoice);
 		if (choice == null) {
 			return;
 		}

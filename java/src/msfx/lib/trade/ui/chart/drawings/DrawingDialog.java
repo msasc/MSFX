@@ -33,9 +33,9 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.stage.Window;
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.ui.chart.ChartStyle;
 import msfx.lib.trade.ui.chart.Ticks;
 import msfx.lib.trade.ui.chart.TimeTicks;
@@ -126,7 +126,7 @@ public final class DrawingDialog {
 				}
 				boolean valid = Double.isFinite(value) && value > 0;
 				if (!valid) {
-					String required = session.getString(LibTexts.Chart.DRAWING_PRICE_POSITIVE);
+					String required = session.getString(TradeTexts.Chart.DRAWING_PRICE_POSITIVE);
 					StringBuilder message = new StringBuilder();
 					message.append(labels.get(i));
 					message.append(": ");
@@ -170,19 +170,19 @@ public final class DrawingDialog {
 		String fromTime = TimeTicks.barTime(drawing.getFromSlot(), period);
 		String toTime = TimeTicks.barTime(drawing.getToSlot(), period);
 		if (bars == 1) {
-			addRow(grid, row, LibTexts.Chart.DRAWING_BAR, new Label(fromTime));
+			addRow(grid, row, TradeTexts.Chart.DRAWING_BAR, new Label(fromTime));
 			row++;
 		}
 		if (bars == 2) {
-			addRow(grid, row, LibTexts.Chart.DRAWING_FIRST_BAR, new Label(fromTime));
+			addRow(grid, row, TradeTexts.Chart.DRAWING_FIRST_BAR, new Label(fromTime));
 			row++;
-			addRow(grid, row, LibTexts.Chart.DRAWING_SECOND_BAR, new Label(toTime));
+			addRow(grid, row, TradeTexts.Chart.DRAWING_SECOND_BAR, new Label(toTime));
 			row++;
 		}
 
 		int priceCount = kind.getPriceCount();
-		Text[] priceTexts = priceCount == 1 ? new Text[] { LibTexts.Chart.DRAWING_PRICE }
-				: new Text[] { LibTexts.Chart.DRAWING_FIRST_PRICE, LibTexts.Chart.DRAWING_SECOND_PRICE };
+		Text[] priceTexts = priceCount == 1 ? new Text[] { TradeTexts.Chart.DRAWING_PRICE }
+				: new Text[] { TradeTexts.Chart.DRAWING_FIRST_PRICE, TradeTexts.Chart.DRAWING_SECOND_PRICE };
 		double[] values = { drawing.getFromPrice(), drawing.getToPrice() };
 		for (int i = 0; i < priceCount; i++) {
 			TextField field = new TextField();
@@ -196,7 +196,7 @@ public final class DrawingDialog {
 			row++;
 		}
 
-		String shownText = session.getString(LibTexts.Chart.DRAWING_SHOWN);
+		String shownText = session.getString(TradeTexts.Chart.DRAWING_SHOWN);
 		form.shown.setText(shownText);
 		form.shown.setSelected(drawing.isShown());
 		grid.add(form.shown, 1, row);

@@ -29,9 +29,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.util.Duration;
-import msfx.app.trx.TRXTexts;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
 
 /**
  * What plays the images one after another, with its two controls: the button that
@@ -87,13 +87,13 @@ final class PlayTimer {
 	PlayTimer(Runnable next) {
 		this.next = next;
 		EventHandler<ActionEvent> toggled = event -> setPlaying(!playing);
-		prepare(button, PlayerIcons.play(), TRXTexts.Player.PLAY, toggled);
+		prepare(button, PlayerIcons.play(), TradeTexts.Player.PLAY, toggled);
 		delay.getItems().setAll(DELAYS);
 		delay.setValue(DELAY);
 		EventHandler<ActionEvent> delayChanged = event -> setDelay();
 		delay.setOnAction(delayChanged);
 		Session session = Session.getMaster();
-		String delayText = session.getString(TRXTexts.Player.DELAY);
+		String delayText = session.getString(TradeTexts.Player.DELAY);
 		delayBox = new HBox(GAP, new Label(delayText), delay);
 		delayBox.setAlignment(Pos.CENTER_LEFT);
 		timeline.setCycleCount(Timeline.INDEFINITE);
@@ -149,7 +149,7 @@ final class PlayTimer {
 		this.playing = playing;
 		Session session = Session.getMaster();
 		Node icon = playing ? PlayerIcons.pause() : PlayerIcons.play();
-		Text hint = playing ? TRXTexts.Player.PAUSE : TRXTexts.Player.PLAY;
+		Text hint = playing ? TradeTexts.Player.PAUSE : TradeTexts.Player.PLAY;
 		String text = session.getString(hint);
 		button.setGraphic(icon);
 		button.getTooltip().setText(text);

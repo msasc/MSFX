@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.trading;
+package msfx.lib.trade.image;
 
 import java.math.BigDecimal;
 
-import msfx.app.trx.training.TrainingAverage;
 import msfx.lib.trade.indicator.IndicatorKind;
+import msfx.lib.trade.indicator.averages.TrainingAverage;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONObject;
 
@@ -48,7 +48,7 @@ public record ImageParameters(int bars, BigDecimal interval, TrainingAverage ave
 	 * @param smoothing The smoothing, one for none.
 	 * @return The weighted average.
 	 */
-	static TrainingAverage createAverage(int period, int smoothing) {
+	public static TrainingAverage createAverage(int period, int smoothing) {
 		TrainingAverage average = new TrainingAverage(IndicatorKind.WMA, period, smoothing);
 		return average;
 	}
@@ -57,7 +57,7 @@ public record ImageParameters(int bars, BigDecimal interval, TrainingAverage ave
 	 * @return The interval between the lines of the grid, as a fraction of the last
 	 *         close: 0.01 is 1 %.
 	 */
-	double getIntervalFraction() {
+	public double getIntervalFraction() {
 		double fraction = interval.doubleValue() / 100;
 		return fraction;
 	}
@@ -65,7 +65,7 @@ public record ImageParameters(int bars, BigDecimal interval, TrainingAverage ave
 	/**
 	 * @return The greatest of the periods and the smoothings, the least bars back.
 	 */
-	int getLongest() {
+	public int getLongest() {
 		int longest1 = Math.max(average1.period(), average1.smoothing());
 		int longest2 = Math.max(average2.period(), average2.smoothing());
 		int longest = Math.max(longest1, longest2);
@@ -76,7 +76,7 @@ public record ImageParameters(int bars, BigDecimal interval, TrainingAverage ave
 	 * @return Whether the first average is the slowest. With the same sum they keep
 	 *         their order.
 	 */
-	boolean isFirstSlowest() {
+	public boolean isFirstSlowest() {
 		int sum1 = average1.period() + average1.smoothing();
 		int sum2 = average2.period() + average2.smoothing();
 		return sum1 > sum2;
@@ -85,7 +85,7 @@ public record ImageParameters(int bars, BigDecimal interval, TrainingAverage ave
 	/**
 	 * @return The parameters, for the files of a session.
 	 */
-	JSONObject toJSON() {
+	public JSONObject toJSON() {
 		JSONArray averages = new JSONArray();
 		averages.add(toJSON(average1));
 		averages.add(toJSON(average2));

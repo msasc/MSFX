@@ -13,30 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.trading.image;
-
-import msfx.lib.app.Text;
+package msfx.lib.trade.image;
 
 /**
- * The stop loss of the position, a level.
+ * A horizontal level of an image, to write its number beside it for a person. The
+ * number is never in the image, so the agent does not see it.
+ *
+ * @param row    The row of the image.
+ * @param change The change from the last close, as a fraction: 0.01 is 1 % above.
  *
  * @author Miquel Sas
  */
-public class StopLossObject extends PositionObject {
-
-	/**
-	 * @param name The name shown.
-	 */
-	public StopLossObject(Text name) {
-		super(name);
-	}
-
-	/**
-	 * @param position The position.
-	 * @return The price of its stop loss.
-	 */
-	@Override
-	protected double getPrice(ImagePosition position) {
-		return position.stopLoss();
-	}
+public record Level(int row, double change) {
 }

@@ -27,8 +27,8 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.util.StringConverter;
-import msfx.app.trx.TRXTexts;
 import msfx.lib.app.Session;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.market.Series;
 
 /**
@@ -214,9 +214,9 @@ public class SeriesFields {
 	 */
 	public void addRows(GridPane grid, int firstRow) {
 		Session session = Session.getMaster();
-		String serverLabel = session.getString(TRXTexts.Chart.SERIES_SERVER);
-		String instrumentLabel = session.getString(TRXTexts.Chart.SERIES_INSTRUMENT);
-		String timeFrameLabel = session.getString(TRXTexts.Chart.SERIES_TIME_FRAME);
+		String serverLabel = session.getString(TradeTexts.Chart.SERIES_SERVER);
+		String instrumentLabel = session.getString(TradeTexts.Chart.SERIES_INSTRUMENT);
+		String timeFrameLabel = session.getString(TradeTexts.Chart.SERIES_TIME_FRAME);
 		grid.addRow(firstRow, new Label(serverLabel), servers);
 		grid.addRow(firstRow + 1, new Label(instrumentLabel), instruments);
 		grid.addRow(firstRow + 2, new Label(timeFrameLabel), timeFrames);

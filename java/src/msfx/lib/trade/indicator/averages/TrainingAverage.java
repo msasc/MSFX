@@ -13,14 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.training;
+package msfx.lib.trade.indicator.averages;
 
 import msfx.lib.app.Text;
 import msfx.lib.md.ColumnList;
 import msfx.lib.md.Record;
 import msfx.lib.md.Value;
 import msfx.lib.trade.indicator.IndicatorKind;
-import msfx.lib.trade.indicator.averages.AverageIndicator;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONObject;
 

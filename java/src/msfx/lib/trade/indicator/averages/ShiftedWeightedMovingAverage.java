@@ -15,8 +15,8 @@
  */
 package msfx.lib.trade.indicator.averages;
 
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.indicator.Indicator;
 import msfx.lib.trade.indicator.IndicatorData;
 import msfx.lib.trade.market.BarSequence;
@@ -160,7 +160,7 @@ public class ShiftedWeightedMovingAverage extends Indicator {
 	 */
 	@Override
 	public Text getLineName(int line) {
-		return line == 0 ? LibTexts.Chart.LINE_CURVE : LibTexts.Chart.LINE_SHIFTED;
+		return line == 0 ? TradeTexts.Chart.LINE_CURVE : TradeTexts.Chart.LINE_SHIFTED;
 	}
 
 	/**

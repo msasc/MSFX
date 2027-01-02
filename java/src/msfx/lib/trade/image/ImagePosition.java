@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.trading.image;
+package msfx.lib.trade.image;
 
 /**
  * The position that an image shows, as whoever asks for the image gives it: the

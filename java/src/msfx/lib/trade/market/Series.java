@@ -33,4 +33,18 @@ import msfx.lib.trade.md.CatalogProviderTrade;
  */
 public record Series(String serverId, String serverDescription, String instrumentId, String instrumentDescription,
 		String timeFrameId, String timeFrameUnit, String timeFrameDescription) {
+
+	/**
+	 * @return The code of the series in the names of the folders, like
+	 *         TD-EURUSD-H01.
+	 */
+	public String getCode() {
+		StringBuilder code = new StringBuilder();
+		code.append(serverId);
+		code.append("-");
+		code.append(instrumentId);
+		code.append("-");
+		code.append(timeFrameId);
+		return code.toString();
+	}
 }

@@ -26,8 +26,8 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXTexts;
 import msfx.lib.app.Session;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.ui.chart.TimeAxisMode;
 import msfx.lib.ui.Forms;
@@ -77,13 +77,13 @@ public final class SeriesChooser {
 		grid.setVgap(10);
 		grid.setPadding(new Insets(20));
 		fields.addRows(grid, 0);
-		String removeEmptyText = session.getString(TRXTexts.Chart.SERIES_REMOVE_EMPTY);
+		String removeEmptyText = session.getString(TradeTexts.Chart.SERIES_REMOVE_EMPTY);
 		CheckBox removeEmpty = new CheckBox(removeEmptyText);
 		boolean barSlots = (initial == null || initial.mode() == TimeAxisMode.BAR_SLOTS);
 		removeEmpty.setSelected(barSlots);
 		grid.add(removeEmpty, 1, 3);
 
-		String title = session.getString(TRXTexts.Chart.SERIES_TITLE);
+		String title = session.getString(TradeTexts.Chart.SERIES_TITLE);
 		Dialog<ButtonType> dialog = new Dialog<>();
 		dialog.initOwner(owner);
 		dialog.setTitle(title);

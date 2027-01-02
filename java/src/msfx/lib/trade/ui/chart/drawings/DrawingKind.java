@@ -15,8 +15,8 @@
  */
 package msfx.lib.trade.ui.chart.drawings;
 
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
 
 /**
  * The drawings that can be placed on a chart, a closed list: the menu of the
@@ -78,23 +78,23 @@ public enum DrawingKind {
 	public Text getName() {
 		Text name = switch (this) {
 			case VERTICAL_LINE:
-				yield LibTexts.Chart.DRAWING_VERTICAL_LINE;
+				yield TradeTexts.Chart.DRAWING_VERTICAL_LINE;
 			case VERTICAL_SEGMENT:
-				yield LibTexts.Chart.DRAWING_VERTICAL_SEGMENT;
+				yield TradeTexts.Chart.DRAWING_VERTICAL_SEGMENT;
 			case HORIZONTAL_LINE:
-				yield LibTexts.Chart.DRAWING_HORIZONTAL_LINE;
+				yield TradeTexts.Chart.DRAWING_HORIZONTAL_LINE;
 			case HORIZONTAL_LINE_FROM_BAR:
-				yield LibTexts.Chart.DRAWING_HORIZONTAL_LINE_FROM_BAR;
+				yield TradeTexts.Chart.DRAWING_HORIZONTAL_LINE_FROM_BAR;
 			case HORIZONTAL_SEGMENT:
-				yield LibTexts.Chart.DRAWING_HORIZONTAL_SEGMENT;
+				yield TradeTexts.Chart.DRAWING_HORIZONTAL_SEGMENT;
 			case TREND_LINE:
-				yield LibTexts.Chart.DRAWING_TREND_LINE;
+				yield TradeTexts.Chart.DRAWING_TREND_LINE;
 			case VERTICAL_RULE:
-				yield LibTexts.Chart.DRAWING_VERTICAL_RULE;
+				yield TradeTexts.Chart.DRAWING_VERTICAL_RULE;
 			case HORIZONTAL_RULE:
-				yield LibTexts.Chart.DRAWING_HORIZONTAL_RULE;
+				yield TradeTexts.Chart.DRAWING_HORIZONTAL_RULE;
 			case RECTANGLE:
-				yield LibTexts.Chart.DRAWING_RECTANGLE;
+				yield TradeTexts.Chart.DRAWING_RECTANGLE;
 		};
 		return name;
 	}

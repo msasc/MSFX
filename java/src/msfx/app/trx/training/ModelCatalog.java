@@ -34,6 +34,7 @@ import msfx.lib.trade.forecast.ForecastPeriod;
 import msfx.lib.trade.forecast.Forecaster;
 import msfx.lib.trade.indicator.Indicator;
 import msfx.lib.trade.indicator.IndicatorKind;
+import msfx.lib.trade.indicator.averages.TrainingAverage;
 import msfx.lib.util.json.JSONArray;
 import msfx.lib.util.json.JSONEntry;
 import msfx.lib.util.json.JSONObject;

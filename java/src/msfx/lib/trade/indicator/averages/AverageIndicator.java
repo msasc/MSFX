@@ -17,8 +17,8 @@ package msfx.lib.trade.indicator.averages;
 
 import java.util.Arrays;
 
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.indicator.Indicator;
 import msfx.lib.trade.indicator.IndicatorData;
 import msfx.lib.trade.market.BarSequence;
@@ -193,12 +193,12 @@ public abstract class AverageIndicator extends Indicator {
 	@Override
 	public Text getLineName(int line) {
 		if (line == 0) {
-			return LibTexts.Chart.LINE_CURVE;
+			return TradeTexts.Chart.LINE_CURVE;
 		}
 		if (line == 1) {
-			return LibTexts.Chart.LINE_UPPER;
+			return TradeTexts.Chart.LINE_UPPER;
 		}
-		return LibTexts.Chart.LINE_LOWER;
+		return TradeTexts.Chart.LINE_LOWER;
 	}
 
 	/**

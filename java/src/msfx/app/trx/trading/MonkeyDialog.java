@@ -34,11 +34,14 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Window;
-import msfx.app.trx.TRXTexts;
 import msfx.app.trx.chart.SeriesFields;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
+import msfx.lib.trade.image.ImageParameters;
 import msfx.lib.trade.market.Series;
+import msfx.lib.trade.strategy.MonkeyTrader;
+import msfx.lib.trade.strategy.PracticeSession;
 import msfx.lib.ui.Forms;
 
 /**
@@ -206,22 +209,22 @@ public final class MonkeyDialog {
 			}
 			BigDecimal lossValue = readDecimal(stopLoss, MINIMUM_STOP, MAXIMUM_STOP);
 			if (lossValue == null) {
-				showRequired(event, TRXTexts.Monkey.STOP_LOSS, TRXTexts.Monkey.STOP_RANGE);
+				showRequired(event, TradeTexts.Monkey.STOP_LOSS, TradeTexts.Monkey.STOP_RANGE);
 				return;
 			}
 			BigDecimal profitValue = readDecimal(stopProfit, MINIMUM_STOP, MAXIMUM_STOP);
 			if (profitValue == null) {
-				showRequired(event, TRXTexts.Monkey.STOP_PROFIT, TRXTexts.Monkey.STOP_RANGE);
+				showRequired(event, TradeTexts.Monkey.STOP_PROFIT, TradeTexts.Monkey.STOP_RANGE);
 				return;
 			}
 			BigDecimal waitValue = readDecimal(waitFactor, MINIMUM_WAIT, MAXIMUM_WAIT);
 			if (waitValue == null) {
-				showRequired(event, TRXTexts.Monkey.WAIT_FACTOR, TRXTexts.Monkey.WAIT_RANGE);
+				showRequired(event, TradeTexts.Monkey.WAIT_FACTOR, TradeTexts.Monkey.WAIT_RANGE);
 				return;
 			}
 			int seedValue = ImageFields.readNumber(seed, 0, SEEDS - 1);
 			if (seedValue < 0) {
-				showRequired(event, TRXTexts.Monkey.SEED, TRXTexts.Monkey.SEED_RANGE);
+				showRequired(event, TradeTexts.Monkey.SEED, TradeTexts.Monkey.SEED_RANGE);
 				return;
 			}
 			ImageParameters parameters = images.read(ImageParameters.PROPOSED.interval());
@@ -269,11 +272,11 @@ public final class MonkeyDialog {
 		form.problem.setVisible(false);
 		form.problem.setManaged(false);
 
-		String lossText = session.getString(TRXTexts.Monkey.STOP_LOSS);
-		String profitText = session.getString(TRXTexts.Monkey.STOP_PROFIT);
-		String waitText = session.getString(TRXTexts.Monkey.WAIT_FACTOR);
-		String seedText = session.getString(TRXTexts.Monkey.SEED);
-		String unitText = session.getString(TRXTexts.Monkey.UNIT);
+		String lossText = session.getString(TradeTexts.Monkey.STOP_LOSS);
+		String profitText = session.getString(TradeTexts.Monkey.STOP_PROFIT);
+		String waitText = session.getString(TradeTexts.Monkey.WAIT_FACTOR);
+		String seedText = session.getString(TradeTexts.Monkey.SEED);
+		String unitText = session.getString(TradeTexts.Monkey.UNIT);
 		GridPane grid = new GridPane();
 		grid.setHgap(10);
 		grid.setVgap(8);
@@ -287,7 +290,7 @@ public final class MonkeyDialog {
 		VBox content = new VBox(12, grid, new Label(unitText), form.problem);
 		content.setPadding(new Insets(16));
 
-		String title = session.getString(TRXTexts.Monkey.TITLE);
+		String title = session.getString(TradeTexts.Monkey.TITLE);
 		Dialog<ButtonType> dialog = new Dialog<>();
 		dialog.initOwner(owner);
 		dialog.setTitle(title);

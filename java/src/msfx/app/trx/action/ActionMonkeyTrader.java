@@ -20,10 +20,10 @@ import java.util.List;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXTexts;
 import msfx.app.trx.trading.MonkeyDialog;
 import msfx.app.trx.trading.MonkeyView;
 import msfx.lib.app.Session;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.SeriesReader;
 import msfx.lib.trade.md.TradeDatabase;
@@ -75,7 +75,7 @@ public class ActionMonkeyTrader extends Action {
 		SeriesReader reader = new SeriesReader(database);
 		List<Series> series = TradingParameters.findSeries(parameters, reader.readSeries());
 		if (series.isEmpty()) {
-			String message = session.getString(TRXTexts.Practice.NO_SERIES);
+			String message = session.getString(TradeTexts.Practice.NO_SERIES);
 			Alert alert = new Alert(Alert.AlertType.INFORMATION);
 			alert.initOwner(frame);
 			alert.setTitle(frame.getTitle());

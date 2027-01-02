@@ -22,16 +22,16 @@ import java.util.List;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.TRXTexts;
 import msfx.app.trx.training.PythonLauncher;
 import msfx.app.trx.training.TaskTrainModel;
-import msfx.app.trx.training.TrainingAverage;
 import msfx.app.trx.training.TrainingDialog;
 import msfx.lib.app.Session;
 import msfx.lib.log.Log;
 import msfx.lib.task.Task;
 import msfx.lib.task.TaskGroup;
 import msfx.lib.task.TaskPool;
+import msfx.lib.trade.TradeTexts;
+import msfx.lib.trade.indicator.averages.TrainingAverage;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
@@ -143,7 +143,7 @@ public class ActionTrainModel extends Action {
 		Desktop desktop = getDesktop();
 		Stage frame = desktop.getFrame();
 		if (datasets.isEmpty()) {
-			String message = session.getString(TRXTexts.Training.NO_DATASETS);
+			String message = session.getString(TradeTexts.Training.NO_DATASETS);
 			Alert alert = new Alert(Alert.AlertType.INFORMATION);
 			alert.initOwner(frame);
 			alert.setTitle(frame.getTitle());
@@ -163,7 +163,7 @@ public class ActionTrainModel extends Action {
 		Task run = new TaskTrainModel(launcher, dataset.kind(), dataset.name(), averageJSON, choice.settings(),
 				choice.work());
 		List<Task> tasks = List.of(run);
-		String runText = session.getString(TRXTexts.Training.RUN_TITLE);
+		String runText = session.getString(TradeTexts.Training.RUN_TITLE);
 		StringBuilder title = new StringBuilder();
 		title.append(runText);
 		title.append(" ");
@@ -173,7 +173,7 @@ public class ActionTrainModel extends Action {
 			title.append(average.getCode());
 		}
 		TaskGroup group = new TaskGroup(EXECUTION_KEY, title.toString(), tasks);
-		String waiting = session.getString(TRXTexts.Training.RUN_WAITING);
+		String waiting = session.getString(TradeTexts.Training.RUN_WAITING);
 		group.setCountingMessage(waiting);
 		ExecutionView view = new ExecutionView(desktop, pool, group);
 		DockManager docks = desktop.getDocks();

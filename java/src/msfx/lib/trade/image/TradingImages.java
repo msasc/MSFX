@@ -13,21 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.trading;
+package msfx.lib.trade.image;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import msfx.app.trx.TRXTexts;
-import msfx.app.trx.trading.image.EntryObject;
-import msfx.app.trx.trading.image.GridObject;
-import msfx.app.trx.trading.image.ImageObject;
-import msfx.app.trx.trading.image.ImagePainter;
-import msfx.app.trx.trading.image.LineObject;
-import msfx.app.trx.trading.image.RangeUnit;
-import msfx.app.trx.trading.image.RangesObject;
-import msfx.app.trx.trading.image.StopLossObject;
-import msfx.app.trx.trading.image.StopProfitObject;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.indicator.averages.AverageIndicator;
 import msfx.lib.trade.market.BarSequence;
 
@@ -50,7 +41,7 @@ public final class TradingImages {
 	 */
 	public static ImagePainter createMarketPainter(BarSequence bars, ImageParameters parameters) {
 		List<ImageObject> market = createMarket(bars, parameters);
-		ImageObject grid = new GridObject(TRXTexts.Player.GRID, parameters.getIntervalFraction());
+		ImageObject grid = new GridObject(TradeTexts.Player.GRID, parameters.getIntervalFraction());
 		List<ImageObject> objects = new ArrayList<>(market);
 		objects.add(grid);
 		ImagePainter painter = createPainter(bars, objects, parameters.bars());
@@ -67,10 +58,10 @@ public final class TradingImages {
 	 */
 	public static ImagePainter createPainter(BarSequence bars, ImageParameters parameters) {
 		List<ImageObject> market = createMarket(bars, parameters);
-		ImageObject entry = new EntryObject(TRXTexts.Player.ENTRY);
-		ImageObject stopLoss = new StopLossObject(TRXTexts.Player.STOP_LOSS);
-		ImageObject stopProfit = new StopProfitObject(TRXTexts.Player.STOP_PROFIT);
-		ImageObject grid = new GridObject(TRXTexts.Player.GRID, parameters.getIntervalFraction());
+		ImageObject entry = new EntryObject(TradeTexts.Player.ENTRY);
+		ImageObject stopLoss = new StopLossObject(TradeTexts.Player.STOP_LOSS);
+		ImageObject stopProfit = new StopProfitObject(TradeTexts.Player.STOP_PROFIT);
+		ImageObject grid = new GridObject(TradeTexts.Player.GRID, parameters.getIntervalFraction());
 		List<ImageObject> objects = new ArrayList<>(market);
 		objects.addAll(List.of(entry, stopLoss, stopProfit, grid));
 		ImagePainter painter = createPainter(bars, objects, parameters.bars());
@@ -86,10 +77,10 @@ public final class TradingImages {
 	private static List<ImageObject> createMarket(BarSequence bars, ImageParameters parameters) {
 		AverageIndicator indicator1 = parameters.average1().createIndicator();
 		AverageIndicator indicator2 = parameters.average2().createIndicator();
-		ImageObject closes = new LineObject(TRXTexts.Player.CLOSES, bars);
-		ImageObject ranges = new RangesObject(TRXTexts.Player.RANGES, bars);
-		ImageObject average1 = new LineObject(TRXTexts.Player.AVERAGE_1, bars, indicator1);
-		ImageObject average2 = new LineObject(TRXTexts.Player.AVERAGE_2, bars, indicator2);
+		ImageObject closes = new LineObject(TradeTexts.Player.CLOSES, bars);
+		ImageObject ranges = new RangesObject(TradeTexts.Player.RANGES, bars);
+		ImageObject average1 = new LineObject(TradeTexts.Player.AVERAGE_1, bars, indicator1);
+		ImageObject average2 = new LineObject(TradeTexts.Player.AVERAGE_2, bars, indicator2);
 		boolean swapped = parameters.isFirstSlowest();
 		ImageObject faster = swapped ? average2 : average1;
 		ImageObject slowest = swapped ? average1 : average2;

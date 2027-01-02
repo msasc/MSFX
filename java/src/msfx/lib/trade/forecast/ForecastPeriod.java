@@ -15,8 +15,8 @@
  */
 package msfx.lib.trade.forecast;
 
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
 
 /**
  * The periods of the calendar cut of the data a model was trained on, by their
@@ -47,11 +47,11 @@ public enum ForecastPeriod {
 	public Text getName() {
 		Text name = switch (this) {
 			case TRAINING:
-				yield LibTexts.Chart.PERIOD_TRAINING;
+				yield TradeTexts.Chart.PERIOD_TRAINING;
 			case VALIDATION:
-				yield LibTexts.Chart.PERIOD_VALIDATION;
+				yield TradeTexts.Chart.PERIOD_VALIDATION;
 			case TEST:
-				yield LibTexts.Chart.PERIOD_TEST;
+				yield TradeTexts.Chart.PERIOD_TEST;
 		};
 		return name;
 	}

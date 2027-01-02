@@ -83,7 +83,7 @@ public class RunGenerateForecastData {
 				}
 				StringBuilder msg = new StringBuilder();
 				msg.append("Generation of ");
-				msg.append(TaskGenerateForecastData.getDatasetName(series));
+				msg.append(series.getCode());
 				msg.append(" ");
 				msg.append(failure == null ? "succeeded" : "failed");
 				System.out.println(msg);

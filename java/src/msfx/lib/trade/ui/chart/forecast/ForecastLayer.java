@@ -17,9 +17,9 @@ package msfx.lib.trade.ui.chart.forecast;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
-import msfx.lib.app.LibTexts;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.forecast.Forecast;
 import msfx.lib.trade.forecast.ForecastModel;
 import msfx.lib.trade.forecast.Forecaster;
@@ -132,7 +132,7 @@ public class ForecastLayer extends ChartLayer {
 	 */
 	public String getName() {
 		Session session = Session.getMaster();
-		String forecastText = session.getString(LibTexts.Chart.FORECAST);
+		String forecastText = session.getString(TradeTexts.Chart.FORECAST);
 		StringBuilder name = new StringBuilder();
 		name.append(forecastText);
 		name.append(" ");
@@ -185,7 +185,7 @@ public class ForecastLayer extends ChartLayer {
 		computedSlot = chosenSlot;
 		Forecast computed = Forecast.compute(source, model, forecaster, chosenSlot, seriesFirstSlot, seriesLastSlot);
 		if (computed == null) {
-			problem = LibTexts.Chart.FORECAST_TOO_EARLY;
+			problem = TradeTexts.Chart.FORECAST_TOO_EARLY;
 			forecast = null;
 			return;
 		}

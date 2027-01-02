@@ -33,9 +33,9 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.stage.Window;
-import msfx.app.trx.TRXTexts;
 import msfx.app.trx.chart.SeriesFields;
 import msfx.lib.app.Session;
+import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.market.Series;
 import msfx.lib.ui.Forms;
 
@@ -103,7 +103,7 @@ public final class ForecastDataDialog {
 				name.setText("");
 				return;
 			}
-			String dataset = TaskGenerateForecastData.getDatasetName(chosen);
+			String dataset = chosen.getCode();
 			name.setText(dataset);
 		}
 
@@ -124,7 +124,7 @@ public final class ForecastDataDialog {
 				return;
 			}
 			if (folder.exists()) {
-				String exists = session.getString(TRXTexts.Training.DATASET_EXISTS);
+				String exists = session.getString(TradeTexts.Training.DATASET_EXISTS);
 				showProblem(exists, event);
 				return;
 			}
@@ -171,7 +171,7 @@ public final class ForecastDataDialog {
 		form.problem.setMinHeight(Region.USE_PREF_SIZE);
 		form.problem.setVisible(false);
 
-		String datasetText = session.getString(TRXTexts.Training.DATASET);
+		String datasetText = session.getString(TradeTexts.Training.DATASET);
 		GridPane grid = new GridPane();
 		grid.setHgap(10);
 		grid.setVgap(8);
@@ -180,7 +180,7 @@ public final class ForecastDataDialog {
 		grid.addRow(3, new Label(datasetText), form.name);
 		grid.add(form.problem, 0, 4, 2, 1);
 
-		String title = session.getString(TRXTexts.Training.GENERATE_TITLE);
+		String title = session.getString(TradeTexts.Training.GENERATE_TITLE);
 		Dialog<ButtonType> dialog = new Dialog<>();
 		dialog.initOwner(owner);
 		dialog.setTitle(title);
