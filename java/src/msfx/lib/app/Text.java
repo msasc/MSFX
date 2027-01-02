@@ -19,13 +19,14 @@ import java.util.Objects;
 
 /**
  * A localized text: its key in the system table of strings and its English
- * text, which the code owns. Texts are constants, one per key, in one class for
- * the library, {@link LibTexts}, and one for each application, so each English
- * text is written once; {@link Session#getString(Text)} returns it in the
- * working language.
+ * text, which the code owns. Texts are constants, one per key, in a class of
+ * their owner: {@link LibTexts} for the library, one for each of its root
+ * packages that has its own, like that of the trading, and one for each
+ * application, so each English text is written once;
+ * {@link Session#getString(Text)} returns it in the working language.
  * <p>
  * The key starts with its owner, lib for the library or the prefix of the
- * application, like trx, then the area and the name: lib.chart.objects.
+ * application, like trx, then the area and the name: lib.execution.start.
  *
  * @param key     The key.
  * @param english The English text.

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.training;
+package msfx.lib.trade.ui.training;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -33,11 +33,11 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.stage.Window;
-import msfx.app.trx.chart.SeriesFields;
 import msfx.lib.app.Session;
 import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.training.TaskGenerateForecastData;
+import msfx.lib.trade.ui.market.SeriesFields;
 import msfx.lib.ui.Forms;
 
 /**

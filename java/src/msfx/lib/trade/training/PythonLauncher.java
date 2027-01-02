@@ -31,10 +31,9 @@ import msfx.lib.util.json.JSONObject;
 /**
  * The commands of the Python launcher, <code>python -m msfx.launcher</code>,
  * through which a training is launched: Python is the engine, and the
- * application that uses the library the only interface. Each
- * command is a process of the Python of the module, run from its folder, with
- * the root of the training data as its first argument (see {@link
- * TrainingFolders}).
+ * application that uses the library the only interface. Each command is a
+ * process of the Python of the module, run from its folder, with the root of the
+ * training data as its first argument (see {@link TrainingFolders}).
  * <p>
  * <b>The protocol.</b> The answers and the progress are lines of the standard
  * output that start with <code>@msfx</code> and a space, followed by a JSON

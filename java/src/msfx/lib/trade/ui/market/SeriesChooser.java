@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.chart;
+package msfx.lib.trade.ui.market;
 
 import java.util.List;
 import java.util.Optional;

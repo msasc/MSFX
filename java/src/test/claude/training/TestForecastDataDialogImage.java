@@ -43,10 +43,10 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.transform.Transform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import msfx.app.trx.training.ForecastDataDialog;
 import msfx.lib.app.Session;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.md.CatalogProviderTrade;
+import msfx.lib.trade.ui.training.ForecastDataDialog;
 import msfx.lib.util.Images;
 
 /**

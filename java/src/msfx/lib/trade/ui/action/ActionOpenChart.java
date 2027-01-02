@@ -13,14 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.action;
+package msfx.lib.trade.ui.action;
 
 import java.sql.SQLException;
 import java.util.List;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.chart.SeriesChooser;
 import msfx.lib.app.Session;
 import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.forecast.ModelCatalog;
@@ -30,6 +29,7 @@ import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.SeriesReader;
 import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.trade.ui.chart.ChartView;
+import msfx.lib.trade.ui.market.SeriesChooser;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
@@ -39,11 +39,10 @@ import msfx.lib.ui.DockManager;
  * instrument and one of its time frames with quotes, and whether the time
  * axis removes the empty slots. The dialog opens on the choice made last. The
  * chart gets all the models trained, for the forecast of its menu.
- * First stage, a sample, until there are utilities to select from tables.
  *
  * @author Miquel Sas
  */
-public class ActionSampleChart extends Action {
+public class ActionOpenChart extends Action {
 
 	/**
 	 * The database of the trading.
@@ -64,7 +63,7 @@ public class ActionSampleChart extends Action {
 	 * @param desktop  The desktop.
 	 * @param database The database of the trading.
 	 */
-	public ActionSampleChart(Desktop desktop, TradeDatabase database) {
+	public ActionOpenChart(Desktop desktop, TradeDatabase database) {
 		super(desktop);
 		this.database = database;
 	}

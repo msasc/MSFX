@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.action;
+package msfx.lib.trade.ui.action;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -21,7 +21,6 @@ import java.util.List;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.training.ForecastDataDialog;
 import msfx.lib.app.Session;
 import msfx.lib.log.Log;
 import msfx.lib.task.Task;
@@ -33,6 +32,7 @@ import msfx.lib.trade.market.SeriesReader;
 import msfx.lib.trade.md.CatalogProviderTrade;
 import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.trade.training.TaskGenerateForecastData;
+import msfx.lib.trade.ui.training.ForecastDataDialog;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
@@ -62,7 +62,7 @@ public class ActionGenerateForecastData extends Action {
 	/**
 	 * The key of the executions.
 	 */
-	private static final String EXECUTION_KEY = "trx.generate_forecast";
+	private static final String EXECUTION_KEY = "lib.trade.generate_forecast";
 	/**
 	 * The name of the pool, the root of the names of its threads.
 	 */

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.trading;
+package msfx.lib.trade.ui.trading;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -34,7 +34,6 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Window;
-import msfx.app.trx.chart.SeriesFields;
 import msfx.lib.app.Session;
 import msfx.lib.app.Text;
 import msfx.lib.trade.TradeTexts;
@@ -42,6 +41,7 @@ import msfx.lib.trade.image.ImageParameters;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.strategy.MonkeyTrader;
 import msfx.lib.trade.strategy.PracticeSession;
+import msfx.lib.trade.ui.market.SeriesFields;
 import msfx.lib.ui.Forms;
 
 /**

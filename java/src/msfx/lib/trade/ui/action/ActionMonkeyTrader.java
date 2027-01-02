@@ -13,36 +13,34 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package msfx.app.trx.action;
+package msfx.lib.trade.ui.action;
 
 import java.sql.SQLException;
 import java.util.List;
-import java.util.Random;
 
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import msfx.app.trx.trading.ImageTradingView;
-import msfx.app.trx.trading.PlayerDialog;
 import msfx.lib.app.Session;
 import msfx.lib.trade.TradeTexts;
 import msfx.lib.trade.market.Series;
 import msfx.lib.trade.market.SeriesReader;
 import msfx.lib.trade.md.TradeDatabase;
 import msfx.lib.trade.position.TradingParameters;
+import msfx.lib.trade.ui.trading.MonkeyDialog;
+import msfx.lib.trade.ui.trading.MonkeyView;
 import msfx.lib.ui.Action;
 import msfx.lib.ui.Desktop;
 import msfx.lib.ui.DockManager;
 
 /**
- * Opens a session where a person trades on the images, in the place of the agent:
- * asks for the series, one whose instrument has its costs, and how its images are
- * (see {@link PlayerDialog}), and opens the view (see {@link ImageTradingView}).
- * Each call is a new session, from another bar. The dialog opens on what was
- * chosen last.
+ * Lets the monkey trade on the images (see {@link MonkeyView}): asks for the
+ * series, one whose instrument has its costs, how its images are, the distances
+ * of its orders and its longest wait (see {@link MonkeyDialog}). Each call is
+ * another monkey. The dialog opens on the values chosen last.
  *
  * @author Miquel Sas
  */
-public class ActionTradeImages extends Action {
+public class ActionMonkeyTrader extends Action {
 
 	/**
 	 * The database of the trading.
@@ -51,19 +49,19 @@ public class ActionTradeImages extends Action {
 	/**
 	 * What was chosen last, or null.
 	 */
-	private PlayerDialog.Choice lastChoice;
+	private MonkeyDialog.Choice lastChoice;
 
 	/**
 	 * @param desktop  The desktop.
 	 * @param database The database of the trading.
 	 */
-	public ActionTradeImages(Desktop desktop, TradeDatabase database) {
+	public ActionMonkeyTrader(Desktop desktop, TradeDatabase database) {
 		super(desktop);
 		this.database = database;
 	}
 
 	/**
-	 * Reads the series with quotes and costs, asks for one and opens the session in
+	 * Reads the series with quotes and costs, asks for one and opens the view in
 	 * the active dock. Without any, says so.
 	 *
 	 * @throws SQLException If the series or the costs can not be read.
@@ -86,15 +84,14 @@ public class ActionTradeImages extends Action {
 			alert.showAndWait();
 			return;
 		}
-		PlayerDialog.Choice choice = PlayerDialog.ask(frame, TradeTexts.Practice.TITLE, series, lastChoice);
+		MonkeyDialog.Choice choice = MonkeyDialog.ask(frame, series, lastChoice);
 		if (choice == null) {
 			return;
 		}
 		lastChoice = choice;
 		Series chosen = choice.series();
 		TradingParameters costs = TradingParameters.find(parameters, chosen.serverId(), chosen.instrumentId());
-		Random random = new Random();
-		ImageTradingView view = new ImageTradingView(desktop, database, choice, costs, random);
+		MonkeyView view = new MonkeyView(desktop, database, choice, costs);
 		DockManager docks = desktop.getDocks();
 		docks.addView(view);
 	}
